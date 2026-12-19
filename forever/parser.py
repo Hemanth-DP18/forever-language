@@ -83,8 +83,13 @@ class Parser:
             name = self.advance().value
             self.expect("OP", "=")
             return ("assign", name, self.expression())
-        if self.match("PRINT"):
-            if self.match("PUNCT", "("):
+        if self.current().kind == "PRINT":
+            print_token = self.advance()
+            # Treat print(...) as call-style syntax only when the opening
+            # parenthesis is adjacent; preserve print (expression) * value.
+            if (self.current().kind == "PUNCT" and self.current().value == "("
+                    and self.current().column == print_token.column + len("print")):
+                self.advance()
                 value = self.expression()
                 self.expect("PUNCT", ")")
                 return ("print", value)
