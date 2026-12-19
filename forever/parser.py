@@ -1,4 +1,4 @@
-"""Parser for Forever v0.1."""
+"""Parser for Forever v0.2."""
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
@@ -52,7 +52,33 @@ class Parser:
             return ("let", name, self.expression())
         if self.match("PRINT"):
             return ("print", self.expression())
+        if self.match("IF"):
+            condition = self.expression()
+            then_body = self.block()
+            while self.match("NEWLINE"):
+                pass
+            else_body = None
+            if self.match("ELSE"):
+                else_body = self.block()
+            return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
+
+    def block(self):
+        self.expect("PUNCT", "{")
+        statements = []
+        while self.current().kind != "EOF" and not (
+            self.current().kind == "PUNCT" and self.current().value == "}"
+        ):
+            if self.match("NEWLINE"):
+                continue
+            statements.append(self.statement())
+            if self.current().kind not in ("NEWLINE", "PUNCT", "EOF"):
+                token = self.current()
+                raise ParseError(f"Expected end of line in block at line {token.line}, column {token.column}.")
+            while self.match("NEWLINE"):
+                pass
+        self.expect("PUNCT", "}")
+        return statements
 
     def expression(self, min_prec=0):
         token = self.current()

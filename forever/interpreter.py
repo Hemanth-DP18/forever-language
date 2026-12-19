@@ -1,4 +1,4 @@
-"""Tree-walking interpreter for Forever v0.1."""
+"""Tree-walking interpreter for Forever v0.2."""
 from .errors import RuntimeError as ForeverRuntimeError
 
 class Interpreter:
@@ -18,6 +18,11 @@ class Interpreter:
             self.output(self.evaluate(statement[1]))
         elif kind == "expr":
             self.evaluate(statement[1])
+        elif kind == "if":
+            condition = self.evaluate(statement[1])
+            body = statement[2] if condition else statement[3]
+            if body is not None:
+                self.run(body)
 
     def evaluate(self, node):
         kind = node[0]
