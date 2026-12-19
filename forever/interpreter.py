@@ -413,6 +413,29 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             intercept = self._number(model["intercept"], "model intercept")
             x_value = self._number(x_value, "prediction input")
             return slope * x_value + intercept
+        if name == "json_parse":
+            if len(arguments) != 1 or not isinstance(arguments[0], str):
+                raise ForeverRuntimeError("json_parse expects one string argument")
+
+            def reject_constant(value):
+                raise ValueError(f"non-standard JSON constant: {value}")
+
+            def reject_duplicate_keys(pairs):
+                result = {}
+                for key, value in pairs:
+                    if key in result:
+                        raise ValueError(f"duplicate JSON object key: {key}")
+                    result[key] = value
+                return result
+
+            try:
+                return json.loads(
+                    arguments[0],
+                    parse_constant=reject_constant,
+                    object_pairs_hook=reject_duplicate_keys,
+                )
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise ForeverRuntimeError(f"Invalid JSON text: {exc}") from exc
         if name == "json_stringify":
             if len(arguments) != 1:
                 raise ForeverRuntimeError("json_stringify expects 1 argument")
@@ -486,7 +509,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
