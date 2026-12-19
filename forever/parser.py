@@ -1,0 +1,88 @@
+"""Parser for Forever v0.1."""
+from .errors import ParseError
+
+PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
+              "+": 2, "-": 2, "*": 3, "/": 3, "%": 3}
+
+class Parser:
+    def __init__(self, tokens):
+        self.tokens = tokens
+        self.pos = 0
+
+    def current(self):
+        return self.tokens[self.pos]
+
+    def advance(self):
+        token = self.current()
+        if token.kind != "EOF":
+            self.pos += 1
+        return token
+
+    def match(self, kind, value=None):
+        token = self.current()
+        if token.kind == kind and (value is None or token.value == value):
+            self.advance()
+            return True
+        return False
+
+    def expect(self, kind, value=None):
+        token = self.current()
+        if not self.match(kind, value):
+            wanted = value if value is not None else kind
+            raise ParseError(f"Expected {wanted!r} at line {token.line}, column {token.column}.")
+        return token
+
+    def parse(self):
+        statements = []
+        while self.current().kind != "EOF":
+            if self.match("NEWLINE"):
+                continue
+            statements.append(self.statement())
+            if self.current().kind not in ("NEWLINE", "EOF"):
+                t = self.current()
+                raise ParseError(f"Expected end of line at line {t.line}, column {t.column}.")
+            while self.match("NEWLINE"):
+                pass
+        return statements
+
+    def statement(self):
+        if self.match("LET"):
+            name = self.expect("IDENT").value
+            self.expect("OP", "=")
+            return ("let", name, self.expression())
+        if self.match("PRINT"):
+            return ("print", self.expression())
+        return ("expr", self.expression())
+
+    def expression(self, min_prec=0):
+        token = self.current()
+        if token.kind == "NUMBER":
+            self.advance()
+            left = ("literal", token.value)
+        elif token.kind == "STRING":
+            self.advance()
+            left = ("literal", token.value)
+        elif token.kind in ("TRUE", "FALSE"):
+            self.advance()
+            left = ("literal", token.kind == "TRUE")
+        elif token.kind == "IDENT":
+            self.advance()
+            left = ("variable", token.value)
+        elif token.kind == "OP" and token.value in ("-", "+"):
+            self.advance()
+            left = ("unary", token.value, self.expression(4))
+        elif self.match("PUNCT", "("):
+            left = self.expression()
+            self.expect("PUNCT", ")")
+        else:
+            raise ParseError(f"Expected an expression at line {token.line}, column {token.column}.")
+
+        while self.current().kind == "OP" and self.current().value in PRECEDENCE:
+            op = self.current().value
+            prec = PRECEDENCE[op]
+            if prec < min_prec:
+                break
+            self.advance()
+            right = self.expression(prec + 1)
+            left = ("binary", op, left, right)
+        return left
