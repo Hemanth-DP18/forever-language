@@ -15,6 +15,22 @@ class LanguageSpecTests(unittest.TestCase):
         run_source('let x = 2; # comment\nprint x + 3', output=output.append)
         self.assertEqual(output, [5])
 
+    def test_conventional_call_style_print_and_function_keyword(self):
+        output = []
+        source = """// JavaScript-style comments and familiar function syntax
+function main() {
+    var message = "Hello Forever"
+    print(message)
+}
+main()"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, ["Hello Forever"])
+
+    def test_print_call_accepts_expressions(self):
+        output = []
+        run_source("print(2 + 3 * 4)", output=output.append)
+        self.assertEqual(output, [14])
+
     def test_list_and_dictionary_trailing_commas(self):
         output = []
         run_source('print [1, 2,]\nprint {name: "Forever",}', output=output.append)
