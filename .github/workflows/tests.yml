@@ -20,3 +20,5 @@ jobs:
         run: make native
       - name: Test standalone native runtime
         run: make native-test
+      - name: Check native shared-language conformance
+        run: python tests/native_conformance.py ./build/forever-native
