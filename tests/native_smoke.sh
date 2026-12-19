@@ -28,7 +28,9 @@ dictionary
 [3]
 [2, 2]
 [[1, 3], [2, 4]]
-[[19, 22], [43, 50]]'
+[[19, 22], [43, 50]]
+{"slope": 2, "intercept": 1}
+9'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
