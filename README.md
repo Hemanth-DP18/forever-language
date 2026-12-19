@@ -2,9 +2,9 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to provide readable tools for software development, automation, and later numerical computing and AI/ML work.
 
-**Current version: 0.2.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
+**Current version: 0.3.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.2
+## Features in v0.3
 
 - Variables declared with `let` and updated with assignment
 - Printing with `print`
@@ -13,30 +13,28 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Arithmetic: `+`, `-`, `*`, `/`, `%`
 - Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
 - `if` and `else` conditional blocks
+- `while` loops
 - Parentheses and arithmetic precedence
 - Comments beginning with `#`
 
 ## Example
 
-Save as `variables.fr`:
+Save as `loops.fr`
 
 ```forever
-let score = 10
-score = score + 5
-print score
-
-if score >= 15 {
-    print "You passed the check!"
-} else {
-    print "Try again"
+let count = 0
+while count < 3 {
+    print count
+    count = count + 1
 }
 ```
 
 Expected output:
 
 ```text
-15
-You passed the check!
+0
+1
+2
 ```
 
 ## Run on Python
@@ -47,7 +45,7 @@ From the repository folder:
 
 ```bash
 python -m forever.cli examples/hello.fr
-python -m forever.cli examples/variables.fr
+python -m forever.cli examples/loops.fr
 python -m forever.cli --version
 ```
 
@@ -70,7 +68,7 @@ python -m unittest discover -s tests -v
 | --- | --- |
 | 0.1 | Lexer, parser, expressions, variables, output |
 | 0.2 | Conditions and variable reassignment |
-| 0.3 | Loops, lists, and dictionaries |
+| 0.3 | While loops, lists, and dictionaries |
 | 0.4 | Functions, parameters, and return values |
 | 0.5 | Modules, imports, and file operations |
 | 0.6 | Structured types and object-oriented features |
