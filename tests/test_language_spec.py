@@ -87,6 +87,36 @@ print(length(scores))"""
         with self.assertRaisesRegex(Exception, "must be int"):
             run_source('dict<string,int> scores = {"math": 90}\nscores = {"math": "high"}')
 
+    def test_nested_typed_lists(self):
+        output = []
+        source = """list<list<int>> matrix = [[1, 2], [3, 4]]
+print(matrix[1][0])"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [3])
+
+    def test_nested_typed_list_rejects_wrong_inner_item(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('list<list<int>> matrix = [[1, "bad"]]')
+
+    def test_typed_dictionary_with_list_values(self):
+        output = []
+        source = """dict<string,list<int>> groups = {"a": [1, 2], "b": [3]}
+print(groups["a"][1])"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [2])
+
+    def test_nested_typed_collection_rejects_wrong_value(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('dict<string,list<int>> groups = {"a": [1, "bad"]}')
+
+    def test_typed_list_append_checks_nested_collection(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('list<list<int>> matrix = [[1, 2]]\\nappend(matrix, ["bad"])')
+
+    def test_typed_dictionary_rejects_collection_key_type(self):
+        with self.assertRaisesRegex(ParseError, "primitive type"):
+            run_source('dict<list<int>,string> invalid = {}')
+
     def test_typed_lists_and_collection_helpers(self):
         output = []
         source = """list<int> scores = [85, 90, 95]
