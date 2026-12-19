@@ -16,3 +16,7 @@ jobs:
         run: python -m unittest discover -s tests -v
       - name: Check CLI
         run: python -m forever.cli --version
+      - name: Build standalone native runtime
+        run: make native
+      - name: Test standalone native runtime
+        run: make native-test
