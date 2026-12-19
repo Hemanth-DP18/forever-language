@@ -248,6 +248,5 @@ if [ "$actual_classes" != "$expected_classes" ]; then
   printf 'native classifier output mismatch: expected %s, got %s\n' "$expected_classes" "$actual_classes" >&2
   exit 1
 fi
-printf 'let model = load_model("build/native-nn-model.json")\nprint nn_classify(model, [1])\n' > "$invalid_program"
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
