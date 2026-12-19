@@ -27,12 +27,12 @@ class LanguageSpecTests(unittest.TestCase):
 
     def test_supported_string_escapes(self):
         output = []
-        run_source(r'print "a\\nb"', output=output.append)
+        run_source(r'print "a\nb"', output=output.append)
         self.assertEqual(output, ["a\nb"])
 
     def test_unknown_string_escape_is_rejected(self):
         with self.assertRaises(LexerError):
-            run_source(r'print "bad\\q"')
+            run_source(r'print "bad\q"')
 
     def test_only_named_function_calls_are_supported(self):
         with self.assertRaisesRegex(ParseError, "Only named functions"):
