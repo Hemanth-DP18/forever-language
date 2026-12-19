@@ -113,4 +113,12 @@ assert_csv_rejected 'name,name\nAda,1\n'
 assert_csv_rejected 'name,age\nAda\n'
 assert_csv_rejected '"unterminated,field\n'
 assert_csv_rejected '"Ada"x,1\n'
+actual_json="$(./build/forever-native examples/native_json_smoke.fr)"
+expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\nquote\\""}
+false
+12'
+if [ "$actual_json" != "$expected_json" ]; then
+  printf 'native JSON output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_json" "$actual_json" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"
