@@ -179,6 +179,13 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if valid:
                 for item in value:
                     self._check_declared_type(name + " item", item, element_type)
+        elif declared_type.startswith("dict<") and declared_type.endswith(">"):
+            key_type, value_type = declared_type[5:-1].split(",", 1)
+            valid = isinstance(value, dict)
+            if valid:
+                for key, item in value.items():
+                    self._check_declared_type(name + " key", key, key_type)
+                    self._check_declared_type(name + " value", item, value_type)
         else:
             valid = {
                 "int": lambda item: isinstance(item, int) and not isinstance(item, bool),
