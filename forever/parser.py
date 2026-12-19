@@ -139,21 +139,39 @@ class Parser:
             while self.match("NEWLINE"):
                 pass
             else_body = None
-            if self.match("ELSE"):
-                after_else = self.pos
+            if self.match("ELIF"):
+                elif_condition = self.expression()
+                elif_body = self.block()
+                else_body = [("if", elif_condition, elif_body, self._parse_optional_else())]
+            elif self.match("ELSE"):
                 while self.match("NEWLINE"):
                     pass
-                if self.current().kind == "IF":
+                if self.current().kind in ("IF", "ELIF"):
                     else_body = [self.statement()]
                 else:
                     else_body = self.block()
-                # Keep the newline after a completed else-if chain available
-                # to the enclosing statement parser.
             else:
                 self.pos = after_block
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
 
+
+    def _parse_optional_else(self):
+        after_block = self.pos
+        while self.match("NEWLINE"):
+            pass
+        if self.match("ELIF"):
+            condition = self.expression()
+            body = self.block()
+            return [("if", condition, body, self._parse_optional_else())]
+        if self.match("ELSE"):
+            while self.match("NEWLINE"):
+                pass
+            if self.current().kind in ("IF", "ELIF"):
+                return [self.statement()]
+            return self.block()
+        self.pos = after_block
+        return None
 
     def _parse_type(self):
         """Parse recursive collection types while keeping dictionary keys primitive."""
