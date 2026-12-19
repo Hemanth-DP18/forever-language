@@ -13,7 +13,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Arithmetic: `+`, `-`, `*`, `/`, `%`
 - Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
 - `if` and `else` conditional blocks
-- `while` loops\n- List literals and zero-based list indexing
+- `while` loops\n- List literals and zero-based list indexing\n- Dictionary literals and key-based lookup
 - Parentheses and arithmetic precedence
 - Comments beginning with `#`
 
