@@ -287,6 +287,10 @@ class Interpreter:
         return predictions
 
     def _nn_evaluate(self, model, features, targets):
+        if not isinstance(features, list) or not features:
+            raise ForeverRuntimeError("nn_evaluate needs a non-empty evaluation dataset")
+        if not isinstance(targets, list) or len(targets) != len(features):
+            raise ForeverRuntimeError("evaluation features and targets must have matching row counts")
         predictions = self._nn_predict_many(model, features)
         actual_rows, actual_width = self._matrix(targets, "evaluation targets")
         if len(predictions) != len(actual_rows):
@@ -652,7 +656,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create", "nn_predict", "nn_predict_many", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
