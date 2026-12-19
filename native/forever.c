@@ -345,6 +345,52 @@ static Value primary(Parser *p) {
             if (!strcmp(name, "read_text") || !strcmp(name, "write_text") || !strcmp(name, "file_exists")) {
                 Value result = file_builtin(p, name, args, argc);
                 free(name); return result;
+            } else if (!strcmp(name, "type_of")) {
+                if (argc != 1) error_at(p, "type_of expects one argument");
+                else {
+                    const char *type = args[0].kind == V_NUM ? "number" : args[0].kind == V_STR ? "string" :
+                        args[0].kind == V_BOOL ? "boolean" : args[0].kind == V_LIST ? "list" :
+                        args[0].kind == V_DICT ? "dictionary" : "null";
+                    builtin_result = string_value(type);
+                }
+            } else if (!strcmp(name, "sum") || !strcmp(name, "mean")) {
+                if (argc != 1 || args[0].kind != V_LIST || !args[0].list || args[0].list->length == 0)
+                    error_at(p, "sum and mean expect one non-empty numeric list");
+                else {
+                    double total = 0;
+                    for (size_t i = 0; i < args[0].list->length; i++) {
+                        Value item = args[0].list->items[i];
+                        if (item.kind != V_NUM) { error_at(p, "sum and mean require numeric list items"); break; }
+                        total += item.number;
+                    }
+                    if (!p->failed) builtin_result = number_value(!strcmp(name, "mean") ? total / (double)args[0].list->length : total);
+                }
+            } else if (!strcmp(name, "dot")) {
+                if (argc != 2 || args[0].kind != V_LIST || args[1].kind != V_LIST ||
+                    !args[0].list || !args[1].list || args[0].list->length != args[1].list->length)
+                    error_at(p, "dot expects two numeric lists of equal length");
+                else {
+                    double total = 0;
+                    for (size_t i = 0; i < args[0].list->length; i++) {
+                        Value a = args[0].list->items[i], b = args[1].list->items[i];
+                        if (a.kind != V_NUM || b.kind != V_NUM) { error_at(p, "dot requires numeric list items"); break; }
+                        total += a.number * b.number;
+                    }
+                    if (!p->failed) builtin_result = number_value(total);
+                }
+            } else if (!strcmp(name, "zeros")) {
+                if (argc != 1 || args[0].kind != V_NUM || args[0].number < 0 ||
+                    floor(args[0].number) != args[0].number || args[0].number > 100000)
+                    error_at(p, "zeros expects an integer size from 0 to 100000");
+                else {
+                    List *list = (List *)calloc(1, sizeof(List));
+                    if (!list) error_at(p, "out of memory creating zero list");
+                    else {
+                        for (size_t i = 0; i < (size_t)args[0].number; i++)
+                            if (!list_append(list, number_value(0))) { error_at(p, "out of memory creating zero list"); break; }
+                        if (!p->failed) builtin_result = (Value){.kind=V_LIST, .list=list};
+                    }
+                }
             } else if (!strcmp(name, "dict")) {
                 if (argc != 0) error_at(p, "dict expects no arguments");
                 else builtin_result = dict_value();
