@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: initial reference specification for the Forever 1.0 interpreter.
-Implementation target: Python package `forever-language` 1.0.0.
+Implementation target: Python package `forever-language` 1.2.0.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -151,6 +151,16 @@ The agent functions do not provide an AI model, network access, or shell access.
 
 When precision or recall has a zero denominator, the result is `0.0`. These metrics are educational primitives. CSV loading does not infer numeric types or handle missing-value imputation; programs must preprocess values explicitly.
 
+### Neural network helpers (1.2)
+
+| Function | Purpose |
+| --- | --- |
+| `nn_create(input_size, hidden_size, output_size, seed=42)` | Creates a deterministic, one-hidden-layer dense network with tanh hidden activation and linear outputs. Each layer size must be 1–512. |
+| `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |
+| `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` | Returns a trained copy using full-batch gradient descent and mean squared error. Epochs must be 1–100000; learning rate must be greater than 0 and at most 1. |
+
+A model is a JSON-compatible dictionary with weight matrices, biases, architecture sizes, and loss history. It can be persisted using `save_model` and `load_model`. Training expects rectangular, non-empty numeric feature and target matrices with matching row counts and dimensions. The original model is not modified. This is a small educational regression network, not a deep-learning framework; there is no GPU, automatic differentiation, batching, classification output activation, or optimizer selection.
+
 ## 7. Host API and command line
 
 Python entry point:
@@ -196,7 +206,7 @@ Errors include source line and column for lexer/parser failures where available.
 - File APIs and imports are intended to stay inside the configured project root. This is not an operating-system sandbox for hostile code.
 - Registered host tools are trusted code and can perform side effects beyond Forever's own file restrictions.
 - The update manager is a separate host-side API. It requires host approval and is not a built-in language feature.
-- Forever 1.1 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, neural-network training, or an autonomous LLM agent. Version 1.1 adds basic dataset loading, splitting, and evaluation only.
+- Forever 1.2 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, GPU acceleration, automatic differentiation, multi-hidden-layer networks, or an autonomous LLM agent. Version 1.2 adds only a small one-hidden-layer regression network.
 - Future language changes should preserve this specification or introduce a documented breaking-version change.
 
 ## 10. Conformance
