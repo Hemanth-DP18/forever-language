@@ -46,6 +46,40 @@ class AgentRuntimeMixin:
                 task["result"] = arguments[2]
             return task
 
+        if name == "task_run_steps":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("task_run_steps expects agent, task, and a list of steps")
+            agent, task, steps = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("task_run_steps expects an agent definition")
+            if not isinstance(task, dict) or task.get("kind") != "task":
+                raise ForeverRuntimeError("task_run_steps expects a task")
+            if task.get("agent") != agent.get("name"):
+                raise ForeverRuntimeError("task belongs to a different agent")
+            if task.get("status") != "pending":
+                raise ForeverRuntimeError("only pending tasks can be run")
+            if not isinstance(steps, list) or not steps:
+                raise ForeverRuntimeError("task steps must be a non-empty list")
+            for step in steps:
+                if not isinstance(step, dict) or set(step) != {"tool", "args"}:
+                    raise ForeverRuntimeError("each task step must contain exactly tool and args")
+                if not isinstance(step["tool"], str) or not isinstance(step["args"], list):
+                    raise ForeverRuntimeError("task step tool must be text and args must be a list")
+            self._call_agent_builtin("task_update", [task, "running"])
+            task["steps"] = []
+            results = []
+            for index, step in enumerate(steps):
+                try:
+                    result = self._call_agent_builtin("agent_call", [agent, step["tool"], step["args"]])
+                except ForeverRuntimeError as exc:
+                    task["steps"].append({"index": index, "tool": step["tool"], "status": "failed", "error": str(exc)})
+                    task["result"] = {"completed_steps": copy.deepcopy(results), "error": str(exc)}
+                    self._call_agent_builtin("task_update", [task, "failed", task["result"]])
+                    raise
+                results.append(result)
+                task["steps"].append({"index": index, "tool": step["tool"], "status": "completed", "result": result})
+            self._call_agent_builtin("task_update", [task, "completed", results])
+            return task
         if name == "task_run":
             if len(arguments) != 4:
                 raise ForeverRuntimeError("task_run expects agent, task, tool name, and argument list")
