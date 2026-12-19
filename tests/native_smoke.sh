@@ -19,7 +19,8 @@ dark
 {"nested": {"ready": true}}
 native file API works
 true
-written by Forever'
+written by Forever
+'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
