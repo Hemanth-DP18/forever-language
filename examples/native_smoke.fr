@@ -35,3 +35,8 @@ let settings = {"theme": "dark", "level": 3}
 print settings["theme"]
 print settings["level"]
 print {"nested": {"ready": true}}
+
+print read_text("examples/native_text_fixture.txt")
+write_text("build/native-created.txt", "written by Forever")
+print file_exists("build/native-created.txt")
+print read_text("build/native-created.txt")
