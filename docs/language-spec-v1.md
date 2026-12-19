@@ -232,3 +232,6 @@ An implementation claiming Forever Language Specification 1.0 conformance must p
 ### Implementation architecture
 
 The Python runtime separates neural-network operations into `forever/neural.py`. The interpreter exposes those operations through the existing built-in function names. This is an internal organization change; it does not change `.fr` syntax, model behaviour, or the public Python `run_source` entry point.
+
+
+Agent and task runtime operations are implemented in `forever/agents.py` and are exposed through the existing `agent`, `task_create`, `task_update`, and `agent_call` built-ins. The host-tool allowlist and per-run tool-call limit remain enforced by the runtime.
