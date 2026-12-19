@@ -22,7 +22,7 @@ The runtime supports these value types:
 
 | Type | Examples |
 | --- | --- |
-| Number | `12`, `-3`, `2.5` |
+| Number | `12`, `-3`, `2.5` |\n| Integer (typed declaration) | `int age = 20` |\n| Float (typed declaration) | `float score = 2.5` |\n| Boolean (typed declaration) | `bool active = true` |
 | String | `"Forever"`, `'AI'` |
 | Boolean | `true`, `false` |
 | Null | `null` |
@@ -33,7 +33,7 @@ The runtime supports these value types:
 Numbers are Python integers or finite floating-point values produced by numeric literals and operations. The language does not currently define a separate integer type. Strings use either quote style. Supported escapes are `\
 `, `\\t`, `\\r`, `\\\\`, and the active quote character.
 
-List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested.
+List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested. Typed declarations include `int`, `float`, `string`, `bool`, and primitive typed lists such as `list<int>`.
 
 ## 3. Grammar
 
@@ -44,12 +44,12 @@ program       = { separator | statement, { separator } } ;
 separator     = newline | ";" ;
 block         = "{", { separator | statement, { separator } }, "}" ;
 
-statement     = import_stmt | let_stmt | assign_stmt | print_stmt
+statement     = import_stmt | let_stmt | typed_let_stmt | assign_stmt | print_stmt
               | if_stmt | while_stmt | function_stmt | return_stmt
               | try_stmt | for_stmt | break_stmt | continue_stmt | expression ;
 
 import_stmt   = "import", string ;
-let_stmt      = "let", identifier, "=", expression ;
+let_stmt      = ( "let" | "var" ), identifier, "=", expression ;\ntyped_let_stmt = ( "int" | "float" | "string" | "bool" ), identifier, "=", expression\n              | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
