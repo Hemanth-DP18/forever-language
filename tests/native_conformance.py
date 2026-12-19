@@ -44,6 +44,13 @@ def main():
     if missing:
         raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
 
+    native_cases = [
+        ("typed-dictionary-int", 'dict<string,int> scores = {"math": 90, "science": 95}\\nprint scores["math"]\\nprint scores["science"]', "90\\n95", None),
+        ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\\nprint labels["status"]', "ready", None),
+        ("typed-dictionary-rejects-wrong-value", 'dict<string,int> scores = {"math": "high"}', None, "value does not match declared variable type"),
+        ("typed-dictionary-rejects-wrong-reassignment", 'dict<string,int> scores = {"math": 90}\\nscores = {"math": "high"}', None, "value does not match declared variable type"),
+    ]
+
     failures = []
     with tempfile.TemporaryDirectory(prefix="forever-native-conformance-") as temp:
         work = Path(temp)
@@ -71,12 +78,32 @@ def main():
                     f"exit={result.returncode}; stderr={result.stderr!r}"
                 )
 
+        for name, program, expected, error_contains in native_cases:
+            source = work / (name + ".fr")
+            source.write_text(program, encoding="utf-8")
+            result = subprocess.run(
+                [str(binary), str(source)], cwd=work, text=True,
+                capture_output=True, check=False,
+            )
+            combined = result.stdout + result.stderr
+            if error_contains:
+                if result.returncode == 0 or error_contains not in combined:
+                    failures.append(
+                        f"{name}: expected error containing {error_contains!r}; "
+                        f"exit={result.returncode}, output={combined!r}"
+                    )
+            elif result.returncode != 0 or result.stdout.rstrip("\\n") != expected:
+                failures.append(
+                    f"{name}: expected {expected!r}; got {result.stdout.rstrip(chr(10))!r}; "
+                    f"exit={result.returncode}; stderr={result.stderr!r}"
+                )
+
     if failures:
         print("Native conformance failures:", file=sys.stderr)
         for failure in failures:
             print(" - " + failure, file=sys.stderr)
         return 1
-    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases.")
+    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases and {len(native_cases)} native-specific cases.")
     return 0
 
 
