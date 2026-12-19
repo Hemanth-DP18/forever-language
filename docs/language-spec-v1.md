@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: initial reference specification for the Forever 1.0 interpreter.
-Implementation target: Python package `forever-language` 1.4.0.
+Implementation target: Python package `forever-language` 1.5.0.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -156,7 +156,7 @@ When precision or recall has a zero denominator, the result is `0.0`. These metr
 | Function | Purpose |
 | --- | --- |
 | `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` | Creates a deterministic, one-hidden-layer dense network with tanh, ReLU, or sigmoid hidden activation and linear outputs. Each layer size must be 1–512. |
-| `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |\n| `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |
+| `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |\n| `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |\n| `nn_evaluate(model, features, targets)` | Evaluates regression predictions and returns `samples`, `outputs`, `mse`, `mae`, and `rmse`. Requires non-empty matching datasets and target width equal to the model output size. |
 | `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` | Returns a trained copy using full-batch gradient descent and mean squared error. Epochs must be 1–100000; learning rate must be greater than 0 and at most 1. |
 
 A model is a JSON-compatible dictionary with weight matrices, biases, architecture sizes, hidden activation metadata, and loss history. It can be persisted using `save_model` and `load_model`. Models created before v1.3 without hidden activation metadata use tanh when loaded. Training expects rectangular, non-empty numeric feature and target matrices with matching row counts and dimensions. The original model is not modified. This is a small educational regression network, not a deep-learning framework; there is no GPU, automatic differentiation, mini-batch training, classification output activation, or optimizer selection.
