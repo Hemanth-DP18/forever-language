@@ -799,7 +799,32 @@ static Value primary(Parser *p) {
                 if (argc != 2 || args[0].kind != V_STR) {
                     error_at(p, "save_model expects a string path and a JSON-compatible value");
                 } else {
-                    Value encoded = json_stringify_builtin(p, args[1]);
+                    Value model = args[1];
+                    if (model.kind == V_DICT && model.dict) {
+                        int kind_index = dict_find(model.dict, "kind");
+                        if (kind_index >= 0 && model.dict->items[kind_index].value.kind == V_STR &&
+                            !strcmp(model.dict->items[kind_index].value.string, "dense_nn")) {
+                            int version_index = dict_find(model.dict, "model_format_version");
+                            if (version_index >= 0) {
+                                Value version = model.dict->items[version_index].value;
+                                if (version.kind != V_NUM || version.number < 0 || version.number > 1 ||
+                                    floor(version.number) != version.number) {
+                                    error_at(p, "unsupported neural network model format version");
+                                }
+                            }
+                            if (!p->failed) {
+                                Value normalized = dict_value();
+                                if (!normalized.dict) error_at(p, "could not normalize neural network model");
+                                for (size_t i = 0; !p->failed && i < model.dict->length; i++)
+                                    if (!dict_set(normalized.dict, model.dict->items[i].key, model.dict->items[i].value))
+                                        error_at(p, "could not normalize neural network model");
+                                if (!p->failed && !dict_set(normalized.dict, "model_format_version", number_value(1)))
+                                    error_at(p, "could not normalize neural network model");
+                                if (!p->failed) model = normalized;
+                            }
+                        }
+                    }
+                    Value encoded = p->failed ? nil_value() : json_stringify_builtin(p, model);
                     if (!p->failed) {
                         Value write_args[2] = {args[0], encoded};
                         builtin_result = file_builtin(p, "write_text", write_args, 2);
@@ -810,7 +835,29 @@ static Value primary(Parser *p) {
                     error_at(p, "load_model expects one string path");
                 } else {
                     Value content = file_builtin(p, "read_text", args, 1);
-                    if (!p->failed) builtin_result = json_parse_builtin(p, content);
+                    if (!p->failed) {
+                        Value model = json_parse_builtin(p, content);
+                        if (!p->failed && model.kind == V_DICT && model.dict) {
+                            int kind_index = dict_find(model.dict, "kind");
+                            if (kind_index >= 0 && model.dict->items[kind_index].value.kind == V_STR &&
+                                !strcmp(model.dict->items[kind_index].value.string, "dense_nn")) {
+                                int version_index = dict_find(model.dict, "model_format_version");
+                                if (version_index < 0) {
+                                    if (!dict_set(model.dict, "model_format_version", number_value(0)))
+                                        error_at(p, "could not normalize legacy neural network model");
+                                } else {
+                                    Value version = model.dict->items[version_index].value;
+                                    if (version.kind != V_NUM || version.number < 0 ||
+                                        floor(version.number) != version.number) {
+                                        error_at(p, "invalid neural network model format version");
+                                    } else if (version.number > 1) {
+                                        error_at(p, "neural network model format version is newer than supported");
+                                    }
+                                }
+                            }
+                        }
+                        if (!p->failed) builtin_result = model;
+                    }
                 }
             } else if (!strcmp(name, "json_parse")) {
                 if (argc != 1) error_at(p, "json_parse expects one string argument");
