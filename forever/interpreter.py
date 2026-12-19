@@ -530,14 +530,14 @@ class Interpreter:
                         gradient = grad_b[layer][unit]
                         first_b[layer][unit] = beta1 * first_b[layer][unit] + (1 - beta1) * gradient
                         second_b[layer][unit] = beta2 * second_b[layer][unit] + (1 - beta2) * gradient * gradient
-                        trained["biases"][layer][unit] -= rate * (first_b[layer][unit] / correction1) /
-                            (math.sqrt(second_b[layer][unit] / correction2) + epsilon)
+                        trained["biases"][layer][unit] -= (rate * (first_b[layer][unit] / correction1) /
+                                                          (math.sqrt(second_b[layer][unit] / correction2) + epsilon))
                         for prev in range(sizes[layer]):
                             gradient = grad_w[layer][unit][prev]
                             first_w[layer][unit][prev] = beta1 * first_w[layer][unit][prev] + (1 - beta1) * gradient
                             second_w[layer][unit][prev] = beta2 * second_w[layer][unit][prev] + (1 - beta2) * gradient * gradient
-                            trained["weights"][layer][unit][prev] -= rate * (first_w[layer][unit][prev] / correction1) /
-                                (math.sqrt(second_w[layer][unit][prev] / correction2) + epsilon)
+                            trained["weights"][layer][unit][prev] -= (rate * (first_w[layer][unit][prev] / correction1) /
+                                                                      (math.sqrt(second_w[layer][unit][prev] / correction2) + epsilon))
             history.append(epoch_loss)
         trained["loss_history"] = history
         trained["optimizer"] = "adam"
