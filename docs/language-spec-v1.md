@@ -386,3 +386,23 @@ class Dog extends Animal {
 let pet = new Dog()
 print(pet.speak())
 ```
+
+
+## 16. Interfaces (1.21.0)
+
+An interface declares method signatures without method bodies. A signature uses `fn name(parameters)` and ends at the line break. A class may implement one or more previously declared interfaces using `class Name implements First, Second`. A class may combine inheritance and interfaces with `class Name extends Parent implements First`. Each required method must exist on the class or one of its parents and must have the same number of parameters. Parameter names do not need to match. Interface declarations and class declarations share a type-name namespace. Interfaces cannot be instantiated and do not provide method implementations.
+
+```forever
+interface Printable {
+    fn render()
+}
+interface Named {
+    fn name()
+}
+class Report implements Printable, Named {
+    fn render() { return "ready" }
+    fn name() { return "annual" }
+}
+let report = new Report()
+print(report.render())
+```
