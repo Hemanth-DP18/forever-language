@@ -67,6 +67,26 @@ update()"""
         with self.assertRaisesRegex(Exception, "must be string"):
             run_source(source)
 
+    def test_typed_dictionary_accepts_valid_entries(self):
+        output = []
+        source = """dict<string,int> scores = {"math": 90, "science": 85}
+print(scores["math"])
+print(length(scores))"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [90, 2])
+
+    def test_typed_dictionary_rejects_wrong_key_type(self):
+        with self.assertRaisesRegex(Exception, "must be string"):
+            run_source('dict<string,int> scores = {1: 90}')
+
+    def test_typed_dictionary_rejects_wrong_value_type(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('dict<string,int> scores = {"math": "high"}')
+
+    def test_typed_dictionary_rejects_wrong_reassignment(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('dict<string,int> scores = {"math": 90}\\nscores = {"math": "high"}')
+
     def test_typed_lists_and_collection_helpers(self):
         output = []
         source = """list<int> scores = [85, 90, 95]
