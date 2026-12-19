@@ -137,6 +137,20 @@ Operands must be compatible with the requested operation. Unsupported combinatio
 
 The agent functions do not provide an AI model, network access, or shell access. Host tools are Python callbacks supplied by the embedding application. The host is responsible for callback permissions and side effects. Each interpreter run has a configurable host tool-call limit (default 100).
 
+### AI data and evaluation helpers (1.1)
+
+| Function | Purpose |
+| --- | --- |
+| `load_csv(path, has_header=true)` | Loads a project-contained UTF-8 CSV. With headers, returns a list of dictionaries; otherwise returns a list of row lists. CSV cell values remain strings. |
+| `train_test_split(data, test_ratio=0.2, seed=42)` | Reproducibly shuffles a list and returns `{train: [...], test: [...]}`. Requires at least two rows and a ratio strictly between 0 and 1. |
+| `mse(actual, predicted)` | Mean squared error for equal-length, non-empty numeric lists. |
+| `accuracy(actual, predicted)` | Fraction of equal labels in equal-length, non-empty lists. |
+| `precision(actual, predicted, positive_label=1)` | Binary precision for the selected positive label. |
+| `recall(actual, predicted, positive_label=1)` | Binary recall for the selected positive label. |
+| `f1_score(actual, predicted, positive_label=1)` | Harmonic mean of binary precision and recall. |
+
+When precision or recall has a zero denominator, the result is `0.0`. These metrics are educational primitives. CSV loading does not infer numeric types or handle missing-value imputation; programs must preprocess values explicitly.
+
 ## 7. Host API and command line
 
 Python entry point:
@@ -182,7 +196,7 @@ Errors include source line and column for lexer/parser failures where available.
 - File APIs and imports are intended to stay inside the configured project root. This is not an operating-system sandbox for hostile code.
 - Registered host tools are trusted code and can perform side effects beyond Forever's own file restrictions.
 - The update manager is a separate host-side API. It requires host approval and is not a built-in language feature.
-- Forever 1.0 does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, neural-network training, or an autonomous LLM agent.
+- Forever 1.1 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, neural-network training, or an autonomous LLM agent. Version 1.1 adds basic dataset loading, splitting, and evaluation only.
 - Future language changes should preserve this specification or introduce a documented breaking-version change.
 
 ## 10. Conformance
