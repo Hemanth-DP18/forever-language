@@ -766,7 +766,7 @@ static void statement(Parser *p) {
     }
     if (is_word(p, "print")) {
         p->pos++; Value v = expression(p, 0);
-        print_value(v); putchar('\n');
+        if (!p->failed) { print_value(v); putchar('\n'); }
         return;
     }
     if (is_word(p, "if") || is_word(p, "while")) {
