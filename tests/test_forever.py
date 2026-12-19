@@ -412,6 +412,14 @@ print file_exists("notes.txt")"""
                     with self.assertRaisesRegex(ForeverRuntimeError, "inside the project"):
                         run_source(source, base_dir=folder)
 
+    def test_load_model_rejects_invalid_utf8(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            Path(folder, "invalid.json").write_bytes(b'{"value":"\\xff"}')
+            with self.assertRaisesRegex(ForeverRuntimeError, "valid UTF-8"):
+                run_source('load_model("invalid.json")', base_dir=folder)
+
     def test_load_model_rejects_duplicate_keys_and_nonstandard_numbers(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
