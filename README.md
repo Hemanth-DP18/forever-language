@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.13.0 (persistent rollback receipts for controlled updates).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.14.0 (per-agent persistent memory).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Features in v1.0
 
@@ -195,3 +195,7 @@ Saved dense neural-network models now include `model_format_version: 1`. Models 
 ### Restart-safe update rollback (v1.13)
 
 `UpdateManager.export_receipt(receipt)` returns JSON-compatible data that a trusted host can store. After restarting, a new `UpdateManager` can call `restore_receipt(data)` and then `rollback(receipt)`. Rollback still verifies that the target file exactly matches the applied update before restoring previous content or removing a newly created file. The host remains responsible for securely storing the exported receipt; this feature does not automatically run tests, approve updates, or execute proposed code.
+
+### Per-agent memory (v1.14)
+
+Agents can store and retrieve their own key/value memory with `agent_remember(agent, key, value)`, `agent_recall(agent, key, default)`, and `agent_memory(agent)`. Memory belongs to the agent object, is isolated between agents, and can be saved and restored with the existing JSON-compatible model persistence. Hosts should only persist trusted, appropriate data.
