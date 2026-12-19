@@ -238,7 +238,7 @@ class Shape implements Drawable {
     def test_duplicate_interface_methods_are_rejected(self):
         from forever.errors import ParseError
         with self.assertRaisesRegex(ParseError, "duplicate methods"):
-            self.run_program("interface Broken { fn draw() fn draw() }")
+            self.run_program("interface Broken {\n    fn draw()\n    fn draw()\n}")
 
     def test_print_string(self):
         self.assertEqual(self.run_program('print "Hello"'), ["Hello"])
