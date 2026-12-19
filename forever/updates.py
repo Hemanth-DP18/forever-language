@@ -4,6 +4,7 @@ This module stages text changes, shows a diff, and applies them only after
 explicit host approval. It never executes proposed code.
 """
 from dataclasses import dataclass
+import base64
 import difflib
 import hashlib
 import os
@@ -162,6 +163,56 @@ class UpdateManager:
         del self._proposals[proposal.proposal_id]
         return receipt
 
+    def export_receipt(self, receipt):
+        """Return a JSON-compatible rollback receipt for host-managed storage."""
+        if not isinstance(receipt, UpdateReceipt) or self._receipts.get(receipt.receipt_id) != receipt:
+            raise UpdateError("A valid active update receipt is required")
+        return {
+            "format_version": 1,
+            "receipt_id": receipt.receipt_id,
+            "path": receipt.path,
+            "applied_digest": receipt.applied_digest,
+            "previous_content": (
+                base64.b64encode(receipt.previous_content).decode("ascii")
+                if receipt.previous_content is not None else None
+            ),
+        }
+
+    def restore_receipt(self, data):
+        """Restore an exported receipt after restart; rollback still checks file digest."""
+        if not isinstance(data, dict) or data.get("format_version") != 1:
+            raise UpdateError("Unsupported or invalid rollback receipt format")
+        receipt_id = data.get("receipt_id")
+        path = data.get("path")
+        applied_digest = data.get("applied_digest")
+        encoded_previous = data.get("previous_content")
+        if not isinstance(receipt_id, str) or len(receipt_id) != 32 or any(
+            char not in "0123456789abcdef" for char in receipt_id
+        ):
+            raise UpdateError("Rollback receipt has an invalid identifier")
+        if not isinstance(applied_digest, str) or len(applied_digest) != 64 or any(
+            char not in "0123456789abcdef" for char in applied_digest
+        ):
+            raise UpdateError("Rollback receipt has an invalid applied digest")
+        target = self._target(path)
+        normalized_path = target.relative_to(self.project_root).as_posix()
+        if normalized_path != path:
+            raise UpdateError("Rollback receipt path must be normalized")
+        if encoded_previous is None:
+            previous = None
+        elif isinstance(encoded_previous, str):
+            try:
+                previous = base64.b64decode(encoded_previous, validate=True)
+                previous.decode("utf-8")
+            except (ValueError, UnicodeDecodeError) as exc:
+                raise UpdateError("Rollback receipt has invalid previous content") from exc
+        else:
+            raise UpdateError("Rollback receipt previous content must be text data or null")
+        receipt = UpdateReceipt(receipt_id, normalized_path, applied_digest, previous)
+        if receipt_id in self._receipts:
+            raise UpdateError("Rollback receipt is already registered")
+        self._receipts[receipt_id] = receipt
+        return receipt
     def rollback(self, receipt):
         """Restore the previous bytes, but only if the applied file is unchanged."""
         if not isinstance(receipt, UpdateReceipt):
