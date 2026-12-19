@@ -13,6 +13,7 @@ Current supported subset:
 - dictionary literals with string keys, nested dictionaries, keyed indexing, and `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
 - project-contained `read_text`, `write_text` and `file_exists` operations;
 - `try/catch` runtime and parser error handling;
+- `load_csv(path, has_header=true)` with quoted fields, escaped quotes, optional headers, and row-width validation;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
