@@ -148,4 +148,14 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime allowed model writes outside the project root" >&2
   exit 1
 fi
+printf 'save_model("build/model.json")\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted save_model with missing value" >&2
+  exit 1
+fi
+printf 'load_model(12)\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted a non-string model path" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"
