@@ -91,7 +91,7 @@ A call suffix can only be applied to a named function. Chained indexing is suppo
 
 ### Variables
 
-`let name = expression` or `var name = expression` declares a dynamically typed variable. `int`, `float`, `string`, and `bool` declarations create type-checked variables, for example `int age = 20` or `string name = "Forever"`. A typed declaration requires an initial value. Later assignments must keep the declared type; `float` accepts either an integer or floating-point number, while `int` rejects Boolean values. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
+`let name = expression` or `var name = expression` declares a dynamically typed variable. `int`, `float`, `string`, and `bool` declarations create type-checked variables, for example `int age = 20` or `string name = "Forever"`. `list<T>` declares a list whose items must all have primitive type `T`, such as `list<int> scores = [85, 90]`. Typed declarations require an initial value. Later assignments must keep the declared type; `float` accepts either an integer or floating-point number, while `int` rejects Boolean values. Typed-list item types are also checked when using `append`, including through a variable alias. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
 
 Variables declared inside a function belong to that function call. A function can read and update global variables. The current implementation does not provide closures or block-local scopes for `if`, `while`, or `try` blocks.
 
@@ -130,7 +130,7 @@ Operands must be compatible with the requested operation. Unsupported combinatio
 
 | Function | Purpose |
 | --- | --- |
-| `type_of(value)` | Returns `number`, `string`, `boolean`, `list`, `dictionary`, or `null` |
+| `type_of(value)` | Returns `number`, `string`, `boolean`, `list`, `dictionary`, or `null` |\n| `length(value)` | Returns the length of a list or string, or the number of dictionary entries |\n| `append(list, value)` | Adds one item to a list and returns the same list; typed lists enforce their item type |\n| `pop(list)` | Removes and returns the final list item; errors on an empty list |
 | `read_text(path)` | Reads a UTF-8 text file inside the project root |
 | `write_text(path, content)` | Writes UTF-8 text inside the project root |
 | `file_exists(path)` | Checks whether a project-contained file exists |
