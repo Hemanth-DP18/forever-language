@@ -17,7 +17,7 @@ Current supported subset:
 - `mse`, `accuracy`, `precision`, `recall` and `f1_score` evaluation metrics, including custom positive labels;
 - `json_parse(text)` and `json_stringify(value)` for strict JSON parsing and encoding of nested native values, including escaped strings, UTF-8 validation, duplicate-key rejection, and a 64-level nesting limit;
 - `save_model(path, value)` and `load_model(path)` for project-contained JSON model persistence;
-- `nn_predict(model, input)` and `nn_predict_many(model, rows)` for native inference with persisted `dense_nn` models, including tanh, ReLU and sigmoid hidden activations and linear or softmax outputs; `nn_classify` and `nn_classify_many` for softmax class-index predictions;
+- `nn_predict(model, input)` and `nn_predict_many(model, rows)` for native inference with persisted `dense_nn` models, including tanh, ReLU and sigmoid hidden activations and linear or softmax outputs; `nn_classify` and `nn_classify_many` for softmax class-index predictions; smoke tests cover probability output, normalized softmax results, batch class predictions, and legacy version-0 model loading;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
