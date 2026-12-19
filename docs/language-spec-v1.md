@@ -255,3 +255,8 @@ Hosts may persist the JSON-compatible value returned by `UpdateManager.export_re
 ### Multi-step agent workflows
 
 `task_run_steps(agent, task, steps)` requires a pending task owned by the agent and a non-empty list of step dictionaries. Each step contains exactly `tool` (string) and `args` (list). Steps execute sequentially through the permission-checked host tool call path. The task records each completed step; on a failure it records the failed step and error, marks the task failed, and re-raises the runtime error. Later steps are not run.
+
+
+### Passing results between workflow steps
+
+An argument exactly shaped as `{"result_of": N}` is replaced by the output of the earlier step at zero-based index `N`. References must point to an earlier step; self and forward references are invalid. Other argument values are passed unchanged. Forever copies referenced results before passing them to the next host tool.

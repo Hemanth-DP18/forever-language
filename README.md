@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.16.0 (multi-step agent workflows).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.17.0 (multi-step workflow result passing).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Features in v1.0
 
@@ -209,3 +209,6 @@ Agents can store and retrieve their own key/value memory with `agent_remember(ag
 ### Multi-step agent workflows (v1.16)
 
 `task_run_steps(agent, task, steps)` runs a non-empty list of tool steps in order. Each step has exactly `tool` and `args` fields. Every tool call still passes through the agent allowlist and host registration checks. The task stores each step's result; on failure, later steps do not run and the task records completed steps plus the error.
+
+
+Multi-step workflows can pass an earlier step's output to a later step using an argument object such as `{"result_of": 0}`. The index is zero-based and must refer to an earlier step; forward references are rejected before the workflow starts.

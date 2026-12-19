@@ -442,7 +442,7 @@ print work["history"]"""
 
     def test_task_run_steps_executes_tools_in_order(self):
         output = []
-        source = 'let bot = agent("helper", "Multi-step", ["double", "add"])\nlet job = task_create(bot, "workflow")\nlet done = task_run_steps(bot, job, [{"tool": "double", "args": [4]}, {"tool": "add", "args": [8, 3]}])\nprint done["status"]\nprint done["result"]\nprint done["steps"]'
+        source = 'let bot = agent("helper", "Multi-step", ["double", "add"])\nlet job = task_create(bot, "workflow")\nlet done = task_run_steps(bot, job, [{"tool": "double", "args": [4]}, {"tool": "add", "args": [{"result_of": 0}, 3]}])\nprint done["status"]\nprint done["result"]\nprint done["steps"]'
         tools = {"double": lambda value: value * 2, "add": lambda a, b: a + b}
         run_source(source, output=output.append, tools=tools)
         self.assertEqual(output[0], "completed")
@@ -458,6 +458,18 @@ print work["history"]"""
         source = 'let bot = agent("helper", "Multi-step", ["ok"])\nlet job = task_create(bot, "workflow")\ntask_run_steps(bot, job, [{"tool": "ok"}])'
         with self.assertRaisesRegex(ForeverRuntimeError, "exactly tool and args"):
             run_source(source, tools={"ok": lambda: "done"})
+
+
+    def test_task_run_steps_rejects_forward_result_reference(self):
+        source = 'let bot = agent("helper", "Multi-step", ["add"])\nlet job = task_create(bot, "workflow")\ntask_run_steps(bot, job, [{"tool": "add", "args": [{"result_of": 1}, 3]}])'
+        with self.assertRaisesRegex(ForeverRuntimeError, "earlier step"):
+            run_source(source, tools={"add": lambda a, b: a + b})
+
+    def test_task_run_steps_passes_previous_output_to_next_step(self):
+        output = []
+        source = 'let bot = agent("helper", "Chain tools", ["double", "format"])\nlet job = task_create(bot, "workflow")\nlet done = task_run_steps(bot, job, [{"tool": "double", "args": [6]}, {"tool": "format", "args": [{"result_of": 0}]}])\nprint done["result"]'
+        run_source(source, output=output.append, tools={"double": lambda value: value * 2, "format": lambda value: "value=" + str(value)})
+        self.assertEqual(output, [[12, "value=12"]])
 
 
 if __name__ == "__main__":
