@@ -73,7 +73,7 @@ class Lexer:
                 self._advance()
                 tokens.append(Token("OP", ch, line, col))
                 continue
-            if ch in "(){}[],:":
+            if ch in "(){}[],:.":
                 self._advance()
                 tokens.append(Token("PUNCT", ch, line, col))
                 continue
