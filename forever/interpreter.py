@@ -1,4 +1,6 @@
-"""Tree-walking interpreter for Forever v0.6."""
+"""Tree-walking interpreter for Forever v0.7."""
+import json
+import math
 from pathlib import Path
 from .errors import ForeverError, RuntimeError as ForeverRuntimeError
 
@@ -137,7 +139,134 @@ class Interpreter:
             while self.evaluate(statement[1]):
                 self.run(statement[2])
 
+    @staticmethod
+    def _number(value, label="value"):
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ForeverRuntimeError(f"{label} must be a number")
+        if isinstance(value, float) and not math.isfinite(value):
+            raise ForeverRuntimeError(f"{label} must be finite")
+        return value
+
+    def _numeric_list(self, value, label="vector"):
+        if not isinstance(value, list):
+            raise ForeverRuntimeError(f"{label} must be a list")
+        return [self._number(item, f"{label} item") for item in value]
+
+    def _matrix(self, value, label="matrix"):
+        if not isinstance(value, list):
+            raise ForeverRuntimeError(f"{label} must be a list of lists")
+        if not value:
+            return [], 0
+        if not all(isinstance(row, list) for row in value):
+            raise ForeverRuntimeError(f"{label} must be a list of lists")
+        width = len(value[0])
+        if any(len(row) != width for row in value):
+            raise ForeverRuntimeError(f"{label} rows must have equal lengths")
+        rows = [self._numeric_list(row, label) for row in value]
+        return rows, width
+
+    def _linear_fit(self, xs, ys):
+        x_values = self._numeric_list(xs, "x values")
+        y_values = self._numeric_list(ys, "y values")
+        if not x_values or len(x_values) != len(y_values):
+            raise ForeverRuntimeError("linear_fit needs equally sized, non-empty x and y lists")
+        x_mean = sum(x_values) / len(x_values)
+        y_mean = sum(y_values) / len(y_values)
+        denominator = sum((x - x_mean) ** 2 for x in x_values)
+        if denominator == 0:
+            raise ForeverRuntimeError("linear_fit needs at least two distinct x values")
+        slope = sum((x - x_mean) * (y - y_mean)
+                    for x, y in zip(x_values, y_values)) / denominator
+        return {"slope": slope, "intercept": y_mean - slope * x_mean}
+
     def _call_builtin(self, name, arguments):
+        if name == "sum":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("sum expects 1 argument")
+            return sum(self._numeric_list(arguments[0]))
+        if name == "mean":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("mean expects 1 argument")
+            values = self._numeric_list(arguments[0])
+            if not values:
+                raise ForeverRuntimeError("mean needs a non-empty list")
+            return sum(values) / len(values)
+        if name == "dot":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("dot expects 2 arguments")
+            left = self._numeric_list(arguments[0], "left vector")
+            right = self._numeric_list(arguments[1], "right vector")
+            if len(left) != len(right):
+                raise ForeverRuntimeError("dot vectors must have equal lengths")
+            return sum(a * b for a, b in zip(left, right))
+        if name == "zeros":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("zeros expects 1 argument")
+            size = arguments[0]
+            if not isinstance(size, int) or isinstance(size, bool) or size < 0:
+                raise ForeverRuntimeError("zeros size must be a non-negative integer")
+            if size > 100000:
+                raise ForeverRuntimeError("zeros size is too large (maximum 100000)")
+            return [0 for _ in range(size)]
+        if name == "shape":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("shape expects 1 argument")
+            value = arguments[0]
+            if not isinstance(value, list):
+                raise ForeverRuntimeError("shape expects a list or matrix")
+            if not value:
+                return [0]
+            if all(isinstance(row, list) for row in value):
+                rows, width = self._matrix(value)
+                return [len(rows), width]
+            if any(isinstance(item, list) for item in value):
+                raise ForeverRuntimeError("shape does not support mixed or nested dimensions")
+            self._numeric_list(value)
+            return [len(value)]
+        if name == "transpose":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("transpose expects 1 argument")
+            rows, width = self._matrix(arguments[0])
+            return [[rows[i][j] for i in range(len(rows))] for j in range(width)]
+        if name == "matmul":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("matmul expects 2 arguments")
+            left, left_width = self._matrix(arguments[0], "left matrix")
+            right, right_width = self._matrix(arguments[1], "right matrix")
+            if left_width != len(right):
+                raise ForeverRuntimeError("matmul inner dimensions must match")
+            return [[sum(left[i][k] * right[k][j] for k in range(left_width))
+                     for j in range(right_width)] for i in range(len(left))]
+        if name == "linear_fit":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("linear_fit expects 2 arguments")
+            return self._linear_fit(arguments[0], arguments[1])
+        if name == "predict":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("predict expects 2 arguments")
+            model, x_value = arguments
+            if not isinstance(model, dict) or "slope" not in model or "intercept" not in model:
+                raise ForeverRuntimeError("predict expects a model returned by linear_fit")
+            slope = self._number(model["slope"], "model slope")
+            intercept = self._number(model["intercept"], "model intercept")
+            x_value = self._number(x_value, "prediction input")
+            return slope * x_value + intercept
+        if name == "save_model":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("save_model expects 2 arguments")
+            model = arguments[1]
+            try:
+                content = json.dumps(model, allow_nan=False, separators=(",", ":"))
+            except (TypeError, ValueError) as exc:
+                raise ForeverRuntimeError(f"Model must contain JSON-compatible values: {exc}") from exc
+            return self._write_text(arguments[0], content)
+        if name == "load_model":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("load_model expects 1 argument")
+            try:
+                return json.loads(self._read_text(arguments[0]))
+            except (json.JSONDecodeError, ValueError) as exc:
+                raise ForeverRuntimeError(f"Invalid model data: {exc}") from exc
         if name == "type_of":
             if len(arguments) != 1:
                 raise ForeverRuntimeError("type_of expects 1 argument")
@@ -170,7 +299,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"type_of", "read_text", "write_text", "file_exists"}
+        builtins = {"type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
