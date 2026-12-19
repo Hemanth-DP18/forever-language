@@ -1,0 +1,256 @@
+#include <ctype.h>
+#include <errno.h>
+#include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
+typedef struct { TokenKind kind; char *text; double number; int line; } Token;
+typedef struct { Token *items; size_t count, capacity; } TokenList;
+typedef enum { V_NUM, V_STR, V_BOOL } ValueKind;
+typedef struct { ValueKind kind; double number; char *string; int boolean; } Value;
+typedef struct { char *name; Value value; } Variable;
+typedef struct { Token *tokens; size_t count, pos; Variable vars[1024]; size_t var_count; int failed; } Parser;
+
+static void error_at(Parser *p, const char *message) {
+    if (!p->failed) {
+        Token *t = p->pos < p->count ? &p->tokens[p->pos] : NULL;
+        fprintf(stderr, "Forever native error%s%d: %s\n", t ? " at line " : "", t ? t->line : 0, message);
+        p->failed = 1;
+    }
+}
+static char *copy_text(const char *s, size_t n) {
+    char *out = (char *)malloc(n + 1);
+    if (!out) return NULL;
+    memcpy(out, s, n); out[n] = '\0'; return out;
+}
+static int add_token(TokenList *list, Token token) {
+    if (list->count == list->capacity) {
+        size_t next = list->capacity ? list->capacity * 2 : 128;
+        Token *items = (Token *)realloc(list->items, next * sizeof(Token));
+        if (!items) return 0;
+        list->items = items; list->capacity = next;
+    }
+    list->items[list->count++] = token;
+    return 1;
+}
+static int tokenize(const char *source, TokenList *out) {
+    size_t i = 0; int line = 1;
+    while (source[i]) {
+        unsigned char ch = (unsigned char)source[i];
+        if (ch == ' ' || ch == '\t' || ch == '\r') { i++; continue; }
+        if (ch == '#') { while (source[i] && source[i] != '\n') i++; continue; }
+        if (ch == '\n' || ch == ';') {
+            Token t = {T_NEWLINE, copy_text("\n", 1), 0, line};
+            if (!add_token(out, t)) return 0;
+            if (ch == '\n') line++;
+            i++; continue;
+        }
+        if (isdigit(ch) || (ch == '.' && isdigit((unsigned char)source[i + 1]))) {
+            char *end = NULL; errno = 0;
+            double n = strtod(source + i, &end);
+            if (end == source + i || errno == ERANGE) return 0;
+            Token t = {T_NUM, copy_text(source + i, (size_t)(end - (source + i))), n, line};
+            if (!add_token(out, t)) return 0;
+            i = (size_t)(end - source); continue;
+        }
+        if (isalpha(ch) || ch == '_') {
+            size_t start = i++;
+            while (isalnum((unsigned char)source[i]) || source[i] == '_') i++;
+            Token t = {T_IDENT, copy_text(source + start, i - start), 0, line};
+            if (!add_token(out, t)) return 0;
+            continue;
+        }
+        if (ch == '"' || ch == '\'') {
+            char quote = (char)ch; size_t start_line = (size_t)line; i++;
+            size_t cap = 32, len = 0; char *buf = (char *)malloc(cap);
+            if (!buf) return 0;
+            int closed = 0;
+            while (source[i] && source[i] != '\n') {
+                char c = source[i++];
+                if (c == quote) { closed = 1; break; }
+                if (c == '\\') {
+                    char e = source[i++];
+                    if (!e) break;
+                    if (e == 'n') c = '\n';
+                    else if (e == 't') c = '\t';
+                    else if (e == 'r') c = '\r';
+                    else if (e == '\\' || e == quote) c = e;
+                    else { free(buf); return 0; }
+                }
+                if (len + 2 > cap) { cap *= 2; char *b = (char *)realloc(buf, cap); if (!b) { free(buf); return 0; } buf = b; }
+                buf[len++] = c;
+            }
+            if (!closed) { free(buf); return 0; }
+            buf[len] = '\0';
+            Token t = {T_STR, buf, 0, (int)start_line};
+            if (!add_token(out, t)) return 0;
+            continue;
+        }
+        size_t start = i; char two[3] = {source[i], source[i + 1], 0};
+        if (!strcmp(two, "==") || !strcmp(two, "!=") || !strcmp(two, "<=") || !strcmp(two, ">=")) i += 2;
+        else if (strchr("+-*/%<>=(){}[],", ch)) i++;
+        else return 0;
+        Token t = {T_SYM, copy_text(source + start, i - start), 0, line};
+        if (!add_token(out, t)) return 0;
+    }
+    Token end = {T_END, copy_text("", 0), 0, line};
+    return add_token(out, end);
+}
+static Token *current(Parser *p) { return &p->tokens[p->pos < p->count ? p->pos : p->count - 1]; }
+static int is_sym(Parser *p, const char *s) { return current(p)->kind == T_SYM && !strcmp(current(p)->text, s); }
+static int is_word(Parser *p, const char *s) { return current(p)->kind == T_IDENT && !strcmp(current(p)->text, s); }
+static int accept_sym(Parser *p, const char *s) { if (is_sym(p, s)) { p->pos++; return 1; } return 0; }
+static void skip_lines(Parser *p) { while (current(p)->kind == T_NEWLINE) p->pos++; }
+static Value number_value(double n) { Value v = {V_NUM, n, NULL, 0}; return v; }
+static Value bool_value(int b) { Value v = {V_BOOL, 0, NULL, !!b}; return v; }
+static Value string_value(const char *s) { Value v = {V_STR, 0, copy_text(s, strlen(s)), 0}; return v; }
+static int truthy(Value v) { if (v.kind == V_BOOL) return v.boolean; if (v.kind == V_NUM) return v.number != 0; if (v.kind == V_STR) return v.string && v.string[0]; return 0; }
+static int find_var(Parser *p, const char *name) { for (size_t i = 0; i < p->var_count; i++) if (!strcmp(p->vars[i].name, name)) return (int)i; return -1; }
+static int set_var(Parser *p, const char *name, Value v, int declare) {
+    int i = find_var(p, name);
+    if (i < 0 && !declare) { error_at(p, "assignment to undefined variable"); return 0; }
+    if (i < 0) { if (p->var_count >= 1024) { error_at(p, "too many variables"); return 0; } i = (int)p->var_count++; p->vars[i].name = copy_text(name, strlen(name)); }
+    p->vars[i].value = v; return 1;
+}
+static Value expression(Parser *p, int min_prec);
+static Value primary(Parser *p) {
+    Token *t = current(p);
+    if (t->kind == T_NUM) { p->pos++; return number_value(t->number); }
+    if (t->kind == T_STR) { p->pos++; return string_value(t->text); }
+    if (t->kind == T_IDENT) {
+        p->pos++;
+        if (!strcmp(t->text, "true")) return bool_value(1);
+        if (!strcmp(t->text, "false")) return bool_value(0);
+        int i = find_var(p, t->text);
+        if (i < 0) { error_at(p, "read of undefined variable"); return number_value(0); }
+        return p->vars[i].value;
+    }
+    if (accept_sym(p, "(")) { Value v = expression(p, 0); if (!accept_sym(p, ")")) error_at(p, "expected ')'"); return v; }
+    error_at(p, "expected expression"); return number_value(0);
+}
+static int precedence(const char *op) {
+    if (!strcmp(op, "==") || !strcmp(op, "!=") || !strcmp(op, "<") || !strcmp(op, "<=") || !strcmp(op, ">") || !strcmp(op, ">=")) return 1;
+    if (!strcmp(op, "+") || !strcmp(op, "-")) return 2;
+    if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%")) return 3;
+    return -1;
+}
+static Value expression(Parser *p, int min_prec) {
+    Value left;
+    if (accept_sym(p, "-")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary minus requires a number"); left.number = -left.number; }
+    else if (accept_sym(p, "+")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary plus requires a number"); }
+    else left = primary(p);
+    while (current(p)->kind == T_SYM) {
+        const char *op = current(p)->text; int prec = precedence(op);
+        if (prec < min_prec) break;
+        p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
+        if (!strcmp(op, "+") && left.kind == V_STR && right.kind == V_STR) {
+            size_t n = strlen(left.string) + strlen(right.string) + 1;
+            result.kind = V_STR; result.string = (char *)malloc(n);
+            if (result.string) snprintf(result.string, n, "%s%s", left.string, right.string);
+        } else if (left.kind == V_NUM && right.kind == V_NUM) {
+            double a = left.number, b = right.number;
+            if (!strcmp(op, "+")) result = number_value(a + b);
+            else if (!strcmp(op, "-")) result = number_value(a - b);
+            else if (!strcmp(op, "*")) result = number_value(a * b);
+            else if (!strcmp(op, "/")) { if (b == 0) error_at(p, "division by zero"); else result = number_value(a / b); }
+            else if (!strcmp(op, "%")) { if (b == 0) error_at(p, "division by zero"); else result = number_value(fmod(a, b)); }
+            else if (!strcmp(op, "==")) result = bool_value(a == b);
+            else if (!strcmp(op, "!=")) result = bool_value(a != b);
+            else if (!strcmp(op, "<")) result = bool_value(a < b);
+            else if (!strcmp(op, "<=")) result = bool_value(a <= b);
+            else if (!strcmp(op, ">")) result = bool_value(a > b);
+            else if (!strcmp(op, ">=")) result = bool_value(a >= b);
+        } else if (left.kind == V_STR && right.kind == V_STR && (!strcmp(op, "==") || !strcmp(op, "!="))) {
+            int equal = !strcmp(left.string, right.string); result = bool_value(!strcmp(op, "==") ? equal : !equal);
+        } else error_at(p, "incompatible operands");
+        left = result;
+    }
+    return left;
+}
+static size_t matching_brace(Parser *p, size_t open) {
+    int depth = 0;
+    for (size_t i = open; i < p->count; i++) {
+        if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, "{")) depth++;
+        else if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, "}")) { depth--; if (!depth) return i; }
+    }
+    return p->count - 1;
+}
+static void statements(Parser *p, size_t stop);
+static void statement(Parser *p) {
+    skip_lines(p);
+    if (is_word(p, "let")) {
+        p->pos++; Token *name = current(p); if (name->kind != T_IDENT) { error_at(p, "expected variable name"); return; }
+        char *id = copy_text(name->text, strlen(name->text)); p->pos++;
+        if (!accept_sym(p, "=")) { error_at(p, "expected '='"); return; }
+        Value v = expression(p, 0); set_var(p, id, v, 1); free(id); return;
+    }
+    if (is_word(p, "print")) {
+        p->pos++; Value v = expression(p, 0);
+        if (v.kind == V_STR) puts(v.string ? v.string : "");
+        else if (v.kind == V_BOOL) puts(v.boolean ? "true" : "false");
+        else if (fabs(v.number - round(v.number)) < 1e-10) printf("%.0f\n", v.number);
+        else printf("%.15g\n", v.number);
+        return;
+    }
+    if (is_word(p, "if") || is_word(p, "while")) {
+        int loop = is_word(p, "while"); size_t cond_start = p->pos; p->pos++;
+        Value condition = expression(p, 0); size_t open = p->pos;
+        if (!is_sym(p, "{")) { error_at(p, "expected '{' after condition"); return; }
+        size_t close = matching_brace(p, open);
+        if (close >= p->count) { error_at(p, "unterminated block"); return; }
+        if (loop) {
+            while (!p->failed) {
+                p->pos = cond_start; condition = expression(p, 0);
+                if (!truthy(condition)) break;
+                p->pos = open + 1; statements(p, close);
+            }
+            p->pos = close + 1;
+        } else {
+            if (truthy(condition)) { p->pos = open + 1; statements(p, close); p->pos = close + 1; }
+            else p->pos = close + 1;
+            skip_lines(p);
+            if (is_word(p, "else")) {
+                p->pos++; if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); return; }
+                size_t else_close = matching_brace(p, p->pos);
+                if (!truthy(condition)) { p->pos++; statements(p, else_close); }
+                p->pos = else_close + 1;
+            }
+        }
+        return;
+    }
+    if (current(p)->kind == T_IDENT && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "=")) {
+        char *id = copy_text(current(p)->text, strlen(current(p)->text)); p->pos += 2;
+        Value v = expression(p, 0); set_var(p, id, v, 0); free(id); return;
+    }
+    error_at(p, "unsupported statement in native MVP");
+}
+static void statements(Parser *p, size_t stop) {
+    while (!p->failed && p->pos < stop && current(p)->kind != T_END) {
+        skip_lines(p); if (p->pos >= stop) break;
+        statement(p);
+        if (current(p)->kind != T_NEWLINE && p->pos < stop && !is_sym(p, "}")) {
+            error_at(p, "expected end of statement"); return;
+        }
+        skip_lines(p);
+    }
+}
+static char *read_file(const char *path) {
+    FILE *f = fopen(path, "rb"); if (!f) return NULL;
+    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return NULL; }
+    long n = ftell(f); if (n < 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return NULL; }
+    char *data = (char *)malloc((size_t)n + 1); if (!data) { fclose(f); return NULL; }
+    size_t got = fread(data, 1, (size_t)n, f); fclose(f); data[got] = '\0'; return data;
+}
+int main(int argc, char **argv) {
+    if (argc != 2) { fprintf(stderr, "Usage: forever-native program.fr\n"); return 2; }
+    char *source = read_file(argv[1]); if (!source) { fprintf(stderr, "Forever native: cannot read source file\n"); return 2; }
+    TokenList list = {0};
+    if (!tokenize(source, &list)) { fprintf(stderr, "Forever native: lexical error\n"); free(source); return 1; }
+    Parser parser = {list.items, list.count, 0, {{0}}, 0, 0};
+    statements(&parser, list.count - 1);
+    for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
+    free(list.items); free(source);
+    return parser.failed ? 1 : 0;
+}
