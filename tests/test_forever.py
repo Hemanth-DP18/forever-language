@@ -375,6 +375,18 @@ print file_exists("notes.txt")"""
             run_source(source, output=output.append, base_dir=folder)
             self.assertAlmostEqual(output[0], 11)
 
+    def test_save_and_load_model_preserves_nested_unicode_values(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = 'let payload = {"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "🚀"}; save_model("payload.json", payload); print load_model("payload.json")'
+            output = []
+            run_source(source, output=output.append, base_dir=folder)
+            self.assertEqual(output, [{
+                "name": "Forever", "ready": True, "scores": [1, 2.5, None], "message": "🚀"
+            }])
+            self.assertIn("🚀", Path(folder, "payload.json").read_text(encoding="utf-8"))
+
     def test_load_model_rejects_duplicate_keys_and_nonstandard_numbers(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
