@@ -1192,9 +1192,17 @@ static Value nn_train_builtin(Parser *p, Value model, Value features, Value targ
         error_at(p, "native nn_train currently supports one hidden layer and linear outputs");
         return nil_value();
     }
-    size_t in = (size_t)arch.list->items[0].number;
-    size_t mid = (size_t)arch.list->items[1].number;
-    size_t out = (size_t)arch.list->items[2].number;
+    size_t layer_sizes[3];
+    for (size_t i = 0; i < 3; i++) {
+        Value layer_size = arch.list->items[i];
+        if (layer_size.kind != V_NUM || !isfinite(layer_size.number) ||
+            layer_size.number < 1 || layer_size.number > 512 ||
+            floor(layer_size.number) != layer_size.number) {
+            error_at(p, "nn_train layer sizes must be integers from 1 to 512"); return nil_value();
+        }
+        layer_sizes[i] = (size_t)layer_size.number;
+    }
+    size_t in = layer_sizes[0], mid = layer_sizes[1], out = layer_sizes[2];
     if (!in || !mid || !out || in > 512 || mid > 512 || out > 512 ||
         in * mid > 1000000 || mid * out > 1000000) {
         error_at(p, "nn_train model dimensions are invalid");
