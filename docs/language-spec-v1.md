@@ -22,7 +22,10 @@ The runtime supports these value types:
 
 | Type | Examples |
 | --- | --- |
-| Number | `12`, `-3`, `2.5` |\n| Integer (typed declaration) | `int age = 20` |\n| Float (typed declaration) | `float score = 2.5` |\n| Boolean (typed declaration) | `bool active = true` |
+| Number | `12`, `-3`, `2.5` |
+| Integer (typed declaration) | `int age = 20` |
+| Float (typed declaration) | `float score = 2.5` |
+| Boolean (typed declaration) | `bool active = true` |
 | String | `"Forever"`, `'AI'` |
 | Boolean | `true`, `false` |
 | Null | `null` |
@@ -49,7 +52,9 @@ statement     = import_stmt | let_stmt | typed_let_stmt | assign_stmt | print_st
               | try_stmt | for_stmt | break_stmt | continue_stmt | expression ;
 
 import_stmt   = "import", string ;
-let_stmt      = ( "let" | "var" ), identifier, "=", expression ;\ntyped_let_stmt = ( "int" | "float" | "string" | "bool" ), identifier, "=", expression\n              | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression ;
+let_stmt      = ( "let" | "var" ), identifier, "=", expression ;
+typed_let_stmt = ( "int" | "float" | "string" | "bool" ), identifier, "=", expression
+              | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
@@ -130,7 +135,10 @@ Operands must be compatible with the requested operation. Unsupported combinatio
 
 | Function | Purpose |
 | --- | --- |
-| `type_of(value)` | Returns `number`, `string`, `boolean`, `list`, `dictionary`, or `null` |\n| `length(value)` | Returns the length of a list or string, or the number of dictionary entries |\n| `append(list, value)` | Adds one item to a list and returns the same list; typed lists enforce their item type |\n| `pop(list)` | Removes and returns the final list item; errors on an empty list |
+| `type_of(value)` | Returns `number`, `string`, `boolean`, `list`, `dictionary`, or `null` |
+| `length(value)` | Returns the length of a list or string, or the number of dictionary entries |
+| `append(list, value)` | Adds one item to a list and returns the same list; typed lists enforce their item type |
+| `pop(list)` | Removes and returns the final list item; errors on an empty list |
 | `read_text(path)` | Reads a UTF-8 text file inside the project root |
 | `write_text(path, content)` | Writes UTF-8 text inside the project root |
 | `file_exists(path)` | Checks whether a project-contained file exists |
