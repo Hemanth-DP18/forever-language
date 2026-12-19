@@ -32,4 +32,4 @@ cc -std=c11 -Wall -Wextra -Werror -O2 native/forever.c -lm -o forever-native
 ./forever-native examples/native_smoke.fr
 ```
 
-The Python interpreter remains the complete reference implementation for now. Native support will expand in small tested increments against the shared fixtures in `tests/conformance/core.json`. Do not use this prototype as a replacement for the full runtime yet.
+The Python interpreter remains the complete reference implementation for now. Selected shared core cases are checked by `python tests/native_conformance.py ./build/forever-native` in CI. The selection is explicit: unsupported fixtures are not silently treated as passing. Native support will expand in small tested increments against `tests/conformance/core.json`. Do not use this prototype as a replacement for the full runtime yet.
