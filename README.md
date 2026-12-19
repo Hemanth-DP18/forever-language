@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.11.0 (Adam optimizer for deep neural networks).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.12.0 (versioned neural-network model persistence).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -185,3 +185,8 @@ let model = nn_create_deep([2, 8, 2], 7)
 let trained = nn_train_adam(model, [[0, 0], [0, 1], [1, 0], [1, 1]], [[1, 0], [1, 0], [0, 1], [0, 1]], 200, 0.01, 4)
 print nn_classify_many(trained, [[0, 0], [1, 1]])
 ```
+
+
+### Neural-network model compatibility (v1.12)
+
+Saved dense neural-network models now include `model_format_version: 1`. Models written before this field existed are still accepted as legacy version 0 and remain usable; saving them again writes the current version marker. Loading a model marked with a newer unsupported format version fails with a clear error rather than silently interpreting unknown data. Non-neural JSON values saved with `save_model` keep their existing behaviour.

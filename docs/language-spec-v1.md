@@ -222,3 +222,8 @@ Errors include source line and column for lexer/parser failures where available.
 ## 10. Conformance
 
 An implementation claiming Forever Language Specification 1.0 conformance must pass the repository test suite and the examples documented in the README. Tests are the executable reference for edge cases not fully expressed by this document.
+
+
+### Saved neural-network model versions
+
+`save_model(path, model)` writes dense neural-network models with `model_format_version: 1`. `load_model(path)` accepts unversioned neural-network models as legacy version 0 and marks them as version 0 in memory. Saving a version-0 model upgrades its marker to version 1 without changing its network parameters. Unknown future versions are rejected rather than interpreted. Other JSON-compatible values retain the generic save/load behaviour.
