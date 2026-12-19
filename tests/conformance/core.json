@@ -1,0 +1,89 @@
+{
+  "format": "forever-conformance-v1",
+  "cases": [
+    {
+      "name": "arithmetic-precedence",
+      "source": "print 2 + 3 * 4\nprint (2 + 3) * 4",
+      "output": [
+        14,
+        20
+      ]
+    },
+    {
+      "name": "left-associative-division",
+      "source": "print 20 / 5 / 2",
+      "output": [
+        2
+      ]
+    },
+    {
+      "name": "variables-and-reassignment",
+      "source": "let count = 2\ncount = count + 3\nprint count",
+      "output": [
+        5
+      ]
+    },
+    {
+      "name": "conditional-branches",
+      "source": "if 4 > 2 {\n print \"yes\"\n} else {\n print \"no\"\n}",
+      "output": [
+        "yes"
+      ]
+    },
+    {
+      "name": "while-loop",
+      "source": "let i = 0\nwhile i < 3 {\n print i\n i = i + 1\n}",
+      "output": [
+        0,
+        1,
+        2
+      ]
+    },
+    {
+      "name": "function-and-recursion",
+      "source": "fn fact(n) {\n if n <= 1 {\n return 1\n }\n return n * fact(n - 1)\n}\nprint fact(5)",
+      "output": [
+        120
+      ]
+    },
+    {
+      "name": "lists-and-indexing",
+      "source": "let values = [3, 6, 9]\nprint values[1]",
+      "output": [
+        6
+      ]
+    },
+    {
+      "name": "dictionary-lookup",
+      "source": "let item = {name: \"Forever\", version: 1}\nprint item[\"name\"]",
+      "output": [
+        "Forever"
+      ]
+    },
+    {
+      "name": "string-escapes",
+      "source": "print \"one\\ntwo\"",
+      "output": [
+        "one\ntwo"
+      ]
+    },
+    {
+      "name": "boolean-comparison",
+      "source": "print 8 >= 8\nprint 3 != 4",
+      "output": [
+        true,
+        true
+      ]
+    },
+    {
+      "name": "unknown-escape-error",
+      "source": "print \"bad\\q\"",
+      "error_contains": "Unknown escape sequence"
+    },
+    {
+      "name": "undefined-variable-error",
+      "source": "print missing_value",
+      "error_contains": "Undefined variable"
+    }
+  ]
+}
