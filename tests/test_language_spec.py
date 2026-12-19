@@ -67,6 +67,35 @@ update()"""
         with self.assertRaisesRegex(Exception, "must be string"):
             run_source(source)
 
+    def test_typed_lists_and_collection_helpers(self):
+        output = []
+        source = """list<int> scores = [85, 90, 95]
+append(scores, 100)
+print(length(scores))
+print(pop(scores))
+print(scores)"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [4, 100, [85, 90, 95]])
+
+    def test_typed_list_rejects_wrong_initial_item(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('list<int> scores = [85, "bad"]')
+
+    def test_typed_list_rejects_wrong_assignment(self):
+        with self.assertRaisesRegex(Exception, "must be list<int>"):
+            run_source('list<int> scores = [1, 2]\nscores = ["bad"]')
+
+    def test_typed_list_append_checks_item_type(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('list<int> scores = [1, 2]\nappend(scores, "bad")')
+
+    def test_typed_list_append_checks_alias(self):
+        source = """list<int> scores = [1, 2]
+let alias = scores
+append(alias, "bad")"""
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source(source)
+
     def test_c_style_for_loop(self):
         output = []
         source = """for (var i = 0; i < 5; i = i + 1) {
