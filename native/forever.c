@@ -755,6 +755,182 @@ static Value metric_builtin(Parser *p, const char *name, Value *args, size_t arg
     return number_value(precision + recall == 0 ? 0 : 2 * precision * recall / (precision + recall));
 }
 
+static Value nn_predict_builtin(Parser *p, Value model, Value input) {
+    if (model.kind != V_DICT || !model.dict || input.kind != V_LIST || !input.list) {
+        error_at(p, "nn_predict expects a dense neural model and numeric input list");
+        return nil_value();
+    }
+    int kind_index = dict_find(model.dict, "kind");
+    if (kind_index < 0 || model.dict->items[kind_index].value.kind != V_STR ||
+        strcmp(model.dict->items[kind_index].value.string, "dense_nn")) {
+        error_at(p, "nn_predict expects a dense_nn model");
+        return nil_value();
+    }
+    int version_index = dict_find(model.dict, "model_format_version");
+    if (version_index >= 0) {
+        Value version = model.dict->items[version_index].value;
+        if (version.kind != V_NUM || version.number < 0 ||
+            floor(version.number) != version.number || version.number > 1) {
+            error_at(p, "unsupported neural network model format version");
+            return nil_value();
+        }
+    }
+    int architecture_index = dict_find(model.dict, "architecture");
+    int weights_index = dict_find(model.dict, "weights");
+    int biases_index = dict_find(model.dict, "biases");
+    if (architecture_index < 0 || weights_index < 0 || biases_index < 0) {
+        error_at(p, "dense neural model is missing architecture or parameters");
+        return nil_value();
+    }
+    Value architecture = model.dict->items[architecture_index].value;
+    Value weights = model.dict->items[weights_index].value;
+    Value biases = model.dict->items[biases_index].value;
+    if (architecture.kind != V_LIST || !architecture.list ||
+        architecture.list->length < 3 || architecture.list->length > 10 ||
+        weights.kind != V_LIST || !weights.list ||
+        biases.kind != V_LIST || !biases.list ||
+        weights.list->length != architecture.list->length - 1 ||
+        biases.list->length != weights.list->length) {
+        error_at(p, "dense neural model has invalid layer structure");
+        return nil_value();
+    }
+    size_t sizes[10], total_weights = 0;
+    for (size_t i = 0; i < architecture.list->length; i++) {
+        Value size = architecture.list->items[i];
+        if (size.kind != V_NUM || size.number < 1 || size.number > 512 ||
+            floor(size.number) != size.number) {
+            error_at(p, "dense neural layer sizes must be integers from 1 to 512");
+            return nil_value();
+        }
+        sizes[i] = (size_t)size.number;
+        if (i && sizes[i - 1] > 1000000 / sizes[i]) {
+            error_at(p, "dense neural model has too many weights");
+            return nil_value();
+        }
+        if (i) total_weights += sizes[i - 1] * sizes[i];
+        if (total_weights > 1000000) {
+            error_at(p, "dense neural model has too many weights");
+            return nil_value();
+        }
+    }
+    if (input.list->length != sizes[0]) {
+        error_at(p, "neural network input has the wrong size");
+        return nil_value();
+    }
+    int hidden_index = dict_find(model.dict, "hidden_activation");
+    const char *hidden = hidden_index >= 0 && model.dict->items[hidden_index].value.kind == V_STR
+        ? model.dict->items[hidden_index].value.string : "tanh";
+    if (strcmp(hidden, "tanh") && strcmp(hidden, "relu") && strcmp(hidden, "sigmoid")) {
+        error_at(p, "neural network model has an unsupported hidden activation");
+        return nil_value();
+    }
+    int output_index = dict_find(model.dict, "output_activation");
+    const char *output = output_index >= 0 && model.dict->items[output_index].value.kind == V_STR
+        ? model.dict->items[output_index].value.string : "linear";
+    if (strcmp(output, "linear") && strcmp(output, "softmax")) {
+        error_at(p, "neural network model has an unsupported output activation");
+        return nil_value();
+    }
+    double *current_values = (double *)calloc(sizes[0], sizeof(double));
+    if (!current_values) {
+        error_at(p, "out of memory evaluating neural network");
+        return nil_value();
+    }
+    for (size_t i = 0; i < sizes[0]; i++) {
+        Value value = input.list->items[i];
+        if (value.kind != V_NUM || !isfinite(value.number)) {
+            free(current_values);
+            error_at(p, "neural network input must contain finite numbers");
+            return nil_value();
+        }
+        current_values[i] = value.number;
+    }
+    for (size_t layer = 0; layer + 1 < architecture.list->length; layer++) {
+        Value matrix = weights.list->items[layer];
+        Value bias = biases.list->items[layer];
+        if (matrix.kind != V_LIST || !matrix.list || matrix.list->length != sizes[layer + 1] ||
+            bias.kind != V_LIST || !bias.list || bias.list->length != sizes[layer + 1]) {
+            free(current_values);
+            error_at(p, "dense neural parameter layer shape is invalid");
+            return nil_value();
+        }
+        double *next_values = (double *)calloc(sizes[layer + 1], sizeof(double));
+        if (!next_values) {
+            free(current_values);
+            error_at(p, "out of memory evaluating neural network");
+            return nil_value();
+        }
+        for (size_t unit = 0; unit < sizes[layer + 1]; unit++) {
+            Value row = matrix.list->items[unit];
+            Value b = bias.list->items[unit];
+            if (row.kind != V_LIST || !row.list || row.list->length != sizes[layer] ||
+                b.kind != V_NUM || !isfinite(b.number)) {
+                free(current_values); free(next_values);
+                error_at(p, "dense neural parameter matrix or bias shape is invalid");
+                return nil_value();
+            }
+            double total = b.number;
+            for (size_t prev = 0; prev < sizes[layer]; prev++) {
+                Value weight = row.list->items[prev];
+                if (weight.kind != V_NUM || !isfinite(weight.number)) {
+                    free(current_values); free(next_values);
+                    error_at(p, "dense neural weights must be finite numbers");
+                    return nil_value();
+                }
+                total += weight.number * current_values[prev];
+            }
+            if (!isfinite(total)) {
+                free(current_values); free(next_values);
+                error_at(p, "neural network produced a non-finite value");
+                return nil_value();
+            }
+            if (layer + 2 == architecture.list->length) {
+                next_values[unit] = total;
+            } else if (!strcmp(hidden, "relu")) {
+                next_values[unit] = total > 0 ? total : 0;
+            } else if (!strcmp(hidden, "sigmoid")) {
+                next_values[unit] = total >= 0
+                    ? 1.0 / (1.0 + exp(-total))
+                    : exp(total) / (1.0 + exp(total));
+            } else {
+                next_values[unit] = tanh(total);
+            }
+        }
+        free(current_values);
+        current_values = next_values;
+    }
+    size_t output_size = sizes[architecture.list->length - 1];
+    if (!strcmp(output, "softmax")) {
+        double peak = current_values[0], total = 0;
+        for (size_t i = 1; i < output_size; i++)
+            if (current_values[i] > peak) peak = current_values[i];
+        for (size_t i = 0; i < output_size; i++) {
+            current_values[i] = exp(current_values[i] - peak);
+            total += current_values[i];
+        }
+        if (!isfinite(total) || total <= 0) {
+            free(current_values);
+            error_at(p, "softmax normalization failed");
+            return nil_value();
+        }
+        for (size_t i = 0; i < output_size; i++) current_values[i] /= total;
+    }
+    List *result = (List *)calloc(1, sizeof(List));
+    if (!result) {
+        free(current_values);
+        error_at(p, "out of memory creating neural network output");
+        return nil_value();
+    }
+    for (size_t i = 0; i < output_size; i++)
+        if (!list_append(result, number_value(current_values[i]))) {
+            free(current_values); free(result->items); free(result);
+            error_at(p, "out of memory creating neural network output");
+            return nil_value();
+        }
+    free(current_values);
+    return (Value){.kind=V_LIST, .list=result};
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -880,6 +1056,9 @@ static Value primary(Parser *p) {
                         if (!p->failed) builtin_result = model;
                     }
                 }
+            } else if (!strcmp(name, "nn_predict")) {
+                if (argc != 2) error_at(p, "nn_predict expects a model and input list");
+                else builtin_result = nn_predict_builtin(p, args[0], args[1]);
             } else if (!strcmp(name, "json_parse")) {
                 if (argc != 1) error_at(p, "json_parse expects one string argument");
                 else builtin_result = json_parse_builtin(p, args[0]);
