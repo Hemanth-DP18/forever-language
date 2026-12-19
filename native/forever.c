@@ -505,7 +505,7 @@ static int typed_value_matches(const char *type, Value value) {
         size_t item_length = length - 13;
         if (item_length == 0 || item_length >= sizeof(item_type)) return 0;
         memcpy(item_type, type + 12, item_length);
-        item_type[item_length] = '\\0';
+        item_type[item_length] = '\0';
         if (value.kind != V_DICT || !value.dict) return 0;
         for (size_t i = 0; i < value.dict->length; i++)
             if (!primitive_type_matches(item_type, value.dict->items[i].value)) return 0;
