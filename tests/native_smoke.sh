@@ -60,6 +60,14 @@ if [ "$actual_import" != "$expected_import" ]; then
   printf 'native import output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_import" "$actual_import" >&2
   exit 1
 fi
+actual_try="$(./build/forever-native examples/native_try_smoke.fr)"
+expected_try='division by zero
+normal path
+function error caught'
+if [ "$actual_try" != "$expected_try" ]; then
+  printf 'native try/catch output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_try" "$actual_try" >&2
+  exit 1
+fi
 tmp_out="build/native-security-test.fr"
 trap 'rm -f "$tmp_out"' EXIT
 printf 'print file_exists("../outside.txt")\n' > "$tmp_out"
