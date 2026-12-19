@@ -227,3 +227,8 @@ An implementation claiming Forever Language Specification 1.0 conformance must p
 ### Saved neural-network model versions
 
 `save_model(path, model)` writes dense neural-network models with `model_format_version: 1`. `load_model(path)` accepts unversioned neural-network models as legacy version 0 and marks them as version 0 in memory. Saving a version-0 model upgrades its marker to version 1 without changing its network parameters. Unknown future versions are rejected rather than interpreted. Other JSON-compatible values retain the generic save/load behaviour.
+
+
+### Implementation architecture
+
+The Python runtime separates neural-network operations into `forever/neural.py`. The interpreter exposes those operations through the existing built-in function names. This is an internal organization change; it does not change `.fr` syntax, model behaviour, or the public Python `run_source` entry point.
