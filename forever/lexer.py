@@ -10,7 +10,7 @@ class Token:
     column: int
 
 KEYWORDS = {"let": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE",
-            "if": "IF", "else": "ELSE"}
+            "if": "IF", "else": "ELSE", "while": "WHILE"}
 
 class Lexer:
     def __init__(self, source: str):
