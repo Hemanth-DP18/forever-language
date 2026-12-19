@@ -12,7 +12,7 @@ Current supported subset:
 - list literals, nested list values, printing and integer indexing;
 - a native command-line executable that runs supported `.fr` files without Python.
 
-Not yet supported: lists, dictionaries, imports, exceptions, file APIs, neural-network/model APIs, agent APIs, and the host embedding API. Unsupported syntax returns an error instead of being silently ignored.
+Not yet supported: dictionaries, imports, exceptions, file APIs, neural-network/model APIs, agent APIs, and the host embedding API. Unsupported syntax returns an error instead of being silently ignored.
 
 Build and run:
 
