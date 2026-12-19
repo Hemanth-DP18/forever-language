@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.19.0 (classes, objects, methods, and single inheritance).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.21.0 (classes, inheritance, interfaces, and interactive sessions).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -332,3 +332,43 @@ class Report implements Printable {
 let report = new Report()
 print(report.render())
 ```
+
+
+## Interactive terminal (REPL)
+
+Start Forever without a file, or pass `--interactive`:
+
+```bash
+forever
+# or
+forever --interactive
+```
+
+The REPL keeps variables, functions, and objects available between complete commands:
+
+```text
+Forever Language 1.21.0
+fr> let score = 10
+fr> score = score + 5
+fr> print score
+15
+fr> :quit
+Goodbye.
+```
+
+Multiline blocks can be entered across prompts:
+
+```text
+fr> fn double(value) {
+...     return value * 2
+... }
+fr> print double(8)
+16
+```
+
+REPL commands:
+- `:help` — show interactive help.
+- `:reset` — start a fresh session and clear its variables.
+- `:quit` or `:exit` — leave the terminal.
+
+Run a source file as before with `forever program.fr`. The REPL is a convenience layer over the same parser and interpreter; it does not change the language grammar.
