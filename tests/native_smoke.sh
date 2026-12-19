@@ -117,7 +117,8 @@ actual_json="$(./build/forever-native examples/native_json_smoke.fr)"
 expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\nquote\""}
 false
 12
-{"items":[1,true,null],"ok":false}'
+{"items":[1,true,null],"ok":false}
+{"unicode":"A🚀","values":[-250,0,0.001],"empty":[]}'
 if [ "$actual_json" != "$expected_json" ]; then
   printf 'native JSON output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_json" "$actual_json" >&2
   exit 1
@@ -132,4 +133,6 @@ assert_json_rejected() {
 assert_json_rejected 'print json_parse("{")'
 assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
 assert_json_rejected 'print json_parse("NaN")'
+assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
+assert_json_rejected 'print json_parse("[1,]")'
 echo "native runtime smoke tests passed"
