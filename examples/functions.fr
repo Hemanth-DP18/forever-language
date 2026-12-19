@@ -1,0 +1,12 @@
+# Functions can accept arguments and return values.
+fn add(a, b) {
+    return a + b
+}
+
+fn greet(name) {
+    print "Hello"
+    return name
+}
+
+print add(10, 20)
+print greet("Forever")
