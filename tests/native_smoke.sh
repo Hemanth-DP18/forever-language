@@ -140,6 +140,24 @@ assert_json_rejected 'print json_parse("NaN")'
 assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
 assert_json_rejected 'print json_parse("[1,]")'
 assert_json_rejected 'print json_parse("\"\\uD800\"")'
+deep_json=""
+depth=0
+while [ "$depth" -lt 65 ]; do
+  deep_json="${deep_json}["
+  depth=$((depth + 1))
+done
+deep_json="${deep_json}0"
+depth=0
+while [ "$depth" -lt 65 ]; do
+  deep_json="${deep_json}]"
+  depth=$((depth + 1))
+done
+printf 'print json_parse("%s")\n' "$deep_json" > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted excessively nested JSON" >&2
+  exit 1
+fi
+
 printf '{"duplicate":1,"duplicate":2}' > "$invalid_model"
 printf 'print load_model("build/native-invalid-model.json")\n' > "$invalid_program"
 if "$binary" "$invalid_program" >/dev/null 2>&1; then
