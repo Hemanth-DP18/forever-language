@@ -172,6 +172,14 @@ static void print_value(Value value) {
             print_value(value.list->items[i]);
         }
         putchar(']');
+    } else if (value.kind == V_DICT) {
+        putchar('{');
+        if (value.dict) for (size_t i = 0; i < value.dict->length; i++) {
+            if (i) fputs(", ", stdout);
+            printf("\\"%s\\": ", value.dict->items[i].key);
+            print_value(value.dict->items[i].value);
+        }
+        putchar('}');
     } else if (fabs(value.number - round(value.number)) < 1e-10) printf("%.0f", value.number);
     else printf("%.15g", value.number);
 }
