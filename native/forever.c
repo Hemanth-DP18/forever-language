@@ -231,6 +231,8 @@ static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
     return result;
 }
 static Value expression(Parser *p, int min_prec);
+static char *read_file(const char *path);
+static int path_is_inside_root(const char *root, const char *path);
 static int safe_project_file_path(Parser *p, const char *relative, char out[PATH_MAX], int allow_missing) {
     if (!relative || !relative[0]) { error_at(p, "file path must be a non-empty string"); return -1; }
     if (relative[0] == '/') { error_at(p, "file access must stay inside the project directory"); return -1; }
@@ -274,8 +276,9 @@ static Value file_builtin(Parser *p, const char *name, Value *args, size_t argc)
         FILE *file = fopen(path, "wb");
         if (!file) { error_at(p, "cannot write text file"); return nil_value(); }
         size_t length = strlen(args[1].string);
-        int ok = fwrite(args[1].string, 1, length, file) == length && fclose(file) == 0;
-        if (!ok) error_at(p, "cannot finish writing text file");
+        int write_ok = fwrite(args[1].string, 1, length, file) == length;
+        int close_ok = fclose(file) == 0;
+        if (!write_ok || !close_ok) error_at(p, "cannot finish writing text file");
         return nil_value();
     }
     if (!strcmp(name, "file_exists")) {
