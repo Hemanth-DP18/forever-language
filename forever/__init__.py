@@ -1,2 +1,2 @@
 """Forever programming language."""
-__version__ = "1.5.0"
+__version__ = "1.17.0"
