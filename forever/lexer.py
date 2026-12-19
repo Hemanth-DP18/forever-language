@@ -9,7 +9,7 @@ class Token:
     line: int
     column: int
 
-KEYWORDS = {"let": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE",
+KEYWORDS = {"let": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
             "if": "IF", "else": "ELSE", "while": "WHILE",
             "fn": "FN", "return": "RETURN", "import": "IMPORT",
             "try": "TRY", "catch": "CATCH"}
