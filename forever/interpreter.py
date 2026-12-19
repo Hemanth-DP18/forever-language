@@ -16,6 +16,12 @@ class ForeverObject:
     fields: dict = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class SuperProxy:
+    instance: ForeverObject
+    start_class: str | None
+
+
 def _validate_json_value(value, depth=0, active=None):
     if depth > 64:
         raise ValueError("JSON nesting exceeds maximum depth 64")
@@ -735,27 +741,32 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return path.is_file()
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
-    def _find_method(self, class_name, method_name):
-        current = class_name
+    def _find_method(self, class_name, method_name, start_class=None):
+        current = class_name if start_class is None else start_class
         while current is not None:
             class_info = self.classes[current]
             if method_name in class_info["methods"]:
-                return class_info["methods"][method_name]
+                return class_info["methods"][method_name], current
             current = class_info["parent"]
         return None
 
-    def _invoke_method(self, instance, method_name, arguments):
-        method = self._find_method(instance.class_name, method_name)
-        if method is None:
+    def _invoke_method(self, instance, method_name, arguments, start_class=None):
+        found = self._find_method(instance.class_name, method_name, start_class)
+        if found is None:
             raise ForeverRuntimeError(
                 f"Class {instance.class_name!r} has no method {method_name!r}"
             )
-        parameters, body = method
+        (parameters, body), owner_class = found
         if len(arguments) != len(parameters):
             raise ForeverRuntimeError(
                 f"Method {method_name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
             )
-        local_scope = {"this": instance, **dict(zip(parameters, arguments))}
+        parent_class = self.classes[owner_class]["parent"]
+        local_scope = {
+            "this": instance,
+            "super": SuperProxy(instance, parent_class),
+            **dict(zip(parameters, arguments)),
+        }
         self.scopes.append(local_scope)
         try:
             try:
@@ -826,9 +837,13 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return target.fields[node[2]]
         if kind == "method_call":
             target = self.evaluate(node[1])
+            arguments = [self.evaluate(argument) for argument in node[3]]
+            if isinstance(target, SuperProxy):
+                return self._invoke_method(
+                    target.instance, node[2], arguments, start_class=target.start_class
+                )
             if not isinstance(target, ForeverObject):
                 raise ForeverRuntimeError("Methods can only be called on Forever objects")
-            arguments = [self.evaluate(argument) for argument in node[3]]
             return self._invoke_method(target, node[2], arguments)
         if kind == "list":
             return [self.evaluate(item) for item in node[1]]
