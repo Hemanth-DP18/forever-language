@@ -320,5 +320,36 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native classification evaluation accepted invalid target dimensions" >&2
   exit 1
 fi
+# Native gradient-descent training returns a new model and reduces regression error.
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,1],"hidden_activation":"tanh","output_activation":"linear","weights":[[[1]],[[1]]],"biases":[[0],[0]],"loss_history":[]}' > build/native-nn-model.json
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+let features = [[1], [2]]
+let targets = [[2], [4]]
+let trained = nn_train(model, features, targets, 10, 0.05)
+let before = nn_evaluate(model, features, targets)
+let after = nn_evaluate(trained, features, targets)
+print before["mse"] == 2.5
+print after["mse"] < before["mse"]
+print trained["loss_history"][0] == 2.5
+print nn_evaluate(model, features, targets)["mse"] == 2.5
+EOF
+actual_training="$( "$binary" "$invalid_program" )"
+expected_training='true
+true
+true
+true'
+if [ "$actual_training" != "$expected_training" ]; then
+  printf 'native neural training mismatch: expected %s, got %s\\n' "$expected_training" "$actual_training" >&2
+  exit 1
+fi
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+print nn_train(model, [[1]], [[2]], 0, 0.05)
+EOF
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native neural training accepted zero epochs" >&2
+  exit 1
+fi
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
