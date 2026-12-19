@@ -1,0 +1,68 @@
+"""Agent and task runtime operations for Forever."""
+from .errors import RuntimeError as ForeverRuntimeError
+
+
+class AgentRuntimeMixin:
+    def _call_agent_builtin(self, name, arguments):
+        if name == "agent":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("agent expects name, purpose, and allowed tools")
+            agent_name, purpose, allowed = arguments
+            if not isinstance(agent_name, str) or not agent_name:
+                raise ForeverRuntimeError("agent name must be a non-empty string")
+            if not isinstance(purpose, str) or not purpose:
+                raise ForeverRuntimeError("agent purpose must be a non-empty string")
+            if not isinstance(allowed, list) or any(not isinstance(item, str) or not item for item in allowed):
+                raise ForeverRuntimeError("agent allowed tools must be a list of non-empty strings")
+            if len(allowed) != len(set(allowed)):
+                raise ForeverRuntimeError("agent allowed tools must not contain duplicates")
+            return {"kind": "agent", "name": agent_name, "purpose": purpose,
+                    "allowed_tools": list(allowed)}
+        if name == "task_create":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("task_create expects an agent and input")
+            agent, task_input = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("task_create expects an agent definition")
+            return {"kind": "task", "agent": agent["name"], "input": task_input,
+                    "status": "pending", "result": None, "history": ["pending"]}
+        if name == "task_update":
+            if len(arguments) not in (2, 3):
+                raise ForeverRuntimeError("task_update expects task, status, and optional result")
+            task, status = arguments[:2]
+            if not isinstance(task, dict) or task.get("kind") != "task":
+                raise ForeverRuntimeError("task_update expects a task")
+            if status not in ("running", "completed", "failed"):
+                raise ForeverRuntimeError("task status must be running, completed, or failed")
+            current = task.get("status")
+            allowed_transitions = {"pending": ("running", "failed"),
+                                   "running": ("completed", "failed")}
+            if status not in allowed_transitions.get(current, ()):
+                raise ForeverRuntimeError(f"invalid task status transition: {current} to {status}")
+            task["status"] = status
+            task["history"].append(status)
+            if len(arguments) == 3:
+                task["result"] = arguments[2]
+            return task
+        if name == "agent_call":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("agent_call expects agent, tool name, and argument list")
+            agent, tool_name, tool_args = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("agent_call expects an agent definition")
+            if not isinstance(tool_name, str):
+                raise ForeverRuntimeError("tool name must be a string")
+            if tool_name not in agent["allowed_tools"]:
+                raise ForeverRuntimeError(f"Agent {agent['name']!r} is not allowed to use tool {tool_name!r}")
+            if tool_name not in self.tools:
+                raise ForeverRuntimeError(f"Host tool is not registered: {tool_name}")
+            if not isinstance(tool_args, list):
+                raise ForeverRuntimeError("tool argument list must be a list")
+            if self.tool_call_count >= self.max_tool_calls:
+                raise ForeverRuntimeError("agent tool-call limit reached")
+            self.tool_call_count += 1
+            try:
+                return self.tools[tool_name](*tool_args)
+            except Exception as exc:
+                raise ForeverRuntimeError(f"Host tool {tool_name!r} failed: {exc}") from exc
+        raise ForeverRuntimeError(f"Undefined agent operation: {name}")
