@@ -348,7 +348,7 @@ print file_exists("notes.txt")"""
     def test_json_stringify_nested_values_and_escaping(self):
         source = 'print json_stringify({"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\\nquote\\""}); print json_stringify(false); print json_stringify(12)'
         self.assertEqual(self.run_program(source), [
-            '{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\\\nquote\\\\""}',
+            '{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\nquote\\""}',
             "false",
             "12",
         ])
