@@ -70,7 +70,15 @@ def run_repl(input_fn=input, output=print, error=None, base_dir=None):
             output("Goodbye.")
             return 0
         if not buffer and line.strip() == ":help":
-            output("Enter Forever statements or multiline blocks. Commands: :help, :reset, :quit")
+            output("Enter Forever statements or multiline blocks. Commands: :help, :context, :complete PREFIX, :reset, :quit")
+            continue
+        if not buffer and line.strip() == ":context":
+            output(session.context())
+            continue
+        if not buffer and line.strip().startswith(":complete"):
+            parts = line.strip().split(maxsplit=1)
+            prefix = parts[1] if len(parts) > 1 else ""
+            output(session.complete(prefix))
             continue
         if not buffer and line.strip() == ":reset":
             session = ForeverSession(output=output, base_dir=base_dir)
