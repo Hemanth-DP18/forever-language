@@ -384,6 +384,16 @@ print file_exists("notes.txt")"""
                 with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
                     run_source(source, tools=tools)
 
+    def test_json_stringify_rejects_cyclic_values(self):
+        def cyclic_value():
+            value = {}
+            value["self"] = value
+            return value
+
+        source = 'let helper = agent("helper", "test", ["cyclic"]); json_stringify(agent_call(helper, "cyclic", []))'
+        with self.assertRaisesRegex(ForeverRuntimeError, "cyclic values"):
+            run_source(source, tools={"cyclic": cyclic_value})
+
     def test_json_stringify_rejects_excessive_nesting(self):
         source = "json_stringify(" + ("[" * 65) + "0" + ("]" * 65) + ")"
         with self.assertRaisesRegex(ForeverRuntimeError, "nesting exceeds maximum depth"):
