@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: normative compatibility specification for Forever 1.x.
-Current reference implementation: Python package `forever-language` 1.18.0. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
+Current reference implementation: Python package `forever-language` 1.19.0. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -342,4 +342,27 @@ class Person {
 }
 let person = new Person("Forever")
 print(person.greet())
+```
+
+
+## 14. Single inheritance (1.19.0)
+
+A class may declare one parent using `class Child extends Parent`. The parent must already be declared. A child inherits parent methods and its constructor when no child method named `init` is declared. A child method with the same name overrides the inherited method. Each instance retains its own fields. Multiple inheritance and explicit parent-method calls are not supported in this release.
+
+```forever
+class Animal {
+    fn init(name) {
+        this.name = name
+    }
+    fn speak() {
+        return "..."
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return this.name + " says woof"
+    }
+}
+let pet = new Dog("Milo")
+print(pet.speak())
 ```
