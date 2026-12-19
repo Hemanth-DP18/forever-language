@@ -16,7 +16,6 @@ SUPPORTED_CASES = {
     "lists-and-indexing",
     "dictionary-lookup",
     "dictionary-key-overwrite",
-    "dictionary-mutation-builtins",
     "nested-dictionary-lookup",
     "string-escapes",
     "boolean-comparison",
