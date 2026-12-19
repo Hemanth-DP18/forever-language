@@ -19,7 +19,12 @@ dark
 {"nested": {"ready": true}}
 native file API works
 true
-written by Forever'
+written by Forever
+dictionary
+6
+3
+11
+[0, 0, 0]'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
