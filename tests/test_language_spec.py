@@ -43,6 +43,35 @@ print(total)"""
         run_source(source, output=output.append)
         self.assertEqual(output, [8])
 
+    def test_else_if_chain(self):
+        output = []
+        source = """let value = 2
+if (value == 1) {
+    print("one")
+} else if (value == 2) {
+    print("two")
+} else if (value == 3) {
+    print("three")
+} else {
+    print("other")
+}"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, ["two"])
+
+    def test_else_if_with_newline_after_else(self):
+        output = []
+        source = """let value = 3
+if (value == 1) {
+    print("one")
+} else
+if (value == 3) {
+    print("three")
+} else {
+    print("other")
+}"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, ["three"])
+
     def test_logical_operators_short_circuit(self):
         output = []
         source = """print(false and missing_name)
