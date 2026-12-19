@@ -139,6 +139,7 @@ assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
 assert_json_rejected 'print json_parse("NaN")'
 assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
 assert_json_rejected 'print json_parse("[1,]")'
+assert_json_rejected 'print json_parse("\"\\uD800\"")'
 printf '{"duplicate":1,"duplicate":2}' > "$invalid_model"
 printf 'print load_model("build/native-invalid-model.json")\n' > "$invalid_program"
 if "$binary" "$invalid_program" >/dev/null 2>&1; then
