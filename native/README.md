@@ -15,6 +15,7 @@ Current supported subset:
 - `try/catch` runtime and parser error handling;
 - `load_csv(path, has_header=true)` with quoted fields, escaped quotes, optional headers, and row-width validation;
 - `mse`, `accuracy`, `precision`, `recall` and `f1_score` evaluation metrics, including custom positive labels;
+- `json_stringify(value)` for JSON encoding of native values, including nested lists/dictionaries and escaped strings;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
