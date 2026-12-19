@@ -387,6 +387,15 @@ print file_exists("notes.txt")"""
             }])
             self.assertIn("🚀", Path(folder, "payload.json").read_text(encoding="utf-8"))
 
+    def test_model_persistence_rejects_project_path_escape(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            for source in ('save_model("../outside.json", {"value": 1})',
+                           'load_model("../outside.json")'):
+                with self.subTest(source=source):
+                    with self.assertRaisesRegex(ForeverRuntimeError, "inside the project"):
+                        run_source(source, base_dir=folder)
+
     def test_load_model_rejects_duplicate_keys_and_nonstandard_numbers(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
