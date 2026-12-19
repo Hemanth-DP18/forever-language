@@ -59,6 +59,10 @@ class Parser:
             return ("assign", name, self.expression())
         if self.match("PRINT"):
             return ("print", self.expression())
+        if self.match("WHILE"):
+            condition = self.expression()
+            body = self.block()
+            return ("while", condition, body)
         if self.match("IF"):
             condition = self.expression()
             then_body = self.block()
