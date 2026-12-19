@@ -107,12 +107,12 @@ static Value number_value(double n) { Value v = {V_NUM, n, NULL, 0}; return v; }
 static Value bool_value(int b) { Value v = {V_BOOL, 0, NULL, !!b}; return v; }
 static Value string_value(const char *s) { Value v = {V_STR, 0, copy_text(s, strlen(s)), 0}; return v; }
 static int truthy(Value v) { if (v.kind == V_BOOL) return v.boolean; if (v.kind == V_NUM) return v.number != 0; if (v.kind == V_STR) return v.string && v.string[0]; return 0; }
-static int find_var(Parser *p, const char *name) { for (size_t i = 0; i < p->var_count; i++) if (p->vars[i].name && !strcmp(p->vars[i].name, name)) return (int)i; return -1; }
+static int find_var(Parser *p, const char *name) { fprintf(stderr, "DEBUG lookup %s count=%zu\\n", name, p->var_count); for (size_t i = 0; i < p->var_count; i++) if (p->vars[i].name && !strcmp(p->vars[i].name, name)) return (int)i; return -1; }
 static int set_var(Parser *p, const char *name, Value v, int declare) {
     int i = find_var(p, name);
     if (i < 0 && !declare) { error_at(p, "assignment to undefined variable"); return 0; }
     if (i < 0) { if (p->var_count >= 1024) { error_at(p, "too many variables"); return 0; } i = (int)p->var_count++; p->vars[i].name = copy_text(name, strlen(name)); }
-    p->vars[i].value = v; return 1;
+    fprintf(stderr, "DEBUG set %s index=%d count=%zu\\n", name, i, p->var_count); p->vars[i].value = v; return 1;
 }
 static Value expression(Parser *p, int min_prec);
 static Value primary(Parser *p) {
