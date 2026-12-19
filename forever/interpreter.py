@@ -77,6 +77,8 @@ class _ReturnSignal(Exception):
 class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
     def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100):
         self.variables = {}
+        self.variable_types = {}
+        self.scope_types = {}
         self.scopes = []
         self.functions = {}
         self.output = output
@@ -169,6 +171,36 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return self.variables[name]
         raise ForeverRuntimeError(f"Undefined variable: {name}")
 
+    def _check_declared_type(self, name, value, declared_type):
+        valid = {
+            "int": lambda item: isinstance(item, int) and not isinstance(item, bool),
+            "float": lambda item: isinstance(item, (int, float)) and not isinstance(item, bool),
+            "string": lambda item: isinstance(item, str),
+            "bool": lambda item: isinstance(item, bool),
+        }[declared_type](value)
+        if not valid:
+            raise ForeverRuntimeError(
+                f"Variable {name!r} must be {declared_type}, got {self._runtime_type_name(value)}"
+            )
+
+    @staticmethod
+    def _runtime_type_name(value):
+        if isinstance(value, bool):
+            return "bool"
+        if isinstance(value, int):
+            return "int"
+        if isinstance(value, float):
+            return "float"
+        if isinstance(value, str):
+            return "string"
+        if value is None:
+            return "null"
+        if isinstance(value, list):
+            return "list"
+        if isinstance(value, dict):
+            return "dictionary"
+        return type(value).__name__
+
     def _set_variable(self, name, value, declare=False):
         if declare and self.scopes:
             self.scopes[-1][name] = value
@@ -176,11 +208,25 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if not declare:
             for scope in reversed(self.scopes):
                 if name in scope:
+                    expected = self.scope_types.get(id(scope), {}).get(name)
+                    if expected:
+                        self._check_declared_type(name, value, expected)
                     scope[name] = value
                     return
             if name not in self.variables:
                 raise ForeverRuntimeError(f"Cannot assign to undefined variable: {name}")
+            expected = self.variable_types.get(name)
+            if expected:
+                self._check_declared_type(name, value, expected)
         self.variables[name] = value
+
+    def _declare_typed_variable(self, declared_type, name, value):
+        self._check_declared_type(name, value, declared_type)
+        self._set_variable(name, value, declare=True)
+        if self.scopes:
+            self.scope_types.setdefault(id(self.scopes[-1]), {})[name] = declared_type
+        else:
+            self.variable_types[name] = declared_type
 
     def execute(self, statement):
         kind = statement[0]
@@ -208,6 +254,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             raise _ReturnSignal(self.evaluate(statement[1]))
         elif kind == "let":
             self._set_variable(statement[1], self.evaluate(statement[2]), declare=True)
+        elif kind == "typed_let":
+            self._declare_typed_variable(statement[1], statement[2], self.evaluate(statement[3]))
         elif kind == "assign":
             self._set_variable(statement[1], self.evaluate(statement[2]))
         elif kind == "print":
@@ -617,7 +665,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             raise ForeverRuntimeError(
                 f"Function {name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
             )
-        self.scopes.append(dict(zip(parameters, arguments)))
+        local_scope = dict(zip(parameters, arguments))
+        self.scopes.append(local_scope)
         try:
             try:
                 self.run(body)
@@ -626,6 +675,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return None
         finally:
             self.scopes.pop()
+            self.scope_types.pop(id(local_scope), None)
 
     def evaluate(self, node):
         kind = node[0]
