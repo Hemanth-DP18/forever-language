@@ -6,3 +6,8 @@ print json_stringify(json_parse("{\"items\":[1,true,null],\"ok\":false}"))
 print json_stringify(json_parse("{\"unicode\":\"\\u0041\\uD83D\\uDE80\",\"values\":[-2.5e2,0,1e-3],\"empty\":[]}"))
 save_model("build/native-model.json", payload)
 print json_stringify(load_model("build/native-model.json"))
+let versioned = {"kind": "dense_nn", "weights": []}
+save_model("build/native-versioned-model.json", versioned)
+print load_model("build/native-versioned-model.json")["model_format_version"]
+write_text("build/native-legacy-model.json", "{\\\"kind\\\":\\\"dense_nn\\\"}")
+print load_model("build/native-legacy-model.json")["model_format_version"]
