@@ -435,3 +435,43 @@ if __name__ == "__main__":
             self.run_program('let m = nn_create_deep([2, 2, 1])\nnn_train_adam(m, [[1]], [[1]])')
         with self.assertRaisesRegex(ForeverRuntimeError, "deep model"):
             self.run_program('let m = nn_create(1, 2, 1)\nnn_train_adam(m, [[1]], [[1]])')
+    def test_model_format_version_is_written_without_mutating_model(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            output = []
+            run_source(
+                'let model = nn_create_deep([1, 3, 1], 5)\n'
+                'save_model("versioned.json", model)\n'
+                'let restored = load_model("versioned.json")\n'
+                'print model["model_format_version"]\n'
+                'print restored["model_format_version"]\n'
+                'print nn_predict(restored, [0.5])'
+                , output=output.append, base_dir=folder
+            )
+            self.assertEqual(output[0], 0)
+            self.assertEqual(output[1], 1)
+            self.assertEqual(len(output[2]), 1)
+
+    def test_legacy_unversioned_model_loads_as_version_zero(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            output = []
+            run_source(
+                'let model = nn_create(1, 2, 1, 4)\n'
+                'write_text("legacy.json", "{\\"kind\\":\\"dense_nn\\",\\"input_size\\":1,\\"hidden_size\\":2,\\"output_size\\":1,\\"weights_input_hidden\\":[[0,0],[0,0]],\\"bias_hidden\\":[0,0],\\"weights_hidden_output\\":[[0,0]],\\"bias_output\\":[0],\\"loss_history\\":[]}")\n'
+                'let old = load_model("legacy.json")\n'
+                'print old["model_format_version"]\n'
+                'print nn_predict(old, [0.2])'
+                , output=output.append, base_dir=folder
+            )
+            self.assertEqual(output[0], 0)
+            self.assertEqual(output[1], [0.0])
+
+    def test_future_model_format_is_rejected(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "newer than supported"):
+                run_source(
+                    'write_text("future.json", "{\\"kind\\":\\"dense_nn\\",\\"model_format_version\\":99}")\n'
+                    'load_model("future.json")', base_dir=folder
+                )
