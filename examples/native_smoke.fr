@@ -31,3 +31,7 @@ print profile
 print dict_get(profile, "name")
 print dict_has(profile, "version")
 print dict_keys(profile)
+let settings = {"theme": "dark", "level": 3}
+print settings["theme"]
+print settings["level"]
+print {"nested": {"ready": true}}
