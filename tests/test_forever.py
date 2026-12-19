@@ -15,12 +15,10 @@ class ForeverTests(unittest.TestCase):
         self.assertEqual(self.run_program("let x = 6 * 7\nprint x"), [42])
 
     def test_variable_reassignment(self):
-        source = "let score = 10\nscore = 25\nprint score"
-        self.assertEqual(self.run_program(source), [25])
+        self.assertEqual(self.run_program("let score = 10\nscore = 25\nprint score"), [25])
 
     def test_variable_reassignment_uses_previous_value(self):
-        source = "let count = 4\ncount = count + 1\nprint count"
-        self.assertEqual(self.run_program(source), [5])
+        self.assertEqual(self.run_program("let count = 4\ncount = count + 1\nprint count"), [5])
 
     def test_assignment_to_undefined_variable(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "undefined variable: total"):
@@ -86,6 +84,43 @@ class ForeverTests(unittest.TestCase):
 
     def test_while_loop_does_not_run_when_condition_is_false(self):
         self.assertEqual(self.run_program('while false {\n print "wrong"\n}'), [])
+
+    def test_function_call_and_return(self):
+        source = "fn add(a, b) {\n return a + b\n}\nprint add(4, 5)"
+        self.assertEqual(self.run_program(source), [9])
+
+    def test_function_without_return(self):
+        source = 'fn greet(name) {\n print name\n}\ngreet("Ada")'
+        self.assertEqual(self.run_program(source), ["Ada"])
+
+    def test_function_local_variables(self):
+        source = "fn calculate(value) {\n let doubled = value * 2\n return doubled\n}\nprint calculate(6)"
+        self.assertEqual(self.run_program(source), [12])
+
+    def test_function_does_not_leak_local_variables(self):
+        source = "fn hidden() {\n let secret = 42\n}\nhidden()\nprint secret"
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined variable: secret"):
+            self.run_program(source)
+
+    def test_function_can_update_global_variable(self):
+        source = "let total = 1\nfn increase() {\n total = total + 1\n}\nincrease()\nprint total"
+        self.assertEqual(self.run_program(source), [2])
+
+    def test_recursive_function(self):
+        source = "fn factorial(n) {\n if n <= 1 {\n return 1\n }\n return n * factorial(n - 1)\n}\nprint factorial(5)"
+        self.assertEqual(self.run_program(source), [120])
+
+    def test_function_wrong_argument_count(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects 2 argument"):
+            self.run_program("fn add(a, b) {\n return a + b\n}\nadd(1)")
+
+    def test_undefined_function(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined function: missing"):
+            self.run_program("missing()")
+
+    def test_return_outside_function(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "only be used inside a function"):
+            self.run_program("return 5")
 
 if __name__ == "__main__":
     unittest.main()

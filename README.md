@@ -2,9 +2,9 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to provide readable tools for software development, automation, and later numerical computing and AI/ML work.
 
-**Current version: 0.3.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
+**Current version: 0.4.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.3
+## Features in v0.4
 
 - Variables declared with `let` and updated with assignment
 - Printing with `print`
@@ -13,28 +13,30 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Arithmetic: `+`, `-`, `*`, `/`, `%`
 - Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
 - `if` and `else` conditional blocks
-- `while` loops\n- List literals and zero-based list indexing\n- Dictionary literals and key-based lookup
+- `while` loops
+- List literals and zero-based list indexing
+- Dictionary literals and key-based lookup
+- Functions declared with `fn`, parameters, calls, and `return`
+- Function-local variables, global variable updates, and recursion
 - Parentheses and arithmetic precedence
 - Comments beginning with `#`
 
 ## Example
 
-Save as `loops.fr`:
+Save as `functions.fr`:
 
 ```forever
-let count = 0
-while count < 3 {
-    print count
-    count = count + 1
+fn add(a, b) {
+    return a + b
 }
+
+print add(10, 20)
 ```
 
 Expected output:
 
 ```text
-0
-1
-2
+30
 ```
 
 ## Run on Python
@@ -45,7 +47,7 @@ From the repository folder:
 
 ```bash
 python -m forever.cli examples/hello.fr
-python -m forever.cli examples/loops.fr
+python -m forever.cli examples/functions.fr
 python -m forever.cli --version
 ```
 
