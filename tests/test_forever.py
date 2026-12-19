@@ -172,6 +172,74 @@ animal.speak()"""
         with self.assertRaisesRegex(ForeverRuntimeError, "has no method 'speak'"):
             self.run_program(source)
 
+    def test_interface_accepts_matching_class(self):
+        source = """interface Printable {
+    fn render()
+}
+class Report implements Printable {
+    fn render() {
+        return "ready"
+    }
+}
+let report = new Report()
+print(report.render())"""
+        self.assertEqual(self.run_program(source), ["ready"])
+
+    def test_class_can_implement_multiple_interfaces(self):
+        source = """interface Printable {
+    fn render()
+}
+interface Named {
+    fn name()
+}
+class Report implements Printable, Named {
+    fn render() { return "ready" }
+    fn name() { return "annual" }
+}
+let report = new Report()
+print(report.render())
+print(report.name())"""
+        self.assertEqual(self.run_program(source), ["ready", "annual"])
+
+    def test_inherited_method_can_satisfy_interface(self):
+        source = """interface Printable {
+    fn render()
+}
+class Base {
+    fn render() { return "base" }
+}
+class Report extends Base implements Printable {}
+let report = new Report()
+print(report.render())"""
+        self.assertEqual(self.run_program(source), ["base"])
+
+    def test_interface_missing_method_is_rejected(self):
+        source = """interface Printable {
+    fn render()
+}
+class Report implements Printable {}"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "missing method 'render'"):
+            self.run_program(source)
+
+    def test_interface_method_arity_is_checked(self):
+        source = """interface Drawable {
+    fn draw(width, height)
+}
+class Shape implements Drawable {
+    fn draw(width) { return width }
+}"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "must accept 2 argument"):
+            self.run_program(source)
+
+    def test_undefined_interface_is_rejected(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "must be defined before"):
+            self.run_program("class Report implements Printable {}")
+
+    def test_duplicate_interface_methods_are_rejected(self):
+        from forever.errors import ParseError
+        with self.assertRaisesRegex(ParseError, "duplicate methods"):
+            self.run_program("interface Broken { fn draw() fn draw() }")
+
     def test_print_string(self):
         self.assertEqual(self.run_program('print "Hello"'), ["Hello"])
 
