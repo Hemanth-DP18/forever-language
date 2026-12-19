@@ -387,6 +387,17 @@ print file_exists("notes.txt")"""
             }])
             self.assertIn("🚀", Path(folder, "payload.json").read_text(encoding="utf-8"))
 
+    def test_model_persistence_validates_arguments_and_json_values(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "save_model expects 2 arguments"):
+                run_source('save_model("model.json")', base_dir=folder)
+            with self.assertRaisesRegex(ForeverRuntimeError, "load_model expects 1 argument"):
+                run_source("load_model()", base_dir=folder)
+            with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
+                run_source('save_model("model.json", unsupported())',
+                           base_dir=folder, tools={"unsupported": lambda: object()})
+
     def test_model_persistence_rejects_project_path_escape(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
