@@ -180,7 +180,20 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 for item in value:
                     self._check_declared_type(name + " item", item, element_type)
         elif declared_type.startswith("dict<") and declared_type.endswith(">"):
-            key_type, value_type = declared_type[5:-1].split(",", 1)
+            inner = declared_type[5:-1]
+            depth = 0
+            separator = -1
+            for index, character in enumerate(inner):
+                if character == "<":
+                    depth += 1
+                elif character == ">":
+                    depth -= 1
+                elif character == "," and depth == 0:
+                    separator = index
+                    break
+            if separator < 0:
+                raise ForeverRuntimeError(f"Invalid declared dictionary type: {declared_type}")
+            key_type, value_type = inner[:separator], inner[separator + 1:]
             valid = isinstance(value, dict)
             if valid:
                 for key, item in value.items():
