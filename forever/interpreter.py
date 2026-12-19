@@ -525,6 +525,40 @@ class Interpreter:
         trained["loss_history"] = history
         return trained
 
+    def _nn_train_batches(self, model, features, targets, epochs=100, learning_rate=0.01,
+                          batch_size=32, seed=42, shuffle=True):
+        if not isinstance(features, list) or not features:
+            raise ForeverRuntimeError("nn_train_batches features must be a non-empty list of rows")
+        if not isinstance(targets, list) or len(targets) != len(features):
+            raise ForeverRuntimeError("nn_train_batches targets must match the feature row count")
+        if not isinstance(batch_size, int) or isinstance(batch_size, bool) or not 1 <= batch_size <= 100000:
+            raise ForeverRuntimeError("nn_train_batches batch_size must be an integer from 1 to 100000")
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ForeverRuntimeError("nn_train_batches seed must be an integer")
+        if not isinstance(shuffle, bool):
+            raise ForeverRuntimeError("nn_train_batches shuffle must be a Boolean")
+        if not isinstance(epochs, int) or isinstance(epochs, bool) or not 1 <= epochs <= 100000:
+            raise ForeverRuntimeError("nn_train_batches epochs must be an integer from 1 to 100000")
+        rate = self._number(learning_rate, "learning rate")
+        if not 0 < rate <= 1:
+            raise ForeverRuntimeError("nn_train_batches learning rate must be greater than 0 and at most 1")
+        x_rows, _ = self._matrix(features, "training features")
+        y_rows, _ = self._matrix(targets, "training targets")
+        trained = model
+        rng = random.Random(seed)
+        indexes = list(range(len(x_rows)))
+        for _ in range(epochs):
+            if shuffle:
+                rng.shuffle(indexes)
+            else:
+                indexes = list(range(len(x_rows)))
+            for start in range(0, len(indexes), batch_size):
+                batch = indexes[start:start + batch_size]
+                batch_features = [x_rows[index] for index in batch]
+                batch_targets = [y_rows[index] for index in batch]
+                trained = self._nn_train(trained, batch_features, batch_targets, 1, rate)
+        return trained
+
     def _classification_counts(self, actual, predicted, positive_label=1):
         if not isinstance(actual, list) or not isinstance(predicted, list):
             raise ForeverRuntimeError("metric inputs must be lists")
@@ -689,6 +723,12 @@ class Interpreter:
             if len(arguments) != 3:
                 raise ForeverRuntimeError("nn_evaluate expects model, features, and targets")
             return self._nn_evaluate(*arguments)
+        if name == "nn_train_batches":
+            if len(arguments) not in (3, 4, 5, 6, 7, 8):
+                raise ForeverRuntimeError("nn_train_batches expects model, features, targets, optional epochs, learning rate, batch size, seed, and shuffle")
+            defaults = [100, 0.01, 32, 42, True]
+            values = list(arguments) + defaults[len(arguments) - 3:]
+            return self._nn_train_batches(*values)
         if name == "nn_train":
             if len(arguments) not in (3, 4, 5):
                 raise ForeverRuntimeError("nn_train expects model, features, targets, optional epochs, and optional learning rate")
@@ -792,7 +832,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
