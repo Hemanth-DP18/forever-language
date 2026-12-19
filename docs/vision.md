@@ -62,4 +62,4 @@ The language should make it easy to build, test, and connect models while keepin
 
 ## Current boundary
 
-Forever v0.5 implements only source modules and imports. It does not yet provide file-writing functions, network access, agents, model training, or self-updating. Each future capability needs its own tests, permission model, and documentation before it is enabled.
+Forever v0.6 adds type inspection, catchable language errors, and file read/write functions restricted to the entry project's directory. It does not yet provide network access, agents, model training, or self-updating. Each future capability needs its own tests, permission model, and documentation before it is enabled.
