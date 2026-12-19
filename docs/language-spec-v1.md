@@ -91,7 +91,7 @@ A call suffix can only be applied to a named function. Chained indexing is suppo
 
 ### Variables
 
-`let name = expression` or `var name = expression` declares a variable. Both spellings currently have the same mutable-variable behavior. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
+`let name = expression` or `var name = expression` declares a dynamically typed variable. `int`, `float`, `string`, and `bool` declarations create type-checked variables, for example `int age = 20` or `string name = "Forever"`. A typed declaration requires an initial value. Later assignments must keep the declared type; `float` accepts either an integer or floating-point number, while `int` rejects Boolean values. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
 
 Variables declared inside a function belong to that function call. A function can read and update global variables. The current implementation does not provide closures or block-local scopes for `if`, `while`, or `try` blocks.
 
