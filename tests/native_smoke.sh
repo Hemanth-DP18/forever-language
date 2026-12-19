@@ -68,6 +68,17 @@ if [ "$actual_try" != "$expected_try" ]; then
   printf 'native try/catch output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_try" "$actual_try" >&2
   exit 1
 fi
+actual_csv="$(./build/forever-native examples/native_csv_smoke.fr)"
+expected_csv='Ada, A
+London
+said "hello"
+9
+blue
+2'
+if [ "$actual_csv" != "$expected_csv" ]; then
+  printf 'native CSV output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_csv" "$actual_csv" >&2
+  exit 1
+fi
 tmp_out="build/native-security-test.fr"
 trap 'rm -f "$tmp_out"' EXIT
 printf 'print file_exists("../outside.txt")\n' > "$tmp_out"
