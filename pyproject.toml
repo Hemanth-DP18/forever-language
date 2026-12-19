@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forever-language"
+version = "0.1.0"
+description = "The experimental Forever programming language"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "UNLICENSED"}
+
+[project.scripts]
+forever = "forever.cli:main"
+
+[tool.setuptools]
+packages = ["forever"]
