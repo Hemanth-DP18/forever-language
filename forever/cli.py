@@ -1,19 +1,110 @@
-"""Command-line interface for Forever."""
+"""Command-line interface for Forever programs and interactive sessions."""
+
 import argparse
 import sys
 from pathlib import Path
+
 from . import __version__
 from .errors import ForeverError
 from .interpreter import run_source
+from .session import ForeverSession
+
+
+def _brace_balance(source):
+    """Count structural braces while ignoring strings and comments."""
+    balance = 0
+    quote = None
+    escaped = False
+    index = 0
+    while index < len(source):
+        char = source[index]
+        following = source[index + 1] if index + 1 < len(source) else ""
+        if quote:
+            if escaped:
+                escaped = False
+            elif char == "\\\\":
+                escaped = True
+            elif char == quote:
+                quote = None
+            index += 1
+            continue
+        if char in ("\\\"", "'"):
+            quote = char
+            index += 1
+            continue
+        if char == "#" or (char == "/" and following == "/"):
+            newline = source.find("\\n", index)
+            if newline == -1:
+                break
+            index = newline + 1
+            continue
+        if char == "{":
+            balance += 1
+        elif char == "}":
+            balance -= 1
+        index += 1
+    return balance
+
+
+def run_repl(input_fn=input, output=print, error=None, base_dir=None):
+    """Run an interactive Forever session until :quit or end-of-input."""
+    error = error or output
+    session = ForeverSession(output=output, base_dir=base_dir)
+    output(f"Forever Language {__version__}")
+    output("Type :help for commands, or :quit to exit.")
+
+    buffer = []
+    while True:
+        prompt = "... " if buffer else "fr> "
+        try:
+            line = input_fn(prompt)
+        except (EOFError, KeyboardInterrupt):
+            if buffer:
+                buffer.clear()
+                output("\\nCancelled incomplete input.")
+                continue
+            output("\\nGoodbye.")
+            return 0
+
+        if not buffer and line.strip() in (":quit", ":exit"):
+            output("Goodbye.")
+            return 0
+        if not buffer and line.strip() == ":help":
+            output("Enter Forever statements or multiline blocks. Commands: :help, :reset, :quit")
+            continue
+        if not buffer and line.strip() == ":reset":
+            session = ForeverSession(output=output, base_dir=base_dir)
+            output("Session reset.")
+            continue
+        if not buffer and not line.strip():
+            continue
+
+        buffer.append(line)
+        source = "\\n".join(buffer)
+        if _brace_balance(source) > 0:
+            continue
+
+        try:
+            session.execute(source)
+        except ForeverError as exc:
+            error(f"Forever error: {exc}")
+        finally:
+            buffer.clear()
+
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog="forever", description="Run Forever language programs.")
+    parser = argparse.ArgumentParser(
+        prog="forever",
+        description="Run Forever language programs or start an interactive session.",
+    )
     parser.add_argument("file", nargs="?", help="Forever source file (.fr)")
+    parser.add_argument("-i", "--interactive", action="store_true", help="start the interactive terminal")
     parser.add_argument("--version", action="version", version=f"Forever {__version__}")
     args = parser.parse_args(argv)
-    if not args.file:
-        parser.print_help()
-        return 0
+
+    if args.interactive or not args.file:
+        return run_repl()
+
     path = Path(args.file).resolve()
     try:
         run_source(path.read_text(encoding="utf-8"), base_dir=path.parent)
@@ -24,6 +115,7 @@ def main(argv=None):
         print(f"Forever error: {exc}", file=sys.stderr)
         return 1
     return 0
+
 
 if __name__ == "__main__":
     raise SystemExit(main())
