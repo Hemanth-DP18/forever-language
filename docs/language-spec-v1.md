@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: initial reference specification for the Forever 1.0 interpreter.
-Implementation target: Python package `forever-language` 1.9.0.
+Implementation target: Python package `forever-language` 1.10.0.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -152,7 +152,7 @@ The agent functions do not provide an AI model, network access, or shell access.
 
 When precision or recall has a zero denominator, the result is `0.0`. These metrics are educational primitives. CSV loading does not infer numeric types or handle missing-value imputation; programs must preprocess values explicitly.
 
-### Neural network helpers (1.2–1.9)
+### Neural network helpers (1.2–1.10)
 
 | Function | Purpose |
 | --- | --- |
@@ -160,7 +160,7 @@ When precision or recall has a zero denominator, the result is `0.0`. These metr
 | `nn_create_deep(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a dense network with one or more hidden layers and a linear output layer. `layer_sizes` contains input, hidden layer(s), and output sizes; it must contain 3–10 values. |
 | `nn_create_classifier(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a deep classifier with at least two output classes and a softmax output layer. Training targets must be probability rows that sum to 1, usually one-hot rows. |
 | `nn_classify(model, input_row)` | Returns the index of the highest-probability class for one row. |
-| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |
+| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |\n| `nn_classification_evaluate(model, features, targets)` | Returns sample/class counts, accuracy, cross-entropy, confusion matrix, per-class precision/recall/F1, and macro-averaged precision/recall/F1. Targets must be probability rows that sum to 1. |
 | `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |
 | `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |
 | `nn_evaluate(model, features, targets)` | Evaluates regression predictions and returns `samples`, `outputs`, `mse`, `mae`, and `rmse`. Requires non-empty matching datasets and target width equal to the model output size. |
@@ -215,7 +215,7 @@ Errors include source line and column for lexer/parser failures where available.
 - File APIs and imports are intended to stay inside the configured project root. This is not an operating-system sandbox for hostile code.
 - Registered host tools are trusted code and can perform side effects beyond Forever's own file restrictions.
 - The update manager is a separate host-side API. It requires host approval and is not a built-in language feature.
-- Forever 1.8 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, GPU acceleration, automatic differentiation, or an autonomous LLM agent. Version 1.3 supports tanh, ReLU, and sigmoid hidden activations; version 1.4 adds batch inference with `nn_predict_many`; version 1.5 adds `nn_evaluate`; version 1.6 adds multi-hidden-layer training with `nn_create_deep`; version 1.7 adds deterministic mini-batch training with `nn_train_batches`; version 1.8 adds validation-based early stopping with `nn_train_early_stop`; version 1.9 adds softmax classifiers and cross-entropy training.
+- Forever 1.8 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, GPU acceleration, automatic differentiation, or an autonomous LLM agent. Version 1.3 supports tanh, ReLU, and sigmoid hidden activations; version 1.4 adds batch inference with `nn_predict_many`; version 1.5 adds `nn_evaluate`; version 1.6 adds multi-hidden-layer training with `nn_create_deep`; version 1.7 adds deterministic mini-batch training with `nn_train_batches`; version 1.8 adds validation-based early stopping with `nn_train_early_stop`; version 1.9 adds softmax classifiers and cross-entropy training; version 1.10 adds classification evaluation metrics and confusion matrices.
 - Future language changes should preserve this specification or introduce a documented breaking-version change.
 
 ## 10. Conformance
