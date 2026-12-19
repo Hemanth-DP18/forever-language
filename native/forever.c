@@ -1816,6 +1816,7 @@ static Value expression(Parser *p, int min_prec) {
         }
         const char *op = current(p)->text; int prec = precedence(op);
         if (prec < min_prec) break;
+        int operator_line = current(p)->line;
         p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
         if (!strcmp(op, "+") && left.kind == V_STR && right.kind == V_STR) {
             size_t n = strlen(left.string) + strlen(right.string) + 1;
@@ -1826,8 +1827,13 @@ static Value expression(Parser *p, int min_prec) {
             if (!strcmp(op, "+")) result = number_value(a + b);
             else if (!strcmp(op, "-")) result = number_value(a - b);
             else if (!strcmp(op, "*")) result = number_value(a * b);
-            else if (!strcmp(op, "/")) { if (b == 0) error_at(p, "division by zero"); else result = number_value(a / b); }
-            else if (!strcmp(op, "%")) { if (b == 0) error_at(p, "division by zero"); else result = number_value(fmod(a, b)); }
+            else if (!strcmp(op, "/")) {
+                if (b == 0) { error_at(p, "division by zero"); p->error_line = operator_line; }
+                else result = number_value(a / b);
+            } else if (!strcmp(op, "%")) {
+                if (b == 0) { error_at(p, "division by zero"); p->error_line = operator_line; }
+                else result = number_value(fmod(a, b));
+            }
             else if (!strcmp(op, "==")) result = bool_value(a == b);
             else if (!strcmp(op, "!=")) result = bool_value(a != b);
             else if (!strcmp(op, "<")) result = bool_value(a < b);
