@@ -425,6 +425,11 @@ static void statement(Parser *p) {
         char *id = copy_text(current(p)->text, strlen(current(p)->text)); p->pos += 2;
         Value v = expression(p, 0); set_var(p, id, v, 0); free(id); return;
     }
+    if (current(p)->kind == T_IDENT && p->pos + 1 < p->count &&
+        p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "(")) {
+        (void)expression(p, 0);
+        return;
+    }
     error_at(p, "unsupported statement in native MVP");
 }
 static void statements(Parser *p, size_t stop) {
