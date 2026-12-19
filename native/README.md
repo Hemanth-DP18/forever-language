@@ -4,12 +4,13 @@ This directory contains a standalone C11 runtime prototype. It is intentionally 
 
 Current supported subset:
 - UTF-8 source files with comments, newlines and semicolon separators;
-- numeric, string, Boolean, null and list values;
+- numeric, string, Boolean, null, list and dictionary values;
 - variables, declaration and reassignment;
 - arithmetic, numeric comparisons, string concatenation and equality;
 - `print`, `if/else`, and `while`;
 - named functions, positional parameters, return values, local variables and recursion;
 - list literals, nested list values, printing and integer indexing;
+- dictionaries through `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
 - a native command-line executable that runs supported `.fr` files without Python.
 
 Not yet supported: dictionaries, imports, exceptions, file APIs, neural-network/model APIs, agent APIs, and the host embedding API. Unsupported syntax returns an error instead of being silently ignored.

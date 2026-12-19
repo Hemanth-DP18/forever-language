@@ -24,3 +24,10 @@ print add_one(4)
 let values = [4, 7, 9]
 print values
 print values[1]
+let profile = dict()
+dict_set(profile, "name", "Forever")
+dict_set(profile, "version", 2)
+print profile
+print dict_get(profile, "name")
+print dict_has(profile, "version")
+print dict_keys(profile)

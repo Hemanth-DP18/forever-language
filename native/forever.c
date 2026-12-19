@@ -8,10 +8,13 @@
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
-typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST } ValueKind;
+typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT } ValueKind;
 typedef struct List List;
-typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; } Value;
+typedef struct Dict Dict;
+typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; } Value;
 struct List { Value *items; size_t length, capacity; };
+typedef struct { char *key; Value value; } DictEntry;
+struct Dict { DictEntry *items; size_t length, capacity; };
 typedef struct { char *name; Value value; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; } Function;
 typedef struct {
@@ -114,12 +117,39 @@ static void skip_lines(Parser *p) { while (current(p)->kind == T_NEWLINE) p->pos
 static Value number_value(double n) { Value v = {.kind=V_NUM, .number=n}; return v; }
 static Value bool_value(int b) { Value v = {.kind=V_BOOL, .boolean=!!b}; return v; }
 static Value nil_value(void) { Value v = {.kind=V_NIL}; return v; }
+static Value dict_value(void) {
+    Value v = {.kind=V_DICT, .dict=(Dict *)calloc(1, sizeof(Dict))};
+    return v;
+}
+static int dict_set(Dict *dict, const char *key, Value value) {
+    if (!dict || !key) return 0;
+    for (size_t i = 0; i < dict->length; i++) {
+        if (!strcmp(dict->items[i].key, key)) { dict->items[i].value = value; return 1; }
+    }
+    if (dict->length == dict->capacity) {
+        size_t next = dict->capacity ? dict->capacity * 2 : 8;
+        DictEntry *items = (DictEntry *)realloc(dict->items, next * sizeof(DictEntry));
+        if (!items) return 0;
+        dict->items = items; dict->capacity = next;
+    }
+    char *copy = copy_text(key, strlen(key));
+    if (!copy) return 0;
+    dict->items[dict->length++] = (DictEntry){copy, value};
+    return 1;
+}
+static int dict_find(Dict *dict, const char *key) {
+    if (!dict || !key) return -1;
+    for (size_t i = 0; i < dict->length; i++)
+        if (!strcmp(dict->items[i].key, key)) return (int)i;
+    return -1;
+}
 static Value string_value(const char *s) { Value v = {.kind=V_STR, .string=copy_text(s, strlen(s))}; return v; }
 static int truthy(Value v) {
     if (v.kind == V_BOOL) return v.boolean;
     if (v.kind == V_NUM) return v.number != 0;
     if (v.kind == V_STR) return v.string && v.string[0];
     if (v.kind == V_LIST) return v.list && v.list->length > 0;
+    if (v.kind == V_DICT) return v.dict && v.dict->length > 0;
     return 0;
 }
 static int list_append(List *list, Value value) {
@@ -142,6 +172,14 @@ static void print_value(Value value) {
             print_value(value.list->items[i]);
         }
         putchar(']');
+    } else if (value.kind == V_DICT) {
+        putchar('{');
+        if (value.dict) for (size_t i = 0; i < value.dict->length; i++) {
+            if (i) fputs(", ", stdout);
+            printf("\"%s\": ", value.dict->items[i].key);
+            print_value(value.dict->items[i].value);
+        }
+        putchar('}');
     } else if (fabs(value.number - round(value.number)) < 1e-10) printf("%.0f", value.number);
     else printf("%.15g", value.number);
 }
@@ -212,6 +250,39 @@ static Value primary(Parser *p) {
                 } while (accept_sym(p, ","));
                 if (!accept_sym(p, ")")) error_at(p, "expected ')' after function arguments");
             }
+            Value builtin_result = nil_value();
+            int is_builtin = 1;
+            if (!strcmp(name, "dict")) {
+                if (argc != 0) error_at(p, "dict expects no arguments");
+                else builtin_result = dict_value();
+            } else if (!strcmp(name, "dict_set")) {
+                if (argc != 3 || args[0].kind != V_DICT || args[1].kind != V_STR)
+                    error_at(p, "dict_set expects a dictionary, string key and value");
+                else if (!dict_set(args[0].dict, args[1].string, args[2]))
+                    error_at(p, "could not store dictionary entry");
+                else builtin_result = args[0];
+            } else if (!strcmp(name, "dict_get") || !strcmp(name, "dict_has")) {
+                if (argc != 2 || args[0].kind != V_DICT || args[1].kind != V_STR)
+                    error_at(p, "dictionary lookup expects a dictionary and string key");
+                else {
+                    int index = dict_find(args[0].dict, args[1].string);
+                    if (!strcmp(name, "dict_has")) builtin_result = bool_value(index >= 0);
+                    else if (index >= 0) builtin_result = args[0].dict->items[index].value;
+                }
+            } else if (!strcmp(name, "dict_keys")) {
+                if (argc != 1 || args[0].kind != V_DICT)
+                    error_at(p, "dict_keys expects one dictionary");
+                else {
+                    List *keys = (List *)calloc(1, sizeof(List));
+                    if (!keys) error_at(p, "out of memory creating dictionary keys");
+                    else {
+                        for (size_t i = 0; i < args[0].dict->length; i++)
+                            if (!list_append(keys, string_value(args[0].dict->items[i].key))) error_at(p, "out of memory listing dictionary keys");
+                        builtin_result = (Value){.kind=V_LIST, .list=keys};
+                    }
+                }
+            } else is_builtin = 0;
+            if (is_builtin) { free(name); return builtin_result; }
             Function *fn = find_function(p, name);
             if (!fn) { error_at(p, "call to undefined function"); free(name); return number_value(0); }
             Value result = call_function(p, fn, args, argc); free(name); return result;
@@ -353,6 +424,11 @@ static void statement(Parser *p) {
     if (current(p)->kind == T_IDENT && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "=")) {
         char *id = copy_text(current(p)->text, strlen(current(p)->text)); p->pos += 2;
         Value v = expression(p, 0); set_var(p, id, v, 0); free(id); return;
+    }
+    if (current(p)->kind == T_IDENT && p->pos + 1 < p->count &&
+        p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "(")) {
+        (void)expression(p, 0);
+        return;
     }
     error_at(p, "unsupported statement in native MVP");
 }
