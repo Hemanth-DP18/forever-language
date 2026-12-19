@@ -60,17 +60,22 @@ class AgentRuntimeMixin:
                 raise ForeverRuntimeError("only pending tasks can be run")
             if not isinstance(steps, list) or not steps:
                 raise ForeverRuntimeError("task steps must be a non-empty list")
-            for step in steps:
+            for index, step in enumerate(steps):
                 if not isinstance(step, dict) or set(step) != {"tool", "args"}:
                     raise ForeverRuntimeError("each task step must contain exactly tool and args")
                 if not isinstance(step["tool"], str) or not isinstance(step["args"], list):
                     raise ForeverRuntimeError("task step tool must be text and args must be a list")
+                for value in step["args"]:
+                    if isinstance(value, dict) and "result_of" in value:
+                        if set(value) != {"result_of"} or not isinstance(value["result_of"], int) or isinstance(value["result_of"], bool) or value["result_of"] < 0 or value["result_of"] >= index:
+                            raise ForeverRuntimeError("task step result references must point to an earlier step")
             self._call_agent_builtin("task_update", [task, "running"])
             task["steps"] = []
             results = []
             for index, step in enumerate(steps):
+                resolved_args = [copy.deepcopy(results[value["result_of"]]) if isinstance(value, dict) and "result_of" in value else value for value in step["args"]]
                 try:
-                    result = self._call_agent_builtin("agent_call", [agent, step["tool"], step["args"]])
+                    result = self._call_agent_builtin("agent_call", [agent, step["tool"], resolved_args])
                 except ForeverRuntimeError as exc:
                     task["steps"].append({"index": index, "tool": step["tool"], "status": "failed", "error": str(exc)})
                     task["result"] = {"completed_steps": copy.deepcopy(results), "error": str(exc)}
