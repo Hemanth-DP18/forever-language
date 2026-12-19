@@ -57,7 +57,7 @@ The tool-call limit applies to each interpreter run. Host tools are trusted Pyth
 
 ## Reviewable update example
 
-Forever v0.9 adds a Python host API for proposing text-file updates, reviewing a unified diff, applying a change only after explicit host approval, and rolling it back if the file has not changed since. The workflow does not execute generated code and does not let a Forever program approve its own changes.
+Forever includes a Python host API for proposing text-file updates, reviewing a unified diff, applying a change only after explicit host approval, and rolling it back if the file has not changed since. The workflow does not execute generated code and does not let a Forever program approve its own changes.
 
 See `examples/review_updates.py`. The host application must decide whether a proposal is safe and whether tests have passed before calling `apply(..., approved=True)`. This is a controlled update foundation, not autonomous self-upgrading.
 
