@@ -235,3 +235,8 @@ The Python runtime separates neural-network operations into `forever/neural.py`.
 
 
 Agent and task runtime operations are implemented in `forever/agents.py` and are exposed through the existing `agent`, `task_create`, `task_update`, and `agent_call` built-ins. The host-tool allowlist and per-run tool-call limit remain enforced by the runtime.
+
+
+### Persistent update receipts
+
+Hosts may persist the JSON-compatible value returned by `UpdateManager.export_receipt(receipt)` and restore it with `restore_receipt(data)` after restarting. A restored receipt can only roll back a file whose current digest still matches the recorded applied digest. Receipt storage and explicit approval remain host responsibilities; Forever does not execute proposed code during the update workflow.
