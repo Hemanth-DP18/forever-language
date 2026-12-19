@@ -232,6 +232,7 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native neural inference accepted an unsupported activation" >&2
   exit 1
 fi
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[2,2,1],"hidden_activation":"relu","output_activation":"linear","weights":[[[1,0],[0,1]],[[2,3]]],"biases":[[0,0],[1]],"loss_history":[]}' > build/native-nn-model.json
 printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict_many(model, [[2, 4], [1, 1]])\n' > "$invalid_program"
 actual_batch="$("$binary" "$invalid_program")"
 if [ "$actual_batch" != '[[17], [6]]' ]; then
