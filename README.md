@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.8.0 (validation-based early stopping for neural-network training).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.9.0 (softmax neural-network classification).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -21,7 +21,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - CSV dataset loading with optional headers and project-contained file access
 - Reproducible train/test splitting with a configurable seed
 - Regression MSE and classification accuracy, precision, recall, and F1 metrics
-- Trainable dense neural networks with multiple hidden layers, selectable tanh/ReLU/sigmoid activation, batch prediction, evaluation, full-batch or mini-batch training, and validation-based early stopping
+- Trainable dense neural networks with multiple hidden layers, selectable tanh/ReLU/sigmoid activation, batch prediction, evaluation, full-batch or mini-batch training, validation-based early stopping, and softmax classification
 
 ## Language specification
 
@@ -81,7 +81,7 @@ print trained["loss_history"]
 save_model("my_network.json", trained)
 ```
 
-For multiple hidden layers, use `nn_create_deep([input, hidden1, ..., output], seed=42, hidden_activation="tanh")`. It uses the same `nn_train`, `nn_predict`, `nn_predict_many`, and `nn_evaluate` functions. `nn_train_batches(model, features, targets, epochs=100, learning_rate=0.01, batch_size=32, seed=42, shuffle=true)` trains in smaller batches and supports both legacy and deep models. The shuffle is reproducible for a fixed seed. Its loss history contains one entry per batch update; `nn_train` retains its original full-batch behavior. `nn_train_early_stop(model, features, targets, validation_features, validation_targets, epochs=100, learning_rate=0.01, patience=10, min_delta=0.0, batch_size=32, seed=42, shuffle=true)` monitors validation MSE, stops after `patience` epochs without sufficient improvement, and returns the best model with `training_history`, `validation_history`, `best_epoch`, and `stopped_early` metadata. Deep models are JSON-compatible and can be saved with `save_model` and restored with `load_model`. Each layer is limited to 512 units, architectures to 10 layers, total weights to 1,000,000, and training epochs to 100000. Existing one-hidden-layer model files and `nn_create` programs remain supported.
+For multiple hidden layers, use `nn_create_deep([input, hidden1, ..., output], seed=42, hidden_activation="tanh")`. It uses the same `nn_train`, `nn_predict`, `nn_predict_many`, and `nn_evaluate` functions. `nn_train_batches(model, features, targets, epochs=100, learning_rate=0.01, batch_size=32, seed=42, shuffle=true)` trains in smaller batches and supports both legacy and deep models. The shuffle is reproducible for a fixed seed. Its loss history contains one entry per batch update; `nn_train` retains its original full-batch behavior. `nn_train_early_stop(model, features, targets, validation_features, validation_targets, epochs=100, learning_rate=0.01, patience=10, min_delta=0.0, batch_size=32, seed=42, shuffle=true)` monitors validation MSE, stops after `patience` epochs without sufficient improvement, and returns the best model with `training_history`, `validation_history`, `best_epoch`, and `stopped_early` metadata. For classification, `nn_create_classifier([inputs, hidden..., classes])` creates a softmax-output model. Train it with one-hot target rows using the same training functions; `nn_predict` returns class probabilities, while `nn_classify` and `nn_classify_many` return the winning class index. Classification training uses cross-entropy loss. Deep models are JSON-compatible and can be saved with `save_model` and restored with `load_model`. Each layer is limited to 512 units, architectures to 10 layers, total weights to 1,000,000, and training epochs to 100000. Existing one-hidden-layer model files and `nn_create` programs remain supported.
 
 ## Dataset and evaluation example
 
@@ -154,7 +154,7 @@ python -m unittest discover -s tests -v
 | 1.5 | Neural-network regression evaluation metrics |
 | 1.6 | Multiple hidden layers and generalized backpropagation |
 | 1.7 | Deterministic mini-batch training with optional shuffling |
-| 1.8 | Validation-based early stopping and best-model restoration |
+| 1.8 | Validation-based early stopping and best-model restoration |\n| 1.9 | Softmax classification, cross-entropy training, and class prediction |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
