@@ -241,7 +241,7 @@ The public error hierarchy is:
 - `ParseError`: invalid syntax.
 - `RuntimeError`: execution, type, lookup, file, module, or host-tool failure.
 
-Errors include source line and column for lexer/parser failures where available. The CLI prints a concise error message and exits with status 1.
+Errors include source line and column for lexer/parser failures where available. When a parser expects a token but encounters something else, the diagnostic reports both the expected token and the token found (or end of input). The CLI prints a concise error message and exits with status 1.
 
 ## 9. Security and compatibility boundaries
 
