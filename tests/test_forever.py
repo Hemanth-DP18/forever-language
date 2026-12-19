@@ -256,13 +256,13 @@ print module_value"""
         from pathlib import Path
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = """write_text("notes.txt", "Forever\\\\nAI")
+            source = """write_text("notes.txt", "Forever\\\nAI")
 print read_text("notes.txt")
 print file_exists("notes.txt")"""
             output = []
             run_source(source, output=output.append, base_dir=folder)
-            self.assertEqual(output, ["Forever\\nAI", True])
-            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\\nAI")
+            self.assertEqual(output, ["Forever\nAI", True])
+            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\nAI")
 
     def test_read_text_missing_file_is_catchable(self):
         from tempfile import TemporaryDirectory
@@ -304,13 +304,13 @@ print file_exists("notes.txt")"""
 
 
     def test_sum_and_mean(self):
-        self.assertEqual(self.run_program("print sum([2, 4, 6])\\nprint mean([2, 4, 6])"), [12, 4])
+        self.assertEqual(self.run_program("print sum([2, 4, 6])\nprint mean([2, 4, 6])"), [12, 4])
 
     def test_dot_product(self):
         self.assertEqual(self.run_program("print dot([1, 2, 3], [4, 5, 6])"), [32])
 
     def test_zeros_and_shape(self):
-        self.assertEqual(self.run_program("print zeros(3)\\nprint shape([1, 2, 3])\\nprint shape([[1, 2], [3, 4]])"),
+        self.assertEqual(self.run_program("print zeros(3)\nprint shape([1, 2, 3])\nprint shape([[1, 2], [3, 4]])"),
                          [[0, 0, 0], [3], [2, 2]])
 
     def test_transpose_matrix(self):
@@ -322,7 +322,7 @@ print file_exists("notes.txt")"""
                          [[[19, 22], [43, 50]]])
 
     def test_linear_fit_and_predict(self):
-        source = 'let model = linear_fit([1, 2, 3], [3, 5, 7])\\nprint model["slope"]\\nprint model["intercept"]\\nprint predict(model, 4)'
+        source = 'let model = linear_fit([1, 2, 3], [3, 5, 7])\nprint model["slope"]\nprint model["intercept"]\nprint predict(model, 4)'
         output = self.run_program(source)
         self.assertAlmostEqual(output[0], 2)
         self.assertAlmostEqual(output[1], 1)
@@ -331,7 +331,7 @@ print file_exists("notes.txt")"""
     def test_save_and_load_model(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = 'let model = linear_fit([1, 2, 3], [3, 5, 7])\\nsave_model("model.json", model)\\nlet loaded = load_model("model.json")\\nprint predict(loaded, 5)'
+            source = 'let model = linear_fit([1, 2, 3], [3, 5, 7])\nsave_model("model.json", model)\nlet loaded = load_model("model.json")\nprint predict(loaded, 5)'
             output = []
             run_source(source, output=output.append, base_dir=folder)
             self.assertAlmostEqual(output[0], 11)
