@@ -9,9 +9,9 @@ class Token:
     line: int
     column: int
 
-KEYWORDS = {"let": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
+KEYWORDS = {"let": "LET", "var": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
             "if": "IF", "else": "ELSE", "while": "WHILE",
-            "fn": "FN", "return": "RETURN", "import": "IMPORT",
+            "fn": "FN", "function": "FN", "return": "RETURN", "import": "IMPORT",
             "try": "TRY", "catch": "CATCH"}
 
 class Lexer:
@@ -49,7 +49,7 @@ class Lexer:
                 self._advance()
                 tokens.append(Token("NEWLINE", "\n", line, col))
                 continue
-            if ch == "#":
+            if ch == "#" or (ch == "/" and self._peek(1) == "/"):
                 while self._peek() not in ("\n", "\0"):
                     self._advance()
                 continue
