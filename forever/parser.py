@@ -2,7 +2,7 @@
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
-              "+": 2, "-": 2, "*": 2, "/": 3, "%": 3}
+              "+": 2, "-": 2, "*": 3, "/": 3, "%": 3}
 
 class Parser:
     def __init__(self, tokens):
