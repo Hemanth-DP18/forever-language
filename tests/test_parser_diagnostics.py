@@ -23,7 +23,7 @@ class ParserDiagnosticTests(unittest.TestCase):
 
     def test_unexpected_token_in_function_call_is_identified(self):
         with self.assertRaisesRegex(ParseError, r"Expected '\)' .* found ';'."):
-            run_source("print add(1; 2)")
+            run_source("print add(1 2)")
 
 
 if __name__ == "__main__":
