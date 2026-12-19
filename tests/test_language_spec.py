@@ -31,6 +31,42 @@ main()"""
         run_source("print(2 + 3 * 4)", output=output.append)
         self.assertEqual(output, [14])
 
+    def test_typed_variable_declarations_and_reassignment(self):
+        output = []
+        source = """int age = 20
+float score = 98
+string name = "Forever"
+bool active = true
+age = age + 1
+score = 99.5
+print(age)
+print(score)
+print(name)
+print(active)"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [21, 99.5, "Forever", True])
+
+    def test_typed_variable_rejects_wrong_initial_value(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('int age = "twenty"')
+
+    def test_typed_variable_rejects_wrong_assignment(self):
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source('int age = 20\nage = "old"')
+
+    def test_typed_bool_does_not_accept_integer(self):
+        with self.assertRaisesRegex(Exception, "must be bool"):
+            run_source("bool active = 1")
+
+    def test_typed_local_variable_is_checked(self):
+        source = """fn update() {
+    string label = "ready"
+    label = 3
+}
+update()"""
+        with self.assertRaisesRegex(Exception, "must be string"):
+            run_source(source)
+
     def test_c_style_for_loop(self):
         output = []
         source = """for (var i = 0; i < 5; i = i + 1) {
