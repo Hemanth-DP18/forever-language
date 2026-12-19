@@ -92,3 +92,30 @@ class UpdateManagerTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_exported_receipt_can_be_restored_after_restart(self):
+        target = self.root / "app.fr"
+        target.write_text("before\\n", encoding="utf-8")
+        proposal = self.manager.propose("app.fr", "after\\n")
+        receipt = self.manager.apply(proposal, approved=True)
+        exported = self.manager.export_receipt(receipt)
+        restored_manager = UpdateManager(self.root)
+        restored = restored_manager.restore_receipt(exported)
+        self.assertTrue(restored_manager.rollback(restored))
+        self.assertEqual(target.read_text(encoding="utf-8"), "before\\n")
+
+    def test_exported_receipt_can_remove_created_file_after_restart(self):
+        proposal = self.manager.propose("created.fr", "new\\n")
+        receipt = self.manager.apply(proposal, approved=True)
+        exported = self.manager.export_receipt(receipt)
+        restored_manager = UpdateManager(self.root)
+        restored_manager.rollback(restored_manager.restore_receipt(exported))
+        self.assertFalse((self.root / "created.fr").exists())
+
+    def test_restore_rejects_invalid_receipt_data(self):
+        bad = {"format_version": 1, "receipt_id": "x", "path": "app.fr",
+               "applied_digest": "0" * 64, "previous_content": None}
+        with self.assertRaisesRegex(UpdateError, "invalid identifier"):
+            self.manager.restore_receipt(bad)
+        with self.assertRaisesRegex(UpdateError, "Unsupported or invalid"):
+            self.manager.restore_receipt({"format_version": True})
