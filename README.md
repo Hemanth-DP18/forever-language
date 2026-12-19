@@ -1,54 +1,95 @@
 # Forever Programming Language
 
-Forever is an experimental general-purpose programming language project. The long-term goal is to explore a clear, beginner-friendly language for software development, automation, and AI/ML workflows.
+Forever is an experimental general-purpose programming language. Its long-term goal is to provide readable tools for software development, automation, and later numerical computing and AI/ML work.
 
-> **Status:** Early development. Features described as future goals are not implemented yet.
+**Current version: 0.1.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
 
-## Project goals
+## Features in v0.1
 
-- Simple, readable syntax
-- A small interpreter as the first implementation
-- Variables, expressions, control flow, functions, and collections
-- A standard library and module system over time
-- Numerical computing and AI/ML integrations as later milestones
-- Cross-platform development where practical
+- Variables using \`let\`
+- Printing with \`print\`
+- Integer and decimal numbers
+- Text strings and Boolean values
+- Arithmetic: \`+\`, \`-\`, \`*\`, \`/\`, \`%\`
+- Comparisons: \`==\`, \`!=\`, \`<\`, \`<=\`, \`>\`, \`>=\`
+- Parentheses and arithmetic precedence
+- Comments beginning with \`#\`
 
-## Development plan
+## Example
 
-| Milestone | Focus |
+Save as \`hello.fr\`:
+
+\`\`\`forever
+# My first Forever program
+let name = "Forever"
+let answer = 6 * 7
+print "Hello, " + name
+print answer
+\`\`\`
+
+Expected output:
+
+\`\`\`text
+Hello, Forever
+42
+\`\`\`
+
+## Run on Python
+
+Python 3.10 or newer is required.
+
+From the repository folder:
+
+\`\`\`bash
+python -m forever.cli examples/hello.fr
+python -m forever.cli examples/calculator.fr
+python -m forever.cli --version
+\`\`\`
+
+To install the command on your system:
+
+\`\`\`bash
+python -m pip install .
+forever examples/hello.fr
+\`\`\`
+
+## Run tests
+
+\`\`\`bash
+python -m unittest discover -s tests -v
+\`\`\`
+
+## Project roadmap
+
+| Version | Planned focus |
 | --- | --- |
-| 0.1 | Lexer, parser, expressions, variables, and output |
-| 0.2 | Conditions, loops, lists, and dictionaries |
-| 0.3 | Functions, parameters, and return values |
-| 0.4 | Modules, imports, and file operations |
+| 0.1 | Lexer, parser, expressions, variables, output |
+| 0.2 | Conditions, loops, lists, dictionaries |
+| 0.3 | Functions, parameters, return values |
+| 0.4 | Modules, imports, file operations |
 | 0.5 | Structured types and object-oriented features |
 | 0.6 | Standard library and package tooling |
 | 0.7 | Numerical computing and AI/ML integrations |
 | 0.8 | Bytecode and compiler research |
 | 1.0 | Stable language specification and release |
 
-## Planned repository layout
+Future roadmap items are goals, not implemented features.
 
-```text
+## Repository layout
+
+\`\`\`text
 forever-language/
 ├── forever/
+│   ├── lexer.py
+│   ├── parser.py
+│   ├── interpreter.py
+│   └── cli.py
 ├── examples/
 ├── tests/
-├── docs/
-├── README.md
-└── pyproject.toml
-```
-
-The initial implementation is planned in Python 3.10+ so the language can be developed and tested on accessible devices before exploring a standalone runtime.
-
-## Getting started
-
-The interpreter is not yet available. Setup and usage instructions will be added with the first working release.
-
-## Contributing
-
-This project is in its early design stage. Issues and suggestions are welcome.
+├── pyproject.toml
+└── README.md
+\`\`\`
 
 ## License
 
-No license has been selected yet. A license will be added before the project is distributed for reuse.
+No reuse license has been selected yet. A license will be added before a stable public release.
