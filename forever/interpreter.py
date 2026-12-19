@@ -79,6 +79,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.variables = {}
         self.variable_types = {}
         self.scope_types = {}
+        self.typed_lists = {}
         self.scopes = []
         self.functions = {}
         self.output = output
@@ -172,12 +173,19 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         raise ForeverRuntimeError(f"Undefined variable: {name}")
 
     def _check_declared_type(self, name, value, declared_type):
-        valid = {
-            "int": lambda item: isinstance(item, int) and not isinstance(item, bool),
-            "float": lambda item: isinstance(item, (int, float)) and not isinstance(item, bool),
-            "string": lambda item: isinstance(item, str),
-            "bool": lambda item: isinstance(item, bool),
-        }[declared_type](value)
+        if declared_type.startswith("list<") and declared_type.endswith(">"):
+            element_type = declared_type[5:-1]
+            valid = isinstance(value, list)
+            if valid:
+                for item in value:
+                    self._check_declared_type(name + " item", item, element_type)
+        else:
+            valid = {
+                "int": lambda item: isinstance(item, int) and not isinstance(item, bool),
+                "float": lambda item: isinstance(item, (int, float)) and not isinstance(item, bool),
+                "string": lambda item: isinstance(item, str),
+                "bool": lambda item: isinstance(item, bool),
+            }[declared_type](value)
         if not valid:
             raise ForeverRuntimeError(
                 f"Variable {name!r} must be {declared_type}, got {self._runtime_type_name(value)}"
@@ -227,6 +235,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             self.scope_types.setdefault(id(self.scopes[-1]), {})[name] = declared_type
         else:
             self.variable_types[name] = declared_type
+        if declared_type.startswith("list<"):
+            self.typed_lists[id(value)] = (value, declared_type[5:-1])
 
     def execute(self, statement):
         kind = statement[0]
@@ -623,6 +633,25 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return model
             except (json.JSONDecodeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Invalid model data: {exc}") from exc
+        if name == "length":
+            if len(arguments) != 1 or not isinstance(arguments[0], (list, str, dict)):
+                raise ForeverRuntimeError("length expects one list, string, or dictionary")
+            return len(arguments[0])
+        if name == "append":
+            if len(arguments) != 2 or not isinstance(arguments[0], list):
+                raise ForeverRuntimeError("append expects a list and one value")
+            target, item = arguments
+            typed = self.typed_lists.get(id(target))
+            if typed and typed[0] is target:
+                self._check_declared_type("list item", item, typed[1])
+            target.append(item)
+            return target
+        if name == "pop":
+            if len(arguments) != 1 or not isinstance(arguments[0], list):
+                raise ForeverRuntimeError("pop expects one list")
+            if not arguments[0]:
+                raise ForeverRuntimeError("pop cannot remove an item from an empty list")
+            return arguments[0].pop()
         if name == "type_of":
             if len(arguments) != 1:
                 raise ForeverRuntimeError("type_of expects 1 argument")
@@ -655,7 +684,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
