@@ -2,9 +2,9 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 0.9.0 (early development).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.0.0 (initial specification release).** Forever is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.9
+## Features in v1.0
 
 - Variables, numbers, strings, Booleans, lists, and dictionaries
 - Arithmetic, comparisons, conditions, and while loops
@@ -19,7 +19,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Host-registered tool calls with a configurable call limit
 - Reviewable project update proposals with diffs, explicit host approval, and rollback receipts
 
-## Agent example
+## Language specification\n\nThe v1.0 reference specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md). It defines supported syntax, values, operators, scope, modules, built-ins, host API, errors, and security boundaries. The test suite is the executable reference for edge cases.\n\n## Agent example
 
 `examples/agent_tasks.fr`:
 
@@ -109,7 +109,7 @@ python -m unittest discover -s tests -v
 | 0.7 | Numerical operations, linear regression, model data persistence |
 | 0.8 | Agent definitions, tasks, tool permissions and host integration |
 | 0.9 | Reviewable update proposals, host approval, and rollback receipts |
-| 1.0 | Stable language and runtime specification |
+| 1.0 | Initial language and runtime reference specification |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
