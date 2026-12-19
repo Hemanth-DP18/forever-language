@@ -291,6 +291,61 @@ class Interpreter:
         predictions = self._nn_predict_many(model, samples)
         return [max(range(len(row)), key=lambda index: row[index]) for row in predictions]
 
+    def _nn_classification_evaluate(self, model, features, targets):
+        if not isinstance(model, dict) or model.get("output_activation") != "softmax":
+            raise ForeverRuntimeError("nn_classification_evaluate expects a classifier")
+        sizes, _, _ = self._nn_deep_validate(model)
+        if not isinstance(features, list) or not features:
+            raise ForeverRuntimeError("nn_classification_evaluate needs a non-empty dataset")
+        if not isinstance(targets, list) or len(targets) != len(features):
+            raise ForeverRuntimeError("classification features and targets must have matching row counts")
+        target_rows, target_width = self._matrix(targets, "classification targets")
+        if target_width != sizes[-1]:
+            raise ForeverRuntimeError("classification target dimensions do not match the classifier")
+        for row_index, row in enumerate(target_rows):
+            if any(value < 0 or value > 1 for value in row) or abs(sum(row) - 1.0) > 1e-6:
+                raise ForeverRuntimeError(
+                    f"classification target row {row_index} must contain probabilities that sum to 1"
+                )
+        probability_rows = self._nn_predict_many(model, features)
+        classes = sizes[-1]
+        confusion = [[0 for _ in range(classes)] for _ in range(classes)]
+        cross_entropy = 0.0
+        correct = 0
+        for expected, probabilities in zip(target_rows, probability_rows):
+            actual_class = max(range(classes), key=lambda index: expected[index])
+            predicted_class = max(range(classes), key=lambda index: probabilities[index])
+            confusion[actual_class][predicted_class] += 1
+            correct += actual_class == predicted_class
+            cross_entropy -= sum(
+                target * math.log(max(probability, 1e-15))
+                for target, probability in zip(expected, probabilities)
+            )
+        precisions, recalls, f1_scores = [], [], []
+        for class_index in range(classes):
+            true_positive = confusion[class_index][class_index]
+            false_positive = sum(confusion[row][class_index] for row in range(classes) if row != class_index)
+            false_negative = sum(confusion[class_index][column] for column in range(classes) if column != class_index)
+            precision = true_positive / (true_positive + false_positive) if true_positive + false_positive else 0.0
+            recall = true_positive / (true_positive + false_negative) if true_positive + false_negative else 0.0
+            f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+            precisions.append(precision)
+            recalls.append(recall)
+            f1_scores.append(f1)
+        return {
+            "samples": len(target_rows),
+            "classes": classes,
+            "accuracy": correct / len(target_rows),
+            "cross_entropy": cross_entropy / len(target_rows),
+            "confusion_matrix": confusion,
+            "precision_per_class": precisions,
+            "recall_per_class": recalls,
+            "f1_per_class": f1_scores,
+            "macro_precision": sum(precisions) / classes,
+            "macro_recall": sum(recalls) / classes,
+            "macro_f1": sum(f1_scores) / classes,
+        }
+
     def _nn_deep_forward(self, model, sample, cache=False):
         sizes, weights, biases = self._nn_deep_validate(model)
         values = self._numeric_list(sample, "neural network input")
@@ -804,6 +859,10 @@ class Interpreter:
             if len(arguments) != 2:
                 raise ForeverRuntimeError("nn_classify_many expects a classifier and a list of input rows")
             return self._nn_classify_many(*arguments)
+        if name == "nn_classification_evaluate":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("nn_classification_evaluate expects classifier, features, and targets")
+            return self._nn_classification_evaluate(*arguments)
         if name == "nn_create_deep":
             if len(arguments) not in (1, 2, 3):
                 raise ForeverRuntimeError("nn_create_deep expects layer sizes, optional seed, and optional hidden activation")
@@ -940,7 +999,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
