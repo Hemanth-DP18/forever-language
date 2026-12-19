@@ -231,6 +231,20 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                         break
             finally:
                 self.loop_depth -= 1
+        elif kind == "for_c":
+            self.execute(statement[1])
+            self.loop_depth += 1
+            try:
+                while self.evaluate(statement[2]):
+                    try:
+                        self.run(statement[4])
+                    except _ContinueSignal:
+                        pass
+                    except _BreakSignal:
+                        break
+                    self.execute(statement[3])
+            finally:
+                self.loop_depth -= 1
         elif kind == "for":
             iterable = self.evaluate(statement[2])
             if not isinstance(iterable, (list, tuple, str, dict)):
