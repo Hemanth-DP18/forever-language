@@ -443,7 +443,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if len(arguments) != 1:
                 raise ForeverRuntimeError("json_stringify expects 1 argument")
             try:
-                return json.dumps(arguments[0], allow_nan=False, separators=(",", ":"))
+                return json.dumps(arguments[0], allow_nan=False, ensure_ascii=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Value must contain JSON-compatible values: {exc}") from exc
         if name == "save_model":
