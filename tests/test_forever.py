@@ -26,6 +26,22 @@ class ForeverTests(unittest.TestCase):
         with self.assertRaisesRegex(ForeverRuntimeError, "undefined variable: total"):
             self.run_program("total = 10")
 
+    def test_list_literal(self):
+        self.assertEqual(self.run_program("let items = [10, 20, 30]\\nprint items"), [[10, 20, 30]])
+
+    def test_empty_list(self):
+        self.assertEqual(self.run_program("let items = []\\nprint items"), [[]])
+
+    def test_list_index(self):
+        self.assertEqual(self.run_program("let items = [10, 20, 30]\\nprint items[1]"), [20])
+
+    def test_nested_list_index(self):
+        self.assertEqual(self.run_program("let items = [[1, 2], [3, 4]]\\nprint items[1][0]"), [3])
+
+    def test_list_index_out_of_range(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access list item"):
+            self.run_program("let items = [1]\\nprint items[2]")
+
     def test_precedence(self):
         self.assertEqual(self.run_program("print 2 + 3 * 4"), [14])
 
