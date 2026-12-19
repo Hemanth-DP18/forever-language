@@ -58,13 +58,13 @@ class NeuralNetworkTests(unittest.TestCase):
 
     def test_training_checks_dataset_dimensions(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "dimensions do not match"):
-            self.run_program("let model = nn_create(2, 3, 1)\nn_train(model, [[1]], [[1]], 2)")
+            self.run_program("let model = nn_create(2, 3, 1)\nnn_train(model, [[1]], [[1]], 2)")
 
     def test_training_checks_epoch_and_learning_rate(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "epochs must be"):
-            self.run_program("let model = nn_create(1, 2, 1)\nn_train(model, [[1]], [[1]], 0)")
+            self.run_program("let model = nn_create(1, 2, 1)\nnn_train(model, [[1]], [[1]], 0)")
         with self.assertRaisesRegex(ForeverRuntimeError, "learning rate"):
-            self.run_program("let model = nn_create(1, 2, 1)\nn_train(model, [[1]], [[1]], 2, 0)")
+            self.run_program("let model = nn_create(1, 2, 1)\nnn_train(model, [[1]], [[1]], 2, 0)")
 
     def test_training_does_not_mutate_original_model(self):
         output = self.run_program(
