@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.21.0 (classes, inheritance, interfaces, and interactive sessions).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.21.0 (classes, inheritance, interfaces, interactive sessions, and session context tools).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -139,6 +139,17 @@ python -m forever.cli examples/hello.fr
 python -m forever.cli examples/agent_tasks.fr
 python -m forever.cli examples/ml_basics.fr
 python -m forever.cli --version
+```
+
+The interactive terminal keeps declarations available across commands. Use `:context` to inspect known variables, functions, classes, and interfaces; use `:complete PREFIX` to suggest matching names. For example:
+
+```text
+fr> let score = 10
+fr> fn double(value) { return value * 2 }
+fr> :complete do
+['double']
+fr> :context
+{'variables': ['score'], 'functions': ['double'], ...}
 ```
 
 Install the command:
