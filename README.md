@@ -312,3 +312,23 @@ class Dog extends Animal {
 let pet = new Dog()
 print(pet.speak())
 ```
+
+
+## Interfaces (v1.21.0)
+
+Interfaces describe required method names and parameter counts. A class declares one or more interfaces with `implements`. The class may provide methods itself or inherit them from its parent.
+
+```forever
+interface Printable {
+    fn render()
+}
+
+class Report implements Printable {
+    fn render() {
+        return "ready"
+    }
+}
+
+let report = new Report()
+print(report.render())
+```
