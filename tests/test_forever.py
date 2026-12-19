@@ -218,7 +218,11 @@ class ForeverTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             root = Path(folder)
             (root / "settings.fr").write_text("let module_value = 42\\n", encoding="utf-8")
-            source = 'fn load_settings() {\\n import "settings.fr"\\n}\\nload_settings()\\nprint module_value'
+            source = """fn load_settings() {
+    import "settings.fr"
+}
+load_settings()
+print module_value"""
             output = []
             run_source(source, output=output.append, base_dir=root)
             self.assertEqual(output, [42])
