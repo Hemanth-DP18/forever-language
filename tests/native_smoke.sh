@@ -10,7 +10,7 @@ native runtime works
 5
 [4, 7, 9]
 7
-{\"name\": Forever, \"version\": 2}
+{"name": Forever, "version": 2}
 Forever
 true
 [name, version]'
