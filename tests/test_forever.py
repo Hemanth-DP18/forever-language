@@ -328,6 +328,18 @@ print file_exists("notes.txt")"""
         self.assertAlmostEqual(output[1], 1)
         self.assertAlmostEqual(output[2], 9)
 
+    def test_json_stringify_nested_values_and_escaping(self):
+        source = 'print json_stringify({"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\\nquote\\""}); print json_stringify(false); print json_stringify(12)'
+        self.assertEqual(self.run_program(source), [
+            '{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\\\nquote\\\\""}',
+            "false",
+            "12",
+        ])
+
+    def test_json_stringify_rejects_wrong_argument_count(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects 1 argument"):
+            self.run_program("json_stringify()")
+
     def test_save_and_load_model(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
