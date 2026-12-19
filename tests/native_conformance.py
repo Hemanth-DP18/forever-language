@@ -92,9 +92,10 @@ def main():
                         f"{name}: expected error containing {error_contains!r}; "
                         f"exit={result.returncode}, output={combined!r}"
                     )
-            elif result.returncode != 0 or result.stdout.rstrip("\\n") != expected:
+            elif result.returncode != 0 or result.stdout.splitlines() != expected.splitlines():
                 failures.append(
-                    f"{name}: expected {expected!r}; got {result.stdout.rstrip(chr(10))!r}; "
+                    f"{name}: expected lines {expected.splitlines()!r}; "
+                    f"got lines {result.stdout.splitlines()!r}; "
                     f"exit={result.returncode}; stderr={result.stderr!r}"
                 )
 
