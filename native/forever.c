@@ -931,6 +931,8 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
     return (Value){.kind=V_LIST, .list=result};
 }
 
+static Value nn_predict_many_builtin(Parser *p, Value model, Value rows);
+
 static Value nn_evaluate_builtin(Parser *p, Value model, Value features, Value targets) {
     if (features.kind != V_LIST || !features.list || !features.list->length ||
         targets.kind != V_LIST || !targets.list ||
