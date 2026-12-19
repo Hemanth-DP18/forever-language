@@ -21,7 +21,7 @@ The engineering goal is a genuinely independent toolchain:
 
 We will not call Forever self-hosted or independent of Python until the native toolchain and bootstrap process are working and covered by automated tests.
 
-The native C runtime now supports a first subset of typed dictionary declarations: `dict<string,int>`, `dict<string,float>`, `dict<string,string>`, and `dict<string,bool>`. It validates initial values and whole-dictionary reassignment. Nested collection types and non-string dictionary keys remain unsupported in the native MVP; the Python reference interpreter has broader typed-collection support. Native-specific tests cover this subset separately from shared cross-runtime conformance fixtures.
+The native C runtime supports recursive typed collection declarations, including `list<list<int>>` and `dict<string,list<int>>`, as well as primitive-valued typed dictionaries. It validates nested values on declaration and whole-collection reassignment. Native typed dictionaries currently require string keys; the Python reference interpreter has broader typed-collection support. Native-specific tests cover this subset separately from shared cross-runtime conformance fixtures.
 
 ## Features in v1.0
 
