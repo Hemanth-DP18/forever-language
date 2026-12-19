@@ -22,18 +22,18 @@ def _brace_balance(source):
         if quote:
             if escaped:
                 escaped = False
-            elif char == "\\\\":
+            elif char == "\\":
                 escaped = True
             elif char == quote:
                 quote = None
             index += 1
             continue
-        if char in ("\\\"", "'"):
+        if char in ('"', "'"):
             quote = char
             index += 1
             continue
         if char == "#" or (char == "/" and following == "/"):
-            newline = source.find("\\n", index)
+            newline = source.find("\n", index)
             if newline == -1:
                 break
             index = newline + 1
@@ -61,9 +61,9 @@ def run_repl(input_fn=input, output=print, error=None, base_dir=None):
         except (EOFError, KeyboardInterrupt):
             if buffer:
                 buffer.clear()
-                output("\\nCancelled incomplete input.")
+                output("\nCancelled incomplete input.")
                 continue
-            output("\\nGoodbye.")
+            output("\nGoodbye.")
             return 0
 
         if not buffer and line.strip() in (":quit", ":exit"):
@@ -80,7 +80,7 @@ def run_repl(input_fn=input, output=print, error=None, base_dir=None):
             continue
 
         buffer.append(line)
-        source = "\\n".join(buffer)
+        source = "\n".join(buffer)
         if _brace_balance(source) > 0:
             continue
 
