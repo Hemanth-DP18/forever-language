@@ -195,6 +195,87 @@ static void print_value(Value value) {
     } else if (fabs(value.number - round(value.number)) < 1e-10) printf("%.0f", value.number);
     else printf("%.15g", value.number);
 }
+typedef struct { char *data; size_t length, capacity; } JsonBuffer;
+static int json_append(JsonBuffer *buffer, const char *data, size_t length) {
+    if (buffer->length + length + 1 > buffer->capacity) {
+        size_t next = buffer->capacity ? buffer->capacity : 64;
+        while (next < buffer->length + length + 1) {
+            if (next > SIZE_MAX / 2) return 0;
+            next *= 2;
+        }
+        char *grown = (char *)realloc(buffer->data, next);
+        if (!grown) return 0;
+        buffer->data = grown;
+        buffer->capacity = next;
+    }
+    memcpy(buffer->data + buffer->length, data, length);
+    buffer->length += length;
+    buffer->data[buffer->length] = '\0';
+    return 1;
+}
+static int json_append_string(JsonBuffer *buffer, const char *value) {
+    static const char hex[] = "0123456789abcdef";
+    if (!json_append(buffer, "\"", 1)) return 0;
+    for (const unsigned char *p = (const unsigned char *)(value ? value : ""); *p; p++) {
+        char escaped[6];
+        if (*p == '"' || *p == '\\') {
+            escaped[0] = '\\'; escaped[1] = (char)*p;
+            if (!json_append(buffer, escaped, 2)) return 0;
+        } else if (*p == '\b' || *p == '\f' || *p == '\n' || *p == '\r' || *p == '\t') {
+            escaped[0] = '\\';
+            escaped[1] = *p == '\b' ? 'b' : *p == '\f' ? 'f' : *p == '\n' ? 'n' : *p == '\r' ? 'r' : 't';
+            if (!json_append(buffer, escaped, 2)) return 0;
+        } else if (*p < 0x20) {
+            escaped[0] = '\\'; escaped[1] = 'u'; escaped[2] = '0'; escaped[3] = '0';
+            escaped[4] = hex[*p >> 4]; escaped[5] = hex[*p & 15];
+            if (!json_append(buffer, escaped, 6)) return 0;
+        } else if (!json_append(buffer, (const char *)p, 1)) return 0;
+    }
+    return json_append(buffer, "\"", 1);
+}
+static int json_append_value(JsonBuffer *buffer, Value value, int depth) {
+    if (depth > 64) return 0;
+    char number[64];
+    switch (value.kind) {
+        case V_NIL: return json_append(buffer, "null", 4);
+        case V_BOOL: return json_append(buffer, value.boolean ? "true" : "false", value.boolean ? 4 : 5);
+        case V_NUM:
+            if (!isfinite(value.number)) return 0;
+            snprintf(number, sizeof(number), "%.17g", value.number);
+            return json_append(buffer, number, strlen(number));
+        case V_STR: return json_append_string(buffer, value.string);
+        case V_LIST:
+            if (!json_append(buffer, "[", 1)) return 0;
+            if (value.list) for (size_t i = 0; i < value.list->length; i++) {
+                if (i && !json_append(buffer, ",", 1)) return 0;
+                if (!json_append_value(buffer, value.list->items[i], depth + 1)) return 0;
+            }
+            return json_append(buffer, "]", 1);
+        case V_DICT:
+            if (!json_append(buffer, "{", 1)) return 0;
+            if (value.dict) for (size_t i = 0; i < value.dict->length; i++) {
+                if (i && !json_append(buffer, ",", 1)) return 0;
+                if (!json_append_string(buffer, value.dict->items[i].key) ||
+                    !json_append(buffer, ":", 1) ||
+                    !json_append_value(buffer, value.dict->items[i].value, depth + 1)) return 0;
+            }
+            return json_append(buffer, "}", 1);
+    }
+    return 0;
+}
+static Value json_stringify_builtin(Parser *p, Value value) {
+    JsonBuffer buffer = {0};
+    if (!json_append_value(&buffer, value, 0)) {
+        free(buffer.data);
+        error_at(p, "json_stringify cannot encode this value (non-finite number, excessive nesting, or memory limit)");
+        return nil_value();
+    }
+    Value result = string_value(buffer.data ? buffer.data : "");
+    free(buffer.data);
+    if (!result.string) error_at(p, "out of memory creating JSON string");
+    return result;
+}
+
 static void statements(Parser *p, size_t stop);
 static int find_var(Parser *p, const char *name) {
     for (size_t i = p->var_count; i > 0; i--)
