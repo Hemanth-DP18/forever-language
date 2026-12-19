@@ -248,7 +248,9 @@ int main(int argc, char **argv) {
     char *source = read_file(argv[1]); if (!source) { fprintf(stderr, "Forever native: cannot read source file\n"); return 2; }
     TokenList list = {0};
     if (!tokenize(source, &list)) { fprintf(stderr, "Forever native: lexical error\n"); free(source); return 1; }
-    Parser parser = {list.items, list.count, 0, {{0}}, 0, 0};
+    Parser parser = {0};
+    parser.tokens = list.items;
+    parser.count = list.count;
     statements(&parser, list.count - 1);
     for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
     free(list.items); free(source);
