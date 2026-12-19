@@ -786,7 +786,7 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
     Value weights = model.dict->items[weights_index].value;
     Value biases = model.dict->items[biases_index].value;
     if (architecture.kind != V_LIST || !architecture.list ||
-        architecture.list->length < 2 || architecture.list->length > 10 ||
+        architecture.list->length < 3 || architecture.list->length > 10 ||
         weights.kind != V_LIST || !weights.list ||
         biases.kind != V_LIST || !biases.list ||
         weights.list->length != architecture.list->length - 1 ||
