@@ -55,6 +55,38 @@ class Parser:
             self.expect("CATCH")
             error_name = self.expect("IDENT").value
             return ("try", try_body, error_name, self.block())
+        if self.match("CLASS"):
+            name = self.expect("IDENT").value
+            self.expect("PUNCT", "{")
+            methods = []
+            while self.current().kind != "EOF" and not (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                if self.match("NEWLINE"):
+                    continue
+                if not self.match("FN"):
+                    token = self.current()
+                    raise ParseError(
+                        f"Class bodies may contain methods only at line {token.line}, column {token.column}."
+                    )
+                method_name = self.expect("IDENT").value
+                self.expect("PUNCT", "(")
+                parameters = []
+                if not self.match("PUNCT", ")"):
+                    parameters.append(self.expect("IDENT").value)
+                    while self.match("PUNCT", ","):
+                        parameters.append(self.expect("IDENT").value)
+                    self.expect("PUNCT", ")")
+                if len(parameters) != len(set(parameters)) or "this" in parameters:
+                    raise ParseError(f"Invalid or duplicate parameter in method {method_name!r}.")
+                methods.append((method_name, parameters, self.block()))
+                while self.match("NEWLINE"):
+                    pass
+            self.expect("PUNCT", "}")
+            names = [method[0] for method in methods]
+            if len(names) != len(set(names)):
+                raise ParseError(f"Class {name!r} has duplicate methods.")
+            return ("class", name, methods)
         if self.match("FN"):
             name = self.expect("IDENT").value
             self.expect("PUNCT", "(")
@@ -119,6 +151,14 @@ class Parser:
             name = self.advance().value
             self.expect("OP", "=")
             return ("assign", name, self.expression())
+        if self.current().kind == "IDENT":
+            saved_position = self.pos
+            target = self.expression()
+            if self.match("OP", "="):
+                if target[0] != "member":
+                    raise ParseError("Only object fields can be assigned through member access.")
+                return ("member_assign", target[1], target[2], self.expression())
+            self.pos = saved_position
         if self.current().kind == "PRINT":
             print_token = self.advance()
             # Treat print(...) as call-style syntax only when the opening
@@ -240,6 +280,16 @@ class Parser:
         elif token.kind == "IDENT":
             self.advance()
             left = ("variable", token.value)
+        elif self.match("NEW"):
+            class_name = self.expect("IDENT").value
+            self.expect("PUNCT", "(")
+            arguments = []
+            if not self.match("PUNCT", ")"):
+                arguments.append(self.expression())
+                while self.match("PUNCT", ","):
+                    arguments.append(self.expression())
+                self.expect("PUNCT", ")")
+            left = ("new", class_name, arguments)
         elif token.kind == "OP" and token.value in ("-", "+"):
             self.advance()
             left = ("unary", token.value, self.expression(5))
@@ -286,6 +336,19 @@ class Parser:
             raise ParseError(f"Expected an expression at line {token.line}, column {token.column}.")
 
         while True:
+            if self.match("PUNCT", "."):
+                member_name = self.expect("IDENT").value
+                if self.match("PUNCT", "("):
+                    arguments = []
+                    if not self.match("PUNCT", ")"):
+                        arguments.append(self.expression())
+                        while self.match("PUNCT", ","):
+                            arguments.append(self.expression())
+                        self.expect("PUNCT", ")")
+                    left = ("method_call", left, member_name, arguments)
+                else:
+                    left = ("member", left, member_name)
+                continue
             if self.match("PUNCT", "("):
                 if left[0] != "variable":
                     raise ParseError("Only named functions can be called.")
