@@ -223,6 +223,9 @@ class Interpreter:
             value = model.get(key)
             if not isinstance(value, int) or isinstance(value, bool) or value < 1:
                 raise ForeverRuntimeError(f"neural network model has invalid {key}")
+        activation = model.get("hidden_activation", "tanh")
+        if activation not in ("tanh", "relu", "sigmoid"):
+            raise ForeverRuntimeError("neural network model has an unsupported hidden activation")
         inputs, _ = self._matrix(model.get("weights_input_hidden"), "input-hidden weights")
         outputs, _ = self._matrix(model.get("weights_hidden_output"), "hidden-output weights")
         if len(inputs) != model["hidden_size"] or any(len(row) != model["input_size"] for row in inputs):
@@ -235,29 +238,56 @@ class Interpreter:
             raise ForeverRuntimeError("neural network bias shape is invalid")
         return inputs, hidden_bias, outputs, output_bias
 
+    @staticmethod
+    def _nn_activation(value, name):
+        if name == "tanh":
+            return math.tanh(value)
+        if name == "relu":
+            return max(0.0, value)
+        if name == "sigmoid":
+            if value >= 0:
+                return 1.0 / (1.0 + math.exp(-value))
+            exp_value = math.exp(value)
+            return exp_value / (1.0 + exp_value)
+        raise ForeverRuntimeError("hidden activation must be tanh, relu, or sigmoid")
+
+    @staticmethod
+    def _nn_activation_derivative(activated, name):
+        if name == "tanh":
+            return 1.0 - activated * activated
+        if name == "relu":
+            return 1.0 if activated > 0 else 0.0
+        if name == "sigmoid":
+            return activated * (1.0 - activated)
+        raise ForeverRuntimeError("hidden activation must be tanh, relu, or sigmoid")
+
     def _nn_forward(self, model, sample):
         weights_ih, bias_h, weights_ho, bias_o = self._nn_validate_model(model)
         values = self._numeric_list(sample, "neural network input")
         if len(values) != model["input_size"]:
             raise ForeverRuntimeError("neural network input has the wrong size")
-        hidden = [math.tanh(sum(w * x for w, x in zip(row, values)) + bias)
+        activation = model.get("hidden_activation", "tanh")
+        hidden = [self._nn_activation(sum(w * x for w, x in zip(row, values)) + bias, activation)
                   for row, bias in zip(weights_ih, bias_h)]
         output = [sum(w * h for w, h in zip(row, hidden)) + bias
                   for row, bias in zip(weights_ho, bias_o)]
         return hidden, output
 
-    def _nn_create(self, input_size, hidden_size, output_size, seed=42):
+    def _nn_create(self, input_size, hidden_size, output_size, seed=42, hidden_activation="tanh"):
         sizes = (input_size, hidden_size, output_size)
         if any(not isinstance(size, int) or isinstance(size, bool) or size < 1 or size > 512 for size in sizes):
             raise ForeverRuntimeError("neural network layer sizes must be integers from 1 to 512")
         if not isinstance(seed, int) or isinstance(seed, bool):
             raise ForeverRuntimeError("neural network seed must be an integer")
+        if hidden_activation not in ("tanh", "relu", "sigmoid"):
+            raise ForeverRuntimeError("hidden activation must be tanh, relu, or sigmoid")
         rng = random.Random(seed)
         scale_ih = math.sqrt(6 / (input_size + hidden_size))
         scale_ho = math.sqrt(6 / (hidden_size + output_size))
         return {
             "kind": "dense_nn", "input_size": input_size,
             "hidden_size": hidden_size, "output_size": output_size,
+            "hidden_activation": hidden_activation,
             "weights_input_hidden": [[rng.uniform(-scale_ih, scale_ih) for _ in range(input_size)]
                                      for _ in range(hidden_size)],
             "bias_hidden": [0.0 for _ in range(hidden_size)],
@@ -305,7 +335,8 @@ class Interpreter:
                 loss += sum((actual - target) ** 2 for actual, target in zip(predicted, expected)) / (count * model["output_size"])
                 hidden_delta = [
                     (sum(trained["weights_hidden_output"][out][h] * output_delta[out]
-                         for out in range(model["output_size"])) * (1 - hidden[h] ** 2))
+                         for out in range(model["output_size"])) *
+                     self._nn_activation_derivative(hidden[h], trained.get("hidden_activation", "tanh")))
                     for h in range(model["hidden_size"])
                 ]
                 for out in range(model["output_size"]):
@@ -472,8 +503,8 @@ class Interpreter:
             return [[sum(left[i][k] * right[k][j] for k in range(left_width))
                      for j in range(right_width)] for i in range(len(left))]
         if name == "nn_create":
-            if len(arguments) not in (3, 4):
-                raise ForeverRuntimeError("nn_create expects input size, hidden size, output size, and optional seed")
+            if len(arguments) not in (3, 4, 5):
+                raise ForeverRuntimeError("nn_create expects input size, hidden size, output size, optional seed, and optional hidden activation")
             return self._nn_create(*arguments)
         if name == "nn_predict":
             if len(arguments) != 2:

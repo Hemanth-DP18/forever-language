@@ -48,6 +48,47 @@ class NeuralNetworkTests(unittest.TestCase):
             )
             self.assertEqual(len(output[0]), 1)
 
+    def test_supported_hidden_activations_change_forward_pass(self):
+        output = self.run_program(
+            'let tanh_model = nn_create(2, 3, 1, 19, "tanh")\n'
+            'let relu_model = nn_create(2, 3, 1, 19, "relu")\n'
+            'let sigmoid_model = nn_create(2, 3, 1, 19, "sigmoid")\n'
+            'print nn_predict(tanh_model, [0.2, 0.8])\n'
+            'print nn_predict(relu_model, [0.2, 0.8])\n'
+            'print nn_predict(sigmoid_model, [0.2, 0.8])'
+        )
+        self.assertEqual(len(output), 3)
+        self.assertNotEqual(output[0], output[1])
+        self.assertNotEqual(output[0], output[2])
+        self.assertNotEqual(output[1], output[2])
+
+    def test_sigmoid_and_relu_networks_train(self):
+        for activation in ("relu", "sigmoid"):
+            output = self.run_program(
+                f'let model = nn_create(1, 4, 1, 7, "{activation}")\n'
+                'let trained = nn_train(model, [[0], [1], [2]], [[1], [3], [5]], 250, 0.02)\n'
+                'print trained["loss_history"][0]\n'
+                'print trained["loss_history"][249]'
+            )
+            self.assertLess(output[1], output[0], activation)
+
+    def test_invalid_hidden_activation_is_rejected(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "hidden activation must be"):
+            self.run_program('nn_create(1, 2, 1, 42, "softmax")')
+
+    def test_v12_model_without_activation_metadata_uses_tanh(self):
+        output = self.run_program(
+            'let model = nn_create(2, 3, 1, 19)\n'
+            'let old_model = {kind: model["kind"], input_size: model["input_size"], '
+            'hidden_size: model["hidden_size"], output_size: model["output_size"], '
+            'weights_input_hidden: model["weights_input_hidden"], bias_hidden: model["bias_hidden"], '
+            'weights_hidden_output: model["weights_hidden_output"], bias_output: model["bias_output"], '
+            'loss_history: []}\n'
+            'print nn_predict(model, [0.2, 0.8])\n'
+            'print nn_predict(old_model, [0.2, 0.8])'
+        )
+        self.assertEqual(output[0], output[1])
+
     def test_invalid_network_dimensions_are_rejected(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "from 1 to 512"):
             self.run_program("nn_create(0, 2, 1)")
