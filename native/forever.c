@@ -413,6 +413,60 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
     return (Value){.kind=V_LIST, .list=objects};
 }
 
+
+static int scalar_equal(Value left, Value right) {
+    if (left.kind != right.kind) return 0;
+    if (left.kind == V_NUM) return left.number == right.number;
+    if (left.kind == V_STR) return left.string && right.string && !strcmp(left.string, right.string);
+    if (left.kind == V_BOOL) return left.boolean == right.boolean;
+    return left.kind == V_NIL;
+}
+static Value metric_builtin(Parser *p, const char *name, Value *args, size_t argc) {
+    int classification = strcmp(name, "mse") != 0 && strcmp(name, "accuracy") != 0;
+    if ((classification && (argc != 2 && argc != 3)) ||
+        (!classification && argc != 2)) {
+        error_at(p, "metric received an invalid number of arguments"); return nil_value();
+    }
+    if (args[0].kind != V_LIST || args[1].kind != V_LIST ||
+        !args[0].list || !args[1].list || !args[0].list->length ||
+        args[0].list->length != args[1].list->length) {
+        error_at(p, "metric inputs must be non-empty lists of equal length"); return nil_value();
+    }
+    size_t count = args[0].list->length;
+    if (!strcmp(name, "mse")) {
+        double total = 0;
+        for (size_t i = 0; i < count; i++) {
+            Value actual = args[0].list->items[i], predicted = args[1].list->items[i];
+            if (actual.kind != V_NUM || predicted.kind != V_NUM) {
+                error_at(p, "mse requires numeric list items"); return nil_value();
+            }
+            double delta = actual.number - predicted.number;
+            total += delta * delta;
+        }
+        return number_value(total / (double)count);
+    }
+    if (!strcmp(name, "accuracy")) {
+        size_t correct = 0;
+        for (size_t i = 0; i < count; i++)
+            if (scalar_equal(args[0].list->items[i], args[1].list->items[i])) correct++;
+        return number_value((double)correct / (double)count);
+    }
+    Value positive = argc == 3 ? args[2] : number_value(1);
+    size_t tp = 0, fp = 0, fn = 0;
+    for (size_t i = 0; i < count; i++) {
+        int actual_positive = scalar_equal(args[0].list->items[i], positive);
+        int predicted_positive = scalar_equal(args[1].list->items[i], positive);
+        if (actual_positive && predicted_positive) tp++;
+        else if (!actual_positive && predicted_positive) fp++;
+        else if (actual_positive && !predicted_positive) fn++;
+    }
+    double precision = tp + fp ? (double)tp / (double)(tp + fp) : 0.0;
+    double recall = tp + fn ? (double)tp / (double)(tp + fn) : 0.0;
+    if (!strcmp(name, "precision")) return number_value(precision);
+    if (!strcmp(name, "recall")) return number_value(recall);
+    return number_value(precision + recall == 0 ? 0 : 2 * precision * recall / (precision + recall));
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -470,6 +524,9 @@ static Value primary(Parser *p) {
                 free(name); return result;
             } else if (!strcmp(name, "load_csv")) {
                 builtin_result = csv_builtin(p, args, argc);
+            } else if (!strcmp(name, "mse") || !strcmp(name, "accuracy") ||
+                       !strcmp(name, "precision") || !strcmp(name, "recall") || !strcmp(name, "f1_score")) {
+                builtin_result = metric_builtin(p, name, args, argc);
             } else if (!strcmp(name, "type_of")) {
                 if (argc != 1) error_at(p, "type_of expects one argument");
                 else {
