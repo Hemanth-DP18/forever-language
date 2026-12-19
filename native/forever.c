@@ -8,7 +8,7 @@
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
-typedef enum { V_NUM, V_STR, V_BOOL } ValueKind;
+typedef enum { V_NUM, V_STR, V_BOOL, V_NIL } ValueKind;
 typedef struct { ValueKind kind; double number; char *string; int boolean; } Value;
 typedef struct { char *name; Value value; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; } Function;
@@ -111,8 +111,10 @@ static int accept_sym(Parser *p, const char *s) { if (is_sym(p, s)) { p->pos++; 
 static void skip_lines(Parser *p) { while (current(p)->kind == T_NEWLINE) p->pos++; }
 static Value number_value(double n) { Value v = {V_NUM, n, NULL, 0}; return v; }
 static Value bool_value(int b) { Value v = {V_BOOL, 0, NULL, !!b}; return v; }
+static Value nil_value(void) { Value v = {V_NIL, 0, NULL, 0}; return v; }
 static Value string_value(const char *s) { Value v = {V_STR, 0, copy_text(s, strlen(s)), 0}; return v; }
 static int truthy(Value v) { if (v.kind == V_BOOL) return v.boolean; if (v.kind == V_NUM) return v.number != 0; if (v.kind == V_STR) return v.string && v.string[0]; return 0; }
+static void statements(Parser *p, size_t stop);
 static int find_var(Parser *p, const char *name) {
     for (size_t i = p->var_count; i > 0; i--)
         if (p->vars[i - 1].name && !strcmp(p->vars[i - 1].name, name)) return (int)(i - 1);
@@ -142,7 +144,7 @@ static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
     p->returning = 0; p->call_depth++;
     for (size_t i = 0; i < argc; i++) set_var(p, fn->params[i], args[i], 1);
     if (!p->failed) { p->pos = fn->body_start; statements(p, fn->body_end); }
-    Value result = p->returning ? p->return_value : number_value(0);
+    Value result = p->returning ? p->return_value : nil_value();
     p->var_count = saved_vars; p->pos = saved_pos;
     p->call_depth--; p->returning = saved_returning; p->return_value = saved_return_value;
     return result;
@@ -252,7 +254,7 @@ static void statement(Parser *p) {
         if (p->call_depth == 0) { error_at(p, "return outside function"); return; }
         p->pos++;
         if (current(p)->kind == T_NEWLINE || current(p)->kind == T_END || is_sym(p, "}"))
-            p->return_value = number_value(0);
+            p->return_value = nil_value();
         else p->return_value = expression(p, 0);
         p->returning = 1; return;
     }
@@ -266,6 +268,7 @@ static void statement(Parser *p) {
         p->pos++; Value v = expression(p, 0);
         if (v.kind == V_STR) puts(v.string ? v.string : "");
         else if (v.kind == V_BOOL) puts(v.boolean ? "true" : "false");
+        else if (v.kind == V_NIL) puts("null");
         else if (fabs(v.number - round(v.number)) < 1e-10) printf("%.0f\n", v.number);
         else printf("%.15g\n", v.number);
         return;
