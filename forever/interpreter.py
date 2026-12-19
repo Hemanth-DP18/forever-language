@@ -216,6 +216,118 @@ class Interpreter:
         return {"train": [row for i, row in enumerate(data) if i not in test_indices],
                 "test": [row for i, row in enumerate(data) if i in test_indices]}
 
+    def _nn_validate_model(self, model):
+        if not isinstance(model, dict) or model.get("kind") != "dense_nn":
+            raise ForeverRuntimeError("expected a model returned by nn_create")
+        for key in ("input_size", "hidden_size", "output_size"):
+            value = model.get(key)
+            if not isinstance(value, int) or isinstance(value, bool) or value < 1:
+                raise ForeverRuntimeError(f"neural network model has invalid {key}")
+        inputs, _ = self._matrix(model.get("weights_input_hidden"), "input-hidden weights")
+        outputs, _ = self._matrix(model.get("weights_hidden_output"), "hidden-output weights")
+        if len(inputs) != model["hidden_size"] or any(len(row) != model["input_size"] for row in inputs):
+            raise ForeverRuntimeError("neural network input-hidden weight shape is invalid")
+        if len(outputs) != model["output_size"] or any(len(row) != model["hidden_size"] for row in outputs):
+            raise ForeverRuntimeError("neural network hidden-output weight shape is invalid")
+        hidden_bias = self._numeric_list(model.get("bias_hidden"), "hidden bias")
+        output_bias = self._numeric_list(model.get("bias_output"), "output bias")
+        if len(hidden_bias) != model["hidden_size"] or len(output_bias) != model["output_size"]:
+            raise ForeverRuntimeError("neural network bias shape is invalid")
+        return inputs, hidden_bias, outputs, output_bias
+
+    def _nn_forward(self, model, sample):
+        weights_ih, bias_h, weights_ho, bias_o = self._nn_validate_model(model)
+        values = self._numeric_list(sample, "neural network input")
+        if len(values) != model["input_size"]:
+            raise ForeverRuntimeError("neural network input has the wrong size")
+        hidden = [math.tanh(sum(w * x for w, x in zip(row, values)) + bias)
+                  for row, bias in zip(weights_ih, bias_h)]
+        output = [sum(w * h for w, h in zip(row, hidden)) + bias
+                  for row, bias in zip(weights_ho, bias_o)]
+        return hidden, output
+
+    def _nn_create(self, input_size, hidden_size, output_size, seed=42):
+        sizes = (input_size, hidden_size, output_size)
+        if any(not isinstance(size, int) or isinstance(size, bool) or size < 1 or size > 512 for size in sizes):
+            raise ForeverRuntimeError("neural network layer sizes must be integers from 1 to 512")
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ForeverRuntimeError("neural network seed must be an integer")
+        rng = random.Random(seed)
+        scale_ih = math.sqrt(6 / (input_size + hidden_size))
+        scale_ho = math.sqrt(6 / (hidden_size + output_size))
+        return {
+            "kind": "dense_nn", "input_size": input_size,
+            "hidden_size": hidden_size, "output_size": output_size,
+            "weights_input_hidden": [[rng.uniform(-scale_ih, scale_ih) for _ in range(input_size)]
+                                     for _ in range(hidden_size)],
+            "bias_hidden": [0.0 for _ in range(hidden_size)],
+            "weights_hidden_output": [[rng.uniform(-scale_ho, scale_ho) for _ in range(hidden_size)]
+                                      for _ in range(output_size)],
+            "bias_output": [0.0 for _ in range(output_size)],
+            "loss_history": [],
+        }
+
+    def _nn_train(self, model, features, targets, epochs=100, learning_rate=0.01):
+        weights_ih, bias_h, weights_ho, bias_o = self._nn_validate_model(model)
+        if not isinstance(features, list) or not features:
+            raise ForeverRuntimeError("nn_train features must be a non-empty list of rows")
+        if not isinstance(targets, list) or len(targets) != len(features):
+            raise ForeverRuntimeError("nn_train targets must match the feature row count")
+        if not isinstance(epochs, int) or isinstance(epochs, bool) or not 1 <= epochs <= 100000:
+            raise ForeverRuntimeError("nn_train epochs must be an integer from 1 to 100000")
+        rate = self._number(learning_rate, "learning rate")
+        if rate <= 0 or rate > 1:
+            raise ForeverRuntimeError("nn_train learning rate must be greater than 0 and at most 1")
+        x_rows, x_width = self._matrix(features, "training features")
+        y_rows, y_width = self._matrix(targets, "training targets")
+        if x_width != model["input_size"] or y_width != model["output_size"]:
+            raise ForeverRuntimeError("training data dimensions do not match the neural network")
+        if len(x_rows) != len(y_rows):
+            raise ForeverRuntimeError("training feature and target rows must match")
+
+        trained = dict(model)
+        trained["weights_input_hidden"] = [row[:] for row in weights_ih]
+        trained["bias_hidden"] = bias_h[:]
+        trained["weights_hidden_output"] = [row[:] for row in weights_ho]
+        trained["bias_output"] = bias_o[:]
+        history = list(model.get("loss_history", []))
+        count = len(x_rows)
+        for _ in range(epochs):
+            grad_ho = [[0.0 for _ in range(model["hidden_size"])] for _ in range(model["output_size"])]
+            grad_bo = [0.0 for _ in range(model["output_size"])]
+            grad_ih = [[0.0 for _ in range(model["input_size"])] for _ in range(model["hidden_size"])]
+            grad_bh = [0.0 for _ in range(model["hidden_size"])]
+            loss = 0.0
+            for sample, expected in zip(x_rows, y_rows):
+                hidden, predicted = self._nn_forward(trained, sample)
+                output_delta = [2 * (actual - target) / (count * model["output_size"])
+                                for actual, target in zip(predicted, expected)]
+                loss += sum((actual - target) ** 2 for actual, target in zip(predicted, expected)) / (count * model["output_size"])
+                hidden_delta = [
+                    (sum(trained["weights_hidden_output"][out][h] * output_delta[out]
+                         for out in range(model["output_size"])) * (1 - hidden[h] ** 2))
+                    for h in range(model["hidden_size"])
+                ]
+                for out in range(model["output_size"]):
+                    grad_bo[out] += output_delta[out]
+                    for h in range(model["hidden_size"]):
+                        grad_ho[out][h] += output_delta[out] * hidden[h]
+                for h in range(model["hidden_size"]):
+                    grad_bh[h] += hidden_delta[h]
+                    for i in range(model["input_size"]):
+                        grad_ih[h][i] += hidden_delta[h] * sample[i]
+            history.append(loss)
+            for out in range(model["output_size"]):
+                trained["bias_output"][out] -= rate * grad_bo[out]
+                for h in range(model["hidden_size"]):
+                    trained["weights_hidden_output"][out][h] -= rate * grad_ho[out][h]
+            for h in range(model["hidden_size"]):
+                trained["bias_hidden"][h] -= rate * grad_bh[h]
+                for i in range(model["input_size"]):
+                    trained["weights_input_hidden"][h][i] -= rate * grad_ih[h][i]
+        trained["loss_history"] = history
+        return trained
+
     def _classification_counts(self, actual, predicted, positive_label=1):
         if not isinstance(actual, list) or not isinstance(predicted, list):
             raise ForeverRuntimeError("metric inputs must be lists")
@@ -359,6 +471,21 @@ class Interpreter:
                 raise ForeverRuntimeError("matmul inner dimensions must match")
             return [[sum(left[i][k] * right[k][j] for k in range(left_width))
                      for j in range(right_width)] for i in range(len(left))]
+        if name == "nn_create":
+            if len(arguments) not in (3, 4):
+                raise ForeverRuntimeError("nn_create expects input size, hidden size, output size, and optional seed")
+            return self._nn_create(*arguments)
+        if name == "nn_predict":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("nn_predict expects model and one input row")
+            _, predicted = self._nn_forward(arguments[0], arguments[1])
+            return predicted
+        if name == "nn_train":
+            if len(arguments) not in (3, 4, 5):
+                raise ForeverRuntimeError("nn_train expects model, features, targets, optional epochs, and optional learning rate")
+            defaults = [100, 0.01]
+            values = list(arguments) + defaults[len(arguments) - 3:]
+            return self._nn_train(*values)
         if name == "load_csv":
             if len(arguments) not in (1, 2):
                 raise ForeverRuntimeError("load_csv expects path and optional has_header")
@@ -456,7 +583,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_create", "nn_predict", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
