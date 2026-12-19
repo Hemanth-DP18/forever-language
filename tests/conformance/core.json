@@ -84,6 +84,29 @@
       "name": "undefined-variable-error",
       "source": "print missing_value",
       "error_contains": "Undefined variable"
+    },
+    {
+      "name": "nested-dictionary-lookup",
+      "source": "let config = {app: {name: \"Forever\"}}\nprint config[\"app\"][\"name\"]",
+      "output": [
+        "Forever"
+      ]
+    },
+    {
+      "name": "dictionary-mutation-builtins",
+      "source": "let profile = dict()\ndict_set(profile, \"name\", \"Forever\")\ndict_set(profile, \"level\", 4)\nprint dict_get(profile, \"name\")\nprint dict_has(profile, \"level\")\nprint dict_keys(profile)",
+      "output": [
+        "Forever",
+        true,
+        "[name, level]"
+      ]
+    },
+    {
+      "name": "dictionary-key-overwrite",
+      "source": "let item = {name: \"Old\"}\ndict_set(item, \"name\", \"Forever\")\nprint item[\"name\"]",
+      "output": [
+        "Forever"
+      ]
     }
   ]
 }
