@@ -26,10 +26,14 @@ class REPLTests(unittest.TestCase):
             "let x = 10",
             "x = x + 5",
             "print x",
+            ":context",
+            ":complete x",
             ":quit",
         ])
         self.assertEqual(code, 0)
         self.assertIn(15, output)
+        self.assertTrue(any("variables" in str(item) for item in output))
+        self.assertTrue(any("x" in str(item) for item in output))
         self.assertEqual(errors, [])
 
     def test_repl_accepts_multiline_functions(self):
