@@ -43,11 +43,14 @@ class Interpreter:
         from .parser import Parser
         self.loading_modules.add(requested)
         self.module_stack.append(requested)
+        caller_scopes = self.scopes
+        self.scopes = []
         try:
             statements = Parser(Lexer(source).tokenize()).parse()
             self.run(statements)
             self.imported_modules.add(requested)
         finally:
+            self.scopes = caller_scopes
             self.module_stack.pop()
             self.loading_modules.remove(requested)
 
