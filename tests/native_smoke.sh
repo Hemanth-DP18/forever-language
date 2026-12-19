@@ -268,7 +268,7 @@ if [ "$actual_softmax" != "$expected_softmax" ]; then
   exit 1
 fi
 # Legacy version-0 models remain readable by the native inference runtime.
-printf '%s' '{"kind":"dense_nn","architecture":[1,1],"hidden_activation":"sigmoid","weights":[[[0.5]]],"biases":[[0]]}' > build/native-nn-model.json
+printf '%s' '{"kind":"dense_nn","architecture":[1,1,1],"hidden_activation":"sigmoid","weights":[[[0.5]],[[1]]],"biases":[[0],[0]]}' > build/native-nn-model.json
 printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict(model, [0])\n' > "$invalid_program"
 actual_legacy="$("$binary" "$invalid_program")"
 if [ "$actual_legacy" != '[0.5]' ]; then
