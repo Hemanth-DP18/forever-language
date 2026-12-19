@@ -10,7 +10,7 @@ Current supported subset:
 - `print`, `if/else`, and `while`;
 - named functions, positional parameters, return values, local variables and recursion;
 - list literals, nested list values, printing and integer indexing;
-- dictionaries through `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
+- dictionary literals with string keys, nested dictionaries, keyed indexing, and `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
 - a native command-line executable that runs supported `.fr` files without Python.
 
 Not yet supported: dictionaries, imports, exceptions, file APIs, neural-network/model APIs, agent APIs, and the host embedding API. Unsupported syntax returns an error instead of being silently ignored.
