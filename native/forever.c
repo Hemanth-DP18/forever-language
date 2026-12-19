@@ -264,6 +264,191 @@ static int json_append_value(JsonBuffer *buffer, Value value, int depth) {
     }
     return 0;
 }
+typedef struct { const char *source; size_t position; int failed; } JsonReader;
+static void json_skip_space(JsonReader *reader) {
+    while (reader->source[reader->position] == ' ' ||
+           reader->source[reader->position] == '\t' ||
+           reader->source[reader->position] == '\r' ||
+           reader->source[reader->position] == '\n') reader->position++;
+}
+static int json_hex4(JsonReader *reader, unsigned *value) {
+    unsigned result = 0;
+    for (int i = 0; i < 4; i++) {
+        unsigned char ch = (unsigned char)reader->source[reader->position++];
+        unsigned digit;
+        if (ch >= '0' && ch <= '9') digit = (unsigned)(ch - '0');
+        else if (ch >= 'a' && ch <= 'f') digit = (unsigned)(ch - 'a' + 10);
+        else if (ch >= 'A' && ch <= 'F') digit = (unsigned)(ch - 'A' + 10);
+        else return 0;
+        result = (result << 4) | digit;
+    }
+    *value = result;
+    return 1;
+}
+static int json_append_codepoint(JsonBuffer *buffer, unsigned codepoint) {
+    char bytes[4]; size_t count;
+    if (codepoint <= 0x7f) { bytes[0] = (char)codepoint; count = 1; }
+    else if (codepoint <= 0x7ff) {
+        bytes[0] = (char)(0xc0 | (codepoint >> 6));
+        bytes[1] = (char)(0x80 | (codepoint & 0x3f)); count = 2;
+    } else if (codepoint <= 0xffff) {
+        bytes[0] = (char)(0xe0 | (codepoint >> 12));
+        bytes[1] = (char)(0x80 | ((codepoint >> 6) & 0x3f));
+        bytes[2] = (char)(0x80 | (codepoint & 0x3f)); count = 3;
+    } else if (codepoint <= 0x10ffff) {
+        bytes[0] = (char)(0xf0 | (codepoint >> 18));
+        bytes[1] = (char)(0x80 | ((codepoint >> 12) & 0x3f));
+        bytes[2] = (char)(0x80 | ((codepoint >> 6) & 0x3f));
+        bytes[3] = (char)(0x80 | (codepoint & 0x3f)); count = 4;
+    } else return 0;
+    return json_append(buffer, bytes, count);
+}
+static char *json_read_string(JsonReader *reader) {
+    if (reader->source[reader->position] != '"') { reader->failed = 1; return NULL; }
+    reader->position++;
+    JsonBuffer buffer = {0};
+    while (reader->source[reader->position] && reader->source[reader->position] != '"') {
+        unsigned char ch = (unsigned char)reader->source[reader->position++];
+        if (ch < 0x20) { reader->failed = 1; break; }
+        if (ch == '\\') {
+            char escaped = reader->source[reader->position++];
+            if (!escaped) { reader->failed = 1; break; }
+            if (escaped == '"' || escaped == '\\' || escaped == '/') ch = (unsigned char)escaped;
+            else if (escaped == 'b') ch = '\b';
+            else if (escaped == 'f') ch = '\f';
+            else if (escaped == 'n') ch = '\n';
+            else if (escaped == 'r') ch = '\r';
+            else if (escaped == 't') ch = '\t';
+            else if (escaped == 'u') {
+                unsigned codepoint = 0;
+                if (!json_hex4(reader, &codepoint)) { reader->failed = 1; break; }
+                if (codepoint >= 0xd800 && codepoint <= 0xdbff) {
+                    if (reader->source[reader->position] != '\\' || reader->source[reader->position + 1] != 'u') {
+                        reader->failed = 1; break;
+                    }
+                    reader->position += 2;
+                    unsigned low = 0;
+                    if (!json_hex4(reader, &low) || low < 0xdc00 || low > 0xdfff) {
+                        reader->failed = 1; break;
+                    }
+                    codepoint = 0x10000 + ((codepoint - 0xd800) << 10) + (low - 0xdc00);
+                } else if (codepoint >= 0xdc00 && codepoint <= 0xdfff) {
+                    reader->failed = 1; break;
+                }
+                if (!json_append_codepoint(&buffer, codepoint)) { reader->failed = 1; break; }
+                continue;
+            } else { reader->failed = 1; break; }
+        }
+        if (!json_append(&buffer, (const char *)&ch, 1)) { reader->failed = 1; break; }
+    }
+    if (reader->source[reader->position] != '"') reader->failed = 1;
+    else reader->position++;
+    if (reader->failed) { free(buffer.data); return NULL; }
+    if (!buffer.data) return copy_text("", 0);
+    return buffer.data;
+}
+static Value json_read_value(JsonReader *reader, int depth) {
+    json_skip_space(reader);
+    if (depth > 64) { reader->failed = 1; return nil_value(); }
+    char ch = reader->source[reader->position];
+    if (ch == '"') {
+        char *value = json_read_string(reader);
+        if (!value) return nil_value();
+        Value result = string_value(value); free(value);
+        return result;
+    }
+    if (ch == '[') {
+        reader->position++;
+        List *list = (List *)calloc(1, sizeof(List));
+        if (!list) { reader->failed = 1; return nil_value(); }
+        json_skip_space(reader);
+        if (reader->source[reader->position] == ']') { reader->position++; return (Value){.kind=V_LIST,.list=list}; }
+        while (!reader->failed) {
+            Value item = json_read_value(reader, depth + 1);
+            if (reader->failed || !list_append(list, item)) { reader->failed = 1; break; }
+            json_skip_space(reader);
+            if (reader->source[reader->position] == ']') { reader->position++; break; }
+            if (reader->source[reader->position] != ',') { reader->failed = 1; break; }
+            reader->position++;
+        }
+        return (Value){.kind=V_LIST,.list=list};
+    }
+    if (ch == '{') {
+        reader->position++;
+        Value object = dict_value();
+        if (!object.dict) { reader->failed = 1; return nil_value(); }
+        json_skip_space(reader);
+        if (reader->source[reader->position] == '}') { reader->position++; return object; }
+        while (!reader->failed) {
+            json_skip_space(reader);
+            char *key = json_read_string(reader);
+            if (!key) { reader->failed = 1; break; }
+            if (dict_find(object.dict, key) >= 0) { free(key); reader->failed = 1; break; }
+            json_skip_space(reader);
+            if (reader->source[reader->position] != ':') { free(key); reader->failed = 1; break; }
+            reader->position++;
+            Value item = json_read_value(reader, depth + 1);
+            if (reader->failed || !dict_set(object.dict, key, item)) {
+                free(key); reader->failed = 1; break;
+            }
+            free(key);
+            json_skip_space(reader);
+            if (reader->source[reader->position] == '}') { reader->position++; break; }
+            if (reader->source[reader->position] != ',') { reader->failed = 1; break; }
+            reader->position++;
+        }
+        return object;
+    }
+    if (!strncmp(reader->source + reader->position, "true", 4)) {
+        reader->position += 4; return bool_value(1);
+    }
+    if (!strncmp(reader->source + reader->position, "false", 5)) {
+        reader->position += 5; return bool_value(0);
+    }
+    if (!strncmp(reader->source + reader->position, "null", 4)) {
+        reader->position += 4; return nil_value();
+    }
+    size_t start = reader->position;
+    if (ch == '-') reader->position++;
+    if (reader->source[reader->position] == '0') reader->position++;
+    else if (reader->source[reader->position] >= '1' && reader->source[reader->position] <= '9') {
+        while (isdigit((unsigned char)reader->source[reader->position])) reader->position++;
+    } else { reader->failed = 1; return nil_value(); }
+    if (reader->source[reader->position] == '.') {
+        reader->position++;
+        if (!isdigit((unsigned char)reader->source[reader->position])) { reader->failed = 1; return nil_value(); }
+        while (isdigit((unsigned char)reader->source[reader->position])) reader->position++;
+    }
+    if (reader->source[reader->position] == 'e' || reader->source[reader->position] == 'E') {
+        reader->position++;
+        if (reader->source[reader->position] == '+' || reader->source[reader->position] == '-') reader->position++;
+        if (!isdigit((unsigned char)reader->source[reader->position])) { reader->failed = 1; return nil_value(); }
+        while (isdigit((unsigned char)reader->source[reader->position])) reader->position++;
+    }
+    char *number_text = copy_text(reader->source + start, reader->position - start);
+    if (!number_text) { reader->failed = 1; return nil_value(); }
+    errno = 0;
+    char *end = NULL;
+    double number = strtod(number_text, &end);
+    if (errno == ERANGE || !end || *end || !isfinite(number)) reader->failed = 1;
+    free(number_text);
+    return reader->failed ? nil_value() : number_value(number);
+}
+static Value json_parse_builtin(Parser *p, Value argument) {
+    if (argument.kind != V_STR || !argument.string) {
+        error_at(p, "json_parse expects one string argument");
+        return nil_value();
+    }
+    JsonReader reader = {argument.string, 0, 0};
+    Value result = json_read_value(&reader, 0);
+    json_skip_space(&reader);
+    if (reader.failed || reader.source[reader.position]) {
+        error_at(p, "invalid JSON text");
+        return nil_value();
+    }
+    return result;
+}
+
 static Value json_stringify_builtin(Parser *p, Value value) {
     JsonBuffer buffer = {0};
     if (!json_append_value(&buffer, value, 0)) {
@@ -610,6 +795,9 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "mse") || !strcmp(name, "accuracy") ||
                        !strcmp(name, "precision") || !strcmp(name, "recall") || !strcmp(name, "f1_score")) {
                 builtin_result = metric_builtin(p, name, args, argc);
+            } else if (!strcmp(name, "json_parse")) {
+                if (argc != 1) error_at(p, "json_parse expects one string argument");
+                else builtin_result = json_parse_builtin(p, args[0]);
             } else if (!strcmp(name, "json_stringify")) {
                 if (argc != 1) error_at(p, "json_stringify expects one argument");
                 else builtin_result = json_stringify_builtin(p, args[0]);
