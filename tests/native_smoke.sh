@@ -116,9 +116,20 @@ assert_csv_rejected '"Ada"x,1\n'
 actual_json="$(./build/forever-native examples/native_json_smoke.fr)"
 expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\nquote\\""}
 false
-12'
+12
+{"items":[1,true,null],"ok":false}'
 if [ "$actual_json" != "$expected_json" ]; then
   printf 'native JSON output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_json" "$actual_json" >&2
   exit 1
 fi
+assert_json_rejected() {
+  printf '%s\n' "$1" > "$invalid_program"
+  if "$binary" "$invalid_program" >/dev/null 2>&1; then
+    echo "native runtime accepted malformed JSON input" >&2
+    exit 1
+  fi
+}
+assert_json_rejected 'print json_parse("{")'
+assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
+assert_json_rejected 'print json_parse("NaN")'
 echo "native runtime smoke tests passed"
