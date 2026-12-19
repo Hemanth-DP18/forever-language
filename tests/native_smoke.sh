@@ -102,7 +102,7 @@ invalid_csv="build/native-invalid.csv"
 invalid_program="build/native-invalid.fr"
 trap 'rm -f "$tmp_out" "$invalid_csv" "$invalid_program"' EXIT
 assert_csv_rejected() {
-  printf '%s' "$1" > "$invalid_csv"
+  printf '%b' "$1" > "$invalid_csv"
   printf 'print load_csv("build/native-invalid.csv")\n' > "$invalid_program"
   if "$binary" "$invalid_program" >/dev/null 2>&1; then
     echo "native runtime accepted malformed CSV input" >&2
