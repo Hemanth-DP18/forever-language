@@ -222,10 +222,10 @@ class NeuralNetworkTests(unittest.TestCase):
 
     def test_mini_batch_training_is_deterministic(self):
         source = (
-            'let model = nn_create_deep([1, 4, 3, 1], 21, "tanh")\\n'
+            'let model = nn_create_deep([1, 4, 3, 1], 21, "tanh")\n'
             'let trained = nn_train_batches(model, [[0], [1], [2], [3]], '
-            '[[1], [3], [5], [7]], 30, 0.01, 2, 9, true)\\n'
-            'print trained["weights"]\\n'
+            '[[1], [3], [5], [7]], 30, 0.01, 2, 9, true)\n'
+            'print trained["weights"]\n'
             'print trained["loss_history"]'
         )
         first = self.run_program(source)
@@ -235,10 +235,10 @@ class NeuralNetworkTests(unittest.TestCase):
 
     def test_mini_batch_training_supports_legacy_models(self):
         output = self.run_program(
-            'let model = nn_create(1, 3, 1, 5)\\n'
+            'let model = nn_create(1, 3, 1, 5)\n'
             'let trained = nn_train_batches(model, [[0], [1], [2]], '
-            '[[1], [3], [5]], 4, 0.01, 2, 4, false)\\n'
-            'print nn_predict(trained, [1])\\n'
+            '[[1], [3], [5]], 4, 0.01, 2, 4, false)\n'
+            'print nn_predict(trained, [1])\n'
             'print trained["loss_history"]'
         )
         self.assertEqual(len(output[0]), 1)
@@ -247,12 +247,12 @@ class NeuralNetworkTests(unittest.TestCase):
     def test_mini_batch_training_validates_options(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "batch_size"):
             self.run_program(
-                "let model = nn_create(1, 2, 1)\\n"
+                "let model = nn_create(1, 2, 1)\n"
                 "nn_train_batches(model, [[1]], [[1]], 2, 0.01, 0)"
             )
         with self.assertRaisesRegex(ForeverRuntimeError, "shuffle must be a Boolean"):
             self.run_program(
-                "let model = nn_create(1, 2, 1)\\n"
+                "let model = nn_create(1, 2, 1)\n"
                 "nn_train_batches(model, [[1]], [[1]], 2, 0.01, 1, 42, 1)"
             )
 
