@@ -1,8 +1,8 @@
 """Parser for Forever v0.6."""
 from .errors import ParseError
 
-PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
-              "+": 2, "-": 2, "*": 3, "/": 3, "%": 3}
+PRECEDENCE = {"or": 0, "and": 1, "==": 2, "!=": 2, "<": 2, "<=": 2, ">": 2, ">=": 2,
+              "+": 3, "-": 3, "*": 4, "/": 4, "%": 4}
 
 class Parser:
     def __init__(self, tokens):
@@ -67,6 +67,17 @@ class Parser:
             if len(parameters) != len(set(parameters)):
                 raise ParseError(f"Function {name!r} has duplicate parameter names.")
             return ("function", name, parameters, self.block())
+        if self.match("BREAK"):
+            return ("break",)
+        if self.match("CONTINUE"):
+            return ("continue",)
+        if self.match("FOR"):
+            self.expect("PUNCT", "(")
+            name = self.expect("IDENT").value
+            self.expect("IN")
+            iterable = self.expression()
+            self.expect("PUNCT", ")")
+            return ("for", name, iterable, self.block())
         if self.match("RETURN"):
             if self.current().kind in ("NEWLINE", "EOF") or (
                 self.current().kind == "PUNCT" and self.current().value == "}"
@@ -146,7 +157,9 @@ class Parser:
             left = ("variable", token.value)
         elif token.kind == "OP" and token.value in ("-", "+"):
             self.advance()
-            left = ("unary", token.value, self.expression(4))
+            left = ("unary", token.value, self.expression(5))
+        elif self.match("NOT"):
+            left = ("unary", "not", self.expression(5))
         elif self.match("PUNCT", "["):
             items = []
             if not self.match("PUNCT", "]"):
@@ -204,9 +217,10 @@ class Parser:
                 self.expect("PUNCT", "]")
                 left = ("index", left, index)
                 continue
-            if self.current().kind != "OP" or self.current().value not in PRECEDENCE:
+            token = self.current()
+            op = token.value if token.kind == "OP" else ("and" if token.kind == "AND" else "or" if token.kind == "OR" else None)
+            if op not in PRECEDENCE:
                 break
-            op = self.current().value
             prec = PRECEDENCE[op]
             if prec < min_prec:
                 break
