@@ -1,0 +1,5 @@
+# Import reusable functions from another .fr file.
+import "math_tools.fr"
+
+print add(10, 20)
+print square(6)

@@ -1,4 +1,4 @@
-"""Parser for Forever v0.4."""
+"""Parser for Forever v0.5."""
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
@@ -46,6 +46,8 @@ class Parser:
         return statements
 
     def statement(self):
+        if self.match("IMPORT"):
+            return ("import", self.expect("STRING").value)
         if self.match("FN"):
             name = self.expect("IDENT").value
             self.expect("PUNCT", "(")

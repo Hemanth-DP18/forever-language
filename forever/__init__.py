@@ -1,3 +1,2 @@
-"""Forever programming language package."""
-
-__version__ = "0.3.0"
+"""Forever programming language."""
+__version__ = "0.5.0"

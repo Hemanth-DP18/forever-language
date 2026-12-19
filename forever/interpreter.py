@@ -1,4 +1,5 @@
-"""Tree-walking interpreter for Forever v0.4."""
+"""Tree-walking interpreter for Forever v0.5."""
+from pathlib import Path
 from .errors import RuntimeError as ForeverRuntimeError
 
 class _ReturnSignal(Exception):
@@ -6,15 +7,52 @@ class _ReturnSignal(Exception):
         self.value = value
 
 class Interpreter:
-    def __init__(self, output=print):
+    def __init__(self, output=print, project_root=None):
         self.variables = {}
         self.scopes = []
         self.functions = {}
         self.output = output
+        self.project_root = Path(project_root or Path.cwd()).resolve()
+        self.module_stack = []
+        self.imported_modules = set()
+        self.loading_modules = set()
 
     def run(self, statements):
         for statement in statements:
             self.execute(statement)
+
+    def _import_module(self, relative_path):
+        base = self.module_stack[-1].parent if self.module_stack else self.project_root
+        requested = (base / relative_path).resolve()
+        if requested.suffix != ".fr":
+            raise ForeverRuntimeError("Imported modules must use the .fr extension")
+        if not requested.is_relative_to(self.project_root):
+            raise ForeverRuntimeError("Module imports must stay inside the project directory")
+        if requested in self.imported_modules:
+            return
+        if requested in self.loading_modules:
+            raise ForeverRuntimeError(f"Circular module import: {requested.name}")
+        if not requested.is_file():
+            raise ForeverRuntimeError(f"Module not found: {relative_path}")
+        try:
+            source = requested.read_text(encoding="utf-8")
+        except OSError as exc:
+            raise ForeverRuntimeError(f"Cannot read module {relative_path!r}: {exc}") from exc
+
+        from .lexer import Lexer
+        from .parser import Parser
+        self.loading_modules.add(requested)
+        self.module_stack.append(requested)
+        caller_scopes = self.scopes
+        self.scopes = []
+        try:
+            statements = Parser(Lexer(source).tokenize()).parse()
+            self.run(statements)
+            self.imported_modules.add(requested)
+        finally:
+            self.scopes = caller_scopes
+            self.module_stack.pop()
+            self.loading_modules.remove(requested)
 
     def _get_variable(self, name):
         for scope in reversed(self.scopes):
@@ -39,7 +77,9 @@ class Interpreter:
 
     def execute(self, statement):
         kind = statement[0]
-        if kind == "function":
+        if kind == "import":
+            self._import_module(statement[1])
+        elif kind == "function":
             self.functions[statement[1]] = (statement[2], statement[3])
         elif kind == "return":
             if not self.scopes:
@@ -70,8 +110,7 @@ class Interpreter:
             raise ForeverRuntimeError(
                 f"Function {name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
             )
-        local_scope = dict(zip(parameters, arguments))
-        self.scopes.append(local_scope)
+        self.scopes.append(dict(zip(parameters, arguments)))
         try:
             try:
                 self.run(body)
@@ -135,9 +174,9 @@ class Interpreter:
                 raise ForeverRuntimeError(f"Cannot evaluate operation {op!r}: {exc}") from exc
         raise ForeverRuntimeError(f"Unknown expression type: {kind}")
 
-def run_source(source, output=print):
+def run_source(source, output=print, base_dir=None):
     from .lexer import Lexer
     from .parser import Parser
-    tokens = Lexer(source).tokenize()
-    statements = Parser(tokens).parse()
-    Interpreter(output=output).run(statements)
+    root = Path(base_dir or Path.cwd()).resolve()
+    statements = Parser(Lexer(source).tokenize()).parse()
+    Interpreter(output=output, project_root=root).run(statements)

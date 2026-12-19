@@ -122,5 +122,111 @@ class ForeverTests(unittest.TestCase):
         with self.assertRaisesRegex(ForeverRuntimeError, "only be used inside a function"):
             self.run_program("return 5")
 
+
+    def test_imported_function(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "math_tools.fr").write_text(
+                "fn add(a, b) {\n return a + b\n}\n", encoding="utf-8"
+            )
+            source = 'import "math_tools.fr"\nprint add(8, 9)'
+            output = []
+            from forever.interpreter import run_source
+            run_source(source, output=output.append, base_dir=root)
+            self.assertEqual(output, [17])
+
+    def test_nested_relative_import(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "lib").mkdir()
+            (root / "lib" / "numbers.fr").write_text(
+                "fn double(n) {\n return n * 2\n}\n", encoding="utf-8"
+            )
+            (root / "lib" / "helpers.fr").write_text(
+                'import "numbers.fr"\nfn quadruple(n) {\n return double(double(n))\n}\n',
+                encoding="utf-8"
+            )
+            output = []
+            run_source('import "lib/helpers.fr"\nprint quadruple(3)',
+                       output=output.append, base_dir=root)
+            self.assertEqual(output, [12])
+
+    def test_module_import_runs_only_once(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "counter.fr").write_text(
+                "let loaded = 1\nloaded = loaded + 1\n", encoding="utf-8"
+            )
+            output = []
+            run_source('import "counter.fr"\nimport "counter.fr"\nprint loaded',
+                       output=output.append, base_dir=root)
+            self.assertEqual(output, [2])
+
+    def test_module_import_rejects_parent_directory_escape(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.errors import RuntimeError as ForeverRuntimeError
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder) / "project"
+            root.mkdir()
+            with self.assertRaisesRegex(ForeverRuntimeError, "inside the project"):
+                run_source('import "../outside.fr"', base_dir=root)
+
+    def test_module_import_requires_fr_extension(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.errors import RuntimeError as ForeverRuntimeError
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "must use the .fr extension"):
+                run_source('import "module.py"', base_dir=folder)
+
+    def test_missing_module_has_clear_error(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.errors import RuntimeError as ForeverRuntimeError
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "Module not found"):
+                run_source('import "missing.fr"', base_dir=folder)
+
+    def test_circular_import_is_reported(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.errors import RuntimeError as ForeverRuntimeError
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "a.fr").write_text('import "b.fr"\n', encoding="utf-8")
+            (root / "b.fr").write_text('import "a.fr"\n', encoding="utf-8")
+            with self.assertRaisesRegex(ForeverRuntimeError, "Circular module import"):
+                run_source('import "a.fr"', base_dir=root)
+
+    def test_import_inside_function_keeps_module_variables_global(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "settings.fr").write_text("""let module_value = 42
+""", encoding="utf-8")
+            source = """fn load_settings() {
+    import "settings.fr"
+}
+load_settings()
+print module_value"""
+            output = []
+            run_source(source, output=output.append, base_dir=root)
+            self.assertEqual(output, [42])
+
 if __name__ == "__main__":
     unittest.main()
