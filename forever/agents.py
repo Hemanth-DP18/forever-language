@@ -46,6 +46,26 @@ class AgentRuntimeMixin:
                 task["result"] = arguments[2]
             return task
 
+        if name == "task_run":
+            if len(arguments) != 4:
+                raise ForeverRuntimeError("task_run expects agent, task, tool name, and argument list")
+            agent, task, tool_name, tool_args = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("task_run expects an agent definition")
+            if not isinstance(task, dict) or task.get("kind") != "task":
+                raise ForeverRuntimeError("task_run expects a task")
+            if task.get("agent") != agent.get("name"):
+                raise ForeverRuntimeError("task belongs to a different agent")
+            if task.get("status") != "pending":
+                raise ForeverRuntimeError("only pending tasks can be run")
+            self._call_agent_builtin("task_update", [task, "running"])
+            try:
+                result = self._call_agent_builtin("agent_call", [agent, tool_name, tool_args])
+            except ForeverRuntimeError as exc:
+                self._call_agent_builtin("task_update", [task, "failed", {"error": str(exc)}])
+                raise
+            self._call_agent_builtin("task_update", [task, "completed", result])
+            return task
         if name == "agent_remember":
             if len(arguments) != 3:
                 raise ForeverRuntimeError("agent_remember expects agent, key, and value")
