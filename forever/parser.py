@@ -1,4 +1,4 @@
-"""Parser for Forever v0.2."""
+"""Parser for Forever v0.3."""
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
@@ -50,14 +50,18 @@ class Parser:
             name = self.expect("IDENT").value
             self.expect("OP", "=")
             return ("let", name, self.expression())
+        # An identifier followed by '=' is an assignment statement.
+        if (self.current().kind == "IDENT"
+                and self.tokens[self.pos + 1].kind == "OP"
+                and self.tokens[self.pos + 1].value == "="):
+            name = self.advance().value
+            self.expect("OP", "=")
+            return ("assign", name, self.expression())
         if self.match("PRINT"):
             return ("print", self.expression())
         if self.match("IF"):
             condition = self.expression()
             then_body = self.block()
-
-            # Newlines may separate the closing brace from ELSE. Only consume
-            # them when ELSE follows; otherwise leave them for the outer parser.
             after_block = self.pos
             while self.match("NEWLINE"):
                 pass
