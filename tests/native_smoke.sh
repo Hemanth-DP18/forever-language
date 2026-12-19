@@ -213,4 +213,24 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime saved an unsupported neural model format version" >&2
   exit 1
 fi
+# Native inference for persisted dense neural-network models.
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[2,2,1],"hidden_activation":"relu","output_activation":"linear","weights":[[[1,0],[0,1]],[[2,3]]],"biases":[[0,0],[1]],"loss_history":[]}' > build/native-nn-model.json
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict(model, [2, 4])\n' > "$invalid_program"
+actual_nn="$("$binary" "$invalid_program")"
+if [ "$actual_nn" != '[17]' ]; then
+  printf 'native neural inference mismatch: expected [17], got %s\n' "$actual_nn" >&2
+  exit 1
+fi
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict(model, [2])\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native neural inference accepted an input with the wrong width" >&2
+  exit 1
+fi
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,1],"hidden_activation":"unknown","weights":[[[1]],[[1]]],"biases":[[0],[0]]}' > build/native-nn-model.json
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict(model, [1])\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native neural inference accepted an unsupported activation" >&2
+  exit 1
+fi
+rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
