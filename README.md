@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.12.0 (versioned neural-network model persistence).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network operations to a dedicated module; this keeps ML code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.12.0 (versioned neural-network model persistence).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Features in v1.0
 
