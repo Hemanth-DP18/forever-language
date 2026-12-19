@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: normative compatibility specification for Forever 1.x.
-Current reference implementation: Python package `forever-language` 1.17.0. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
+Current reference implementation: Python package `forever-language` 1.17.1. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -60,7 +60,7 @@ primitive_type = "int" | "float" | "string" | "bool" ;
 type_name = primitive_type | "list", "<", type_name, ">" | "dict", "<", primitive_type, ",", type_name, ">" ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
-if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
+if_stmt       = "if", expression, block, { "elif", expression, block }, [ "else", block ] ;
 while_stmt    = "while", expression, block ;
 for_stmt      = "for", "(", ( identifier, "in", expression
                              | ( "let" | "var" ), identifier, "=", expression,
@@ -308,3 +308,20 @@ A future independent implementation must:
 - define a reproducible bootstrap chain before claiming self-hosting.
 
 Forever may only be called **self-hosting** after a Forever-written compiler can compile itself and the resulting compiler can reproduce a verified build. Until then, self-hosting describes a goal, not a current capability.
+
+## 12. Conditional shorthand (1.17.1)
+
+The `elif` keyword introduces another condition in an existing `if` chain. It is equivalent to a nested `else if` and may be followed by another `elif` or a final `else` block. Existing `else if` programs remain supported.
+
+```forever
+let score = 82
+if (score >= 90) {
+    print("A")
+} elif (score >= 80) {
+    print("B")
+} elif (score >= 70) {
+    print("C")
+} else {
+    print("Try again")
+}
+```
