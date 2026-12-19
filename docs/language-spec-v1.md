@@ -157,7 +157,10 @@ When precision or recall has a zero denominator, the result is `0.0`. These metr
 | Function | Purpose |
 | --- | --- |
 | `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` | Creates a deterministic, one-hidden-layer dense network with tanh, ReLU, or sigmoid hidden activation and linear outputs. Each layer size must be 1–512. |
-| `nn_create_deep(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a dense network with one or more hidden layers and a linear output layer. `layer_sizes` contains input, hidden layer(s), and output sizes; it must contain 3–10 values. |\n| `nn_create_classifier(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a deep classifier with at least two output classes and a softmax output layer. Training targets must be probability rows that sum to 1, usually one-hot rows. |\n| `nn_classify(model, input_row)` | Returns the index of the highest-probability class for one row. |\n| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |
+| `nn_create_deep(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a dense network with one or more hidden layers and a linear output layer. `layer_sizes` contains input, hidden layer(s), and output sizes; it must contain 3–10 values. |
+| `nn_create_classifier(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a deep classifier with at least two output classes and a softmax output layer. Training targets must be probability rows that sum to 1, usually one-hot rows. |
+| `nn_classify(model, input_row)` | Returns the index of the highest-probability class for one row. |
+| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |
 | `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |
 | `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |
 | `nn_evaluate(model, features, targets)` | Evaluates regression predictions and returns `samples`, `outputs`, `mse`, `mae`, and `rmse`. Requires non-empty matching datasets and target width equal to the model output size. |
