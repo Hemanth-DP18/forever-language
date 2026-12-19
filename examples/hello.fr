@@ -1,3 +1,7 @@
-# A first Forever program
-let name = "Forever"
-print "Hello, " + name
+// A first Forever program using familiar call syntax
+fn main() {
+    let name = "Forever"
+    print("Hello, " + name)
+}
+
+main()
