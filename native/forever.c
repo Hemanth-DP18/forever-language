@@ -8,8 +8,10 @@
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
-typedef enum { V_NUM, V_STR, V_BOOL, V_NIL } ValueKind;
-typedef struct { ValueKind kind; double number; char *string; int boolean; } Value;
+typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST } ValueKind;
+typedef struct List List;
+typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; } Value;
+struct List { Value *items; size_t length, capacity; };
 typedef struct { char *name; Value value; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; } Function;
 typedef struct {
@@ -109,11 +111,40 @@ static int is_sym(Parser *p, const char *s) { return current(p)->kind == T_SYM &
 static int is_word(Parser *p, const char *s) { return current(p)->kind == T_IDENT && !strcmp(current(p)->text, s); }
 static int accept_sym(Parser *p, const char *s) { if (is_sym(p, s)) { p->pos++; return 1; } return 0; }
 static void skip_lines(Parser *p) { while (current(p)->kind == T_NEWLINE) p->pos++; }
-static Value number_value(double n) { Value v = {V_NUM, n, NULL, 0}; return v; }
-static Value bool_value(int b) { Value v = {V_BOOL, 0, NULL, !!b}; return v; }
-static Value nil_value(void) { Value v = {V_NIL, 0, NULL, 0}; return v; }
-static Value string_value(const char *s) { Value v = {V_STR, 0, copy_text(s, strlen(s)), 0}; return v; }
-static int truthy(Value v) { if (v.kind == V_BOOL) return v.boolean; if (v.kind == V_NUM) return v.number != 0; if (v.kind == V_STR) return v.string && v.string[0]; return 0; }
+static Value number_value(double n) { Value v = {.kind=V_NUM, .number=n}; return v; }
+static Value bool_value(int b) { Value v = {.kind=V_BOOL, .boolean=!!b}; return v; }
+static Value nil_value(void) { Value v = {.kind=V_NIL}; return v; }
+static Value string_value(const char *s) { Value v = {.kind=V_STR, .string=copy_text(s, strlen(s))}; return v; }
+static int truthy(Value v) {
+    if (v.kind == V_BOOL) return v.boolean;
+    if (v.kind == V_NUM) return v.number != 0;
+    if (v.kind == V_STR) return v.string && v.string[0];
+    if (v.kind == V_LIST) return v.list && v.list->length > 0;
+    return 0;
+}
+static int list_append(List *list, Value value) {
+    if (list->length == list->capacity) {
+        size_t next = list->capacity ? list->capacity * 2 : 8;
+        Value *items = (Value *)realloc(list->items, next * sizeof(Value));
+        if (!items) return 0;
+        list->items = items; list->capacity = next;
+    }
+    list->items[list->length++] = value; return 1;
+}
+static void print_value(Value value) {
+    if (value.kind == V_STR) fputs(value.string ? value.string : "", stdout);
+    else if (value.kind == V_BOOL) fputs(value.boolean ? "true" : "false", stdout);
+    else if (value.kind == V_NIL) fputs("null", stdout);
+    else if (value.kind == V_LIST) {
+        putchar('[');
+        if (value.list) for (size_t i = 0; i < value.list->length; i++) {
+            if (i) fputs(", ", stdout);
+            print_value(value.list->items[i]);
+        }
+        putchar(']');
+    } else if (fabs(value.number - round(value.number)) < 1e-10) printf("%.0f", value.number);
+    else printf("%.15g", value.number);
+}
 static void statements(Parser *p, size_t stop);
 static int find_var(Parser *p, const char *name) {
     for (size_t i = p->var_count; i > 0; i--)
@@ -152,6 +183,20 @@ static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
 static Value expression(Parser *p, int min_prec);
 static Value primary(Parser *p) {
     Token *t = current(p);
+    if (accept_sym(p, "[")) {
+        List *list = (List *)calloc(1, sizeof(List));
+        if (!list) { error_at(p, "out of memory creating list"); return nil_value(); }
+        if (!accept_sym(p, "]")) {
+            do {
+                if (!list_append(list, expression(p, 0))) { error_at(p, "out of memory growing list"); return nil_value(); }
+                if (!is_sym(p, ",")) break;
+                p->pos++;
+                if (is_sym(p, "]")) break;
+            } while (1);
+            if (!accept_sym(p, "]")) { error_at(p, "expected ']' after list items"); return nil_value(); }
+        }
+        Value value = {.kind=V_LIST, .list=list}; return value;
+    }
     if (t->kind == T_NUM) { p->pos++; return number_value(t->number); }
     if (t->kind == T_STR) { p->pos++; return string_value(t->text); }
     if (t->kind == T_IDENT) {
@@ -190,6 +235,15 @@ static Value expression(Parser *p, int min_prec) {
     else if (accept_sym(p, "+")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary plus requires a number"); }
     else left = primary(p);
     while (current(p)->kind == T_SYM) {
+        if (accept_sym(p, "[")) {
+            Value index = expression(p, 0);
+            if (!accept_sym(p, "]")) { error_at(p, "expected ']' after list index"); break; }
+            if (left.kind != V_LIST || !left.list) { error_at(p, "indexing requires a list"); break; }
+            if (index.kind != V_NUM || index.number < 0 || floor(index.number) != index.number) { error_at(p, "list index must be a non-negative integer"); break; }
+            if (index.number >= (double)left.list->length) { error_at(p, "list index out of range"); break; }
+            left = left.list->items[(size_t)index.number];
+            continue;
+        }
         const char *op = current(p)->text; int prec = precedence(op);
         if (prec < min_prec) break;
         p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
@@ -266,11 +320,7 @@ static void statement(Parser *p) {
     }
     if (is_word(p, "print")) {
         p->pos++; Value v = expression(p, 0);
-        if (v.kind == V_STR) puts(v.string ? v.string : "");
-        else if (v.kind == V_BOOL) puts(v.boolean ? "true" : "false");
-        else if (v.kind == V_NIL) puts("null");
-        else if (fabs(v.number - round(v.number)) < 1e-10) printf("%.0f\n", v.number);
-        else printf("%.15g\n", v.number);
+        print_value(v); putchar('\n');
         return;
     }
     if (is_word(p, "if") || is_word(p, "while")) {
