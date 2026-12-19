@@ -115,7 +115,15 @@ class Parser:
                 pass
             else_body = None
             if self.match("ELSE"):
-                else_body = self.block()
+                after_else = self.pos
+                while self.match("NEWLINE"):
+                    pass
+                if self.current().kind == "IF":
+                    else_body = [self.statement()]
+                else:
+                    else_body = self.block()
+                # Keep the newline after a completed else-if chain available
+                # to the enclosing statement parser.
             else:
                 self.pos = after_block
             return ("if", condition, then_body, else_body)
