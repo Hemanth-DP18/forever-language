@@ -931,6 +931,75 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
     return (Value){.kind=V_LIST, .list=result};
 }
 
+static int nn_is_classifier(Value model) {
+    if (model.kind != V_DICT || !model.dict) return 0;
+    int index = dict_find(model.dict, "output_activation");
+    return index >= 0 && model.dict->items[index].value.kind == V_STR &&
+        !strcmp(model.dict->items[index].value.string, "softmax");
+}
+static Value nn_predict_many_builtin(Parser *p, Value model, Value rows) {
+    if (rows.kind != V_LIST || !rows.list) {
+        error_at(p, "nn_predict_many expects a list of input rows");
+        return nil_value();
+    }
+    List *predictions = (List *)calloc(1, sizeof(List));
+    if (!predictions) {
+        error_at(p, "out of memory creating neural predictions");
+        return nil_value();
+    }
+    for (size_t i = 0; i < rows.list->length && !p->failed; i++) {
+        Value prediction = nn_predict_builtin(p, model, rows.list->items[i]);
+        if (!p->failed && !list_append(predictions, prediction))
+            error_at(p, "out of memory storing neural predictions");
+    }
+    if (p->failed) return nil_value();
+    return (Value){.kind=V_LIST, .list=predictions};
+}
+static Value nn_classify_builtin(Parser *p, Value model, Value input) {
+    if (!nn_is_classifier(model)) {
+        error_at(p, "nn_classify expects a softmax classifier model");
+        return nil_value();
+    }
+    Value probabilities = nn_predict_builtin(p, model, input);
+    if (p->failed || probabilities.kind != V_LIST || !probabilities.list ||
+        probabilities.list->length == 0) {
+        if (!p->failed) error_at(p, "classifier produced no probabilities");
+        return nil_value();
+    }
+    size_t best = 0;
+    for (size_t i = 1; i < probabilities.list->length; i++)
+        if (probabilities.list->items[i].number > probabilities.list->items[best].number) best = i;
+    return number_value((double)best);
+}
+static Value nn_classify_many_builtin(Parser *p, Value model, Value rows) {
+    if (!nn_is_classifier(model)) {
+        error_at(p, "nn_classify_many expects a softmax classifier model");
+        return nil_value();
+    }
+    Value predictions = nn_predict_many_builtin(p, model, rows);
+    if (p->failed || predictions.kind != V_LIST || !predictions.list) return nil_value();
+    List *classes = (List *)calloc(1, sizeof(List));
+    if (!classes) {
+        error_at(p, "out of memory creating class predictions");
+        return nil_value();
+    }
+    for (size_t i = 0; i < predictions.list->length; i++) {
+        Value row = predictions.list->items[i];
+        if (row.kind != V_LIST || !row.list || !row.list->length) {
+            error_at(p, "classifier produced no probabilities");
+            return nil_value();
+        }
+        size_t best = 0;
+        for (size_t j = 1; j < row.list->length; j++)
+            if (row.list->items[j].number > row.list->items[best].number) best = j;
+        if (!list_append(classes, number_value((double)best))) {
+            error_at(p, "out of memory storing class predictions");
+            return nil_value();
+        }
+    }
+    return (Value){.kind=V_LIST, .list=classes};
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -1059,6 +1128,15 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "nn_predict")) {
                 if (argc != 2) error_at(p, "nn_predict expects a model and input list");
                 else builtin_result = nn_predict_builtin(p, args[0], args[1]);
+            } else if (!strcmp(name, "nn_predict_many")) {
+                if (argc != 2) error_at(p, "nn_predict_many expects a model and list of input rows");
+                else builtin_result = nn_predict_many_builtin(p, args[0], args[1]);
+            } else if (!strcmp(name, "nn_classify")) {
+                if (argc != 2) error_at(p, "nn_classify expects a model and input list");
+                else builtin_result = nn_classify_builtin(p, args[0], args[1]);
+            } else if (!strcmp(name, "nn_classify_many")) {
+                if (argc != 2) error_at(p, "nn_classify_many expects a model and list of input rows");
+                else builtin_result = nn_classify_many_builtin(p, args[0], args[1]);
             } else if (!strcmp(name, "json_parse")) {
                 if (argc != 1) error_at(p, "json_parse expects one string argument");
                 else builtin_result = json_parse_builtin(p, args[0]);
