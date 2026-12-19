@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: normative compatibility specification for Forever 1.x.
-Current reference implementation: Python package `forever-language` 1.17.1. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
+Current reference implementation: Python package `forever-language` 1.18.0. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -324,4 +324,22 @@ if (score >= 90) {
 } else {
     print("Try again")
 }
+```
+
+
+## 13. Classes and objects (1.18.0)
+
+A class declaration has a name and a brace-delimited body containing method declarations. Methods use the existing `fn` parameter syntax. A class may define `init` as its constructor. Instances are created with `new ClassName(arguments)`. The constructor receives the supplied arguments and assigns instance fields through `this.field = value`. Methods access fields through `this.field` and may return values. Each instance has independent fields. A class without `init` accepts no constructor arguments. Inheritance, static members, access modifiers, and property deletion are not part of this release.
+
+```forever
+class Person {
+    fn init(name) {
+        this.name = name
+    }
+    fn greet() {
+        return "Hello " + this.name
+    }
+}
+let person = new Person("Forever")
+print(person.greet())
 ```
