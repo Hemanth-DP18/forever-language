@@ -39,7 +39,7 @@ class ForeverTests(unittest.TestCase):
         self.assertEqual(self.run_program("let items = [[1, 2], [3, 4]]\nprint items[1][0]"), [3])
 
     def test_list_index_out_of_range(self):
-        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access list item"):
+        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access item"):
             self.run_program("let items = [1]\nprint items[2]")
 
     def test_dictionary_literal(self):
