@@ -1,0 +1,3 @@
+# A first Forever program
+let name = "Forever"
+print "Hello, " + name
