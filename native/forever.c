@@ -319,6 +319,7 @@ static char *json_read_string(JsonReader *reader) {
             else if (ch >= 0xf0 && ch <= 0xf4) { codepoint = ch & 0x07; minimum = 0x10000; width = 4; }
             else { reader->failed = 1; break; }
             for (size_t i = 1; i < width; i++) {
+                if (!reader->source[reader->position]) { reader->failed = 1; break; }
                 unsigned char continuation = (unsigned char)reader->source[reader->position++];
                 if ((continuation & 0xc0) != 0x80) { reader->failed = 1; break; }
                 codepoint = (codepoint << 6) | (continuation & 0x3f);
