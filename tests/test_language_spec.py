@@ -1,0 +1,48 @@
+"""Version and language-specification smoke tests."""
+import unittest
+
+from forever import __version__
+from forever.errors import LexerError, ParseError
+from forever.interpreter import run_source
+
+
+class LanguageSpecTests(unittest.TestCase):
+    def test_version_is_one(self):
+        self.assertEqual(__version__, "1.0.0")
+
+    def test_semicolon_and_comment(self):
+        output = []
+        run_source('let x = 2; # comment\nprint x + 3', output=output.append)
+        self.assertEqual(output, [5])
+
+    def test_list_and_dictionary_trailing_commas(self):
+        output = []
+        run_source('print [1, 2,]\nprint {name: "Forever",}', output=output.append)
+        self.assertEqual(output, [[1, 2], {"name": "Forever"}])
+
+    def test_operator_precedence_and_left_associativity(self):
+        output = []
+        run_source('print 2 + 3 * 4\nprint 20 / 5 / 2', output=output.append)
+        self.assertEqual(output, [14, 2])
+
+    def test_supported_string_escapes(self):
+        output = []
+        run_source(r'print "a\nb"', output=output.append)
+        self.assertEqual(output, ["a\nb"])
+
+    def test_unknown_string_escape_is_rejected(self):
+        with self.assertRaises(LexerError):
+            run_source(r'print "bad\q"')
+
+    def test_only_named_function_calls_are_supported(self):
+        with self.assertRaisesRegex(ParseError, "Only named functions"):
+            run_source('(1)(2)')
+
+    def test_function_returns_null_without_return(self):
+        output = []
+        run_source('fn empty() { print "ran" }\nprint type_of(empty())', output=output.append)
+        self.assertEqual(output, ["ran", "null"])
+
+
+if __name__ == "__main__":
+    unittest.main()
