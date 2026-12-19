@@ -1,0 +1,14 @@
+# Put data.csv beside this program before running it.
+# CSV values are strings; these helpers show data loading and evaluation.
+let records = load_csv("data.csv")
+print records
+let split = train_test_split(records, 0.2, 42)
+print split["train"]
+print split["test"]
+
+# Example evaluation values (actual labels, then predicted labels).
+print accuracy([1, 0, 1, 1], [1, 0, 0, 1])
+print precision([1, 0, 1, 1], [1, 0, 0, 1])
+print recall([1, 0, 1, 1], [1, 0, 0, 1])
+print f1_score([1, 0, 1, 1], [1, 0, 0, 1])
+print mse([3, 5, 7], [2.5, 5, 7.5])
