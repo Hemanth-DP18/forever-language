@@ -286,6 +286,23 @@ class Interpreter:
             predictions.append(predicted)
         return predictions
 
+    def _nn_evaluate(self, model, features, targets):
+        predictions = self._nn_predict_many(model, features)
+        actual_rows, actual_width = self._matrix(targets, "evaluation targets")
+        if len(predictions) != len(actual_rows):
+            raise ForeverRuntimeError("evaluation features and targets must have matching row counts")
+        if actual_width != model["output_size"]:
+            raise ForeverRuntimeError("evaluation target dimensions do not match the neural network")
+        errors = [predicted - actual
+                  for predicted_row, actual_row in zip(predictions, actual_rows)
+                  for predicted, actual in zip(predicted_row, actual_row)]
+        if not errors:
+            raise ForeverRuntimeError("nn_evaluate needs a non-empty evaluation dataset")
+        mse_value = sum(error * error for error in errors) / len(errors)
+        mae_value = sum(abs(error) for error in errors) / len(errors)
+        return {"samples": len(actual_rows), "outputs": actual_width,
+                "mse": mse_value, "mae": mae_value, "rmse": math.sqrt(mse_value)}
+
     def _nn_create(self, input_size, hidden_size, output_size, seed=42, hidden_activation="tanh"):
         sizes = (input_size, hidden_size, output_size)
         if any(not isinstance(size, int) or isinstance(size, bool) or size < 1 or size > 512 for size in sizes):
@@ -528,6 +545,10 @@ class Interpreter:
             if len(arguments) != 2:
                 raise ForeverRuntimeError("nn_predict_many expects model and a list of input rows")
             return self._nn_predict_many(arguments[0], arguments[1])
+        if name == "nn_evaluate":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("nn_evaluate expects model, features, and targets")
+            return self._nn_evaluate(*arguments)
         if name == "nn_train":
             if len(arguments) not in (3, 4, 5):
                 raise ForeverRuntimeError("nn_train expects model, features, targets, optional epochs, and optional learning rate")
