@@ -256,11 +256,13 @@ print module_value"""
         from pathlib import Path
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = 'write_text("notes.txt", "Forever\\\nAI")\nprint read_text("notes.txt")\nprint file_exists("notes.txt")'
+            source = """write_text("notes.txt", "Forever\\\\nAI")
+print read_text("notes.txt")
+print file_exists("notes.txt")"""
             output = []
             run_source(source, output=output.append, base_dir=folder)
-            self.assertEqual(output, ["Forever\nAI", True])
-            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\nAI")
+            self.assertEqual(output, ["Forever\\nAI", True])
+            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\\nAI")
 
     def test_read_text_missing_file_is_catchable(self):
         from tempfile import TemporaryDirectory
