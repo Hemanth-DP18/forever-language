@@ -57,6 +57,9 @@ class Parser:
             return ("try", try_body, error_name, self.block())
         if self.match("CLASS"):
             name = self.expect("IDENT").value
+            parent_name = self.expect("IDENT").value if self.match("EXTENDS") else None
+            if parent_name == name:
+                raise ParseError(f"Class {name!r} cannot extend itself.")
             self.expect("PUNCT", "{")
             methods = []
             while self.current().kind != "EOF" and not (
@@ -86,7 +89,7 @@ class Parser:
             names = [method[0] for method in methods]
             if len(names) != len(set(names)):
                 raise ParseError(f"Class {name!r} has duplicate methods.")
-            return ("class", name, methods)
+            return ("class", name, parent_name, methods)
         if self.match("FN"):
             name = self.expect("IDENT").value
             self.expect("PUNCT", "(")
