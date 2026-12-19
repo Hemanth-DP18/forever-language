@@ -931,6 +931,57 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
     return (Value){.kind=V_LIST, .list=result};
 }
 
+static Value nn_evaluate_builtin(Parser *p, Value model, Value features, Value targets) {
+    if (features.kind != V_LIST || !features.list || !features.list->length ||
+        targets.kind != V_LIST || !targets.list ||
+        targets.list->length != features.list->length) {
+        error_at(p, "nn_evaluate needs non-empty features and matching target rows");
+        return nil_value();
+    }
+    Value predictions = nn_predict_many_builtin(p, model, features);
+    if (p->failed || predictions.kind != V_LIST || !predictions.list) return nil_value();
+    size_t output_width = 0;
+    double squared_error = 0.0, absolute_error = 0.0;
+    size_t value_count = 0;
+    for (size_t row = 0; row < targets.list->length; row++) {
+        Value actual = targets.list->items[row];
+        Value predicted = predictions.list->items[row];
+        if (actual.kind != V_LIST || !actual.list || !actual.list->length ||
+            predicted.kind != V_LIST || !predicted.list) {
+            error_at(p, "nn_evaluate targets and predictions must be non-empty numeric rows");
+            return nil_value();
+        }
+        if (row == 0) output_width = actual.list->length;
+        if (actual.list->length != output_width || predicted.list->length != output_width) {
+            error_at(p, "nn_evaluate target dimensions do not match the neural network");
+            return nil_value();
+        }
+        for (size_t col = 0; col < output_width; col++) {
+            Value a = actual.list->items[col], b = predicted.list->items[col];
+            if (a.kind != V_NUM || b.kind != V_NUM || !isfinite(a.number) || !isfinite(b.number)) {
+                error_at(p, "nn_evaluate requires finite numeric targets and predictions");
+                return nil_value();
+            }
+            double delta = b.number - a.number;
+            squared_error += delta * delta;
+            absolute_error += fabs(delta);
+            value_count++;
+        }
+    }
+    double mse = squared_error / (double)value_count;
+    Value result = dict_value();
+    if (!result.dict ||
+        !dict_set(result.dict, "samples", number_value((double)targets.list->length)) ||
+        !dict_set(result.dict, "outputs", number_value((double)output_width)) ||
+        !dict_set(result.dict, "mse", number_value(mse)) ||
+        !dict_set(result.dict, "mae", number_value(absolute_error / (double)value_count)) ||
+        !dict_set(result.dict, "rmse", number_value(sqrt(mse)))) {
+        error_at(p, "out of memory creating neural evaluation result");
+        return nil_value();
+    }
+    return result;
+}
+
 static int nn_is_classifier(Value model) {
     if (model.kind != V_DICT || !model.dict) return 0;
     int index = dict_find(model.dict, "output_activation");
@@ -1128,6 +1179,9 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "nn_predict")) {
                 if (argc != 2) error_at(p, "nn_predict expects a model and input list");
                 else builtin_result = nn_predict_builtin(p, args[0], args[1]);
+            } else if (!strcmp(name, "nn_evaluate")) {
+                if (argc != 3) error_at(p, "nn_evaluate expects a model, features, and targets");
+                else builtin_result = nn_evaluate_builtin(p, args[0], args[1], args[2]);
             } else if (!strcmp(name, "nn_predict_many")) {
                 if (argc != 2) error_at(p, "nn_predict_many expects a model and list of input rows");
                 else builtin_result = nn_predict_many_builtin(p, args[0], args[1]);
