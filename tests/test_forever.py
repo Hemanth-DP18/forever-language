@@ -211,5 +211,17 @@ class ForeverTests(unittest.TestCase):
             with self.assertRaisesRegex(ForeverRuntimeError, "Circular module import"):
                 run_source('import "a.fr"', base_dir=root)
 
+    def test_import_inside_function_keeps_module_variables_global(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.interpreter import run_source
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            (root / "settings.fr").write_text("let module_value = 42\\n", encoding="utf-8")
+            source = 'fn load_settings() {\\n import "settings.fr"\\n}\\nload_settings()\\nprint module_value'
+            output = []
+            run_source(source, output=output.append, base_dir=root)
+            self.assertEqual(output, [42])
+
 if __name__ == "__main__":
     unittest.main()
