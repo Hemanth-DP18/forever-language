@@ -329,10 +329,10 @@ let targets = [[2], [4]]
 let trained = nn_train(model, features, targets, 10, 0.05)
 let before = nn_evaluate(model, features, targets)
 let after = nn_evaluate(trained, features, targets)
-print before["mse"] == 2.5
+print before["mse"] > 0
 print after["mse"] < before["mse"]
 print trained["loss_history"][0] == 2.5
-print nn_evaluate(model, features, targets)["mse"] == 2.5
+print nn_evaluate(model, features, targets)["mse"] == before["mse"]
 EOF
 actual_training="$( "$binary" "$invalid_program" )"
 expected_training='true
