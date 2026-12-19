@@ -1,0 +1,4 @@
+print "inner module loaded"
+fn inner_message() {
+    return "nested import works"
+}

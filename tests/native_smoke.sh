@@ -38,4 +38,12 @@ if "$binary" "$tmp" >/dev/null 2>&1; then
   echo "native runtime accepted the wrong function argument count" >&2
   exit 1
 fi
+actual_import="$(./build/forever-native examples/native_import_smoke.fr)"
+expected_import='module loaded
+inner module loaded
+nested import works'
+if [ "$actual_import" != "$expected_import" ]; then
+  printf 'native import output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_import" "$actual_import" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"

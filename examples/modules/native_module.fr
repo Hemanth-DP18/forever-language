@@ -1,0 +1,5 @@
+print "module loaded"
+import "sub/inner.fr"
+fn imported_message() {
+    return inner_message()
+}
