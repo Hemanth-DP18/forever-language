@@ -457,7 +457,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                     raise ForeverRuntimeError("Unsupported neural network model format version")
                 model["model_format_version"] = 1
             try:
-                content = json.dumps(model, allow_nan=False, separators=(",", ":"))
+                content = json.dumps(model, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Model must contain JSON-compatible values: {exc}") from exc
             return self._write_text(arguments[0], content)
