@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <math.h>
 #include <limits.h>
+#include <stdint.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <stdio.h>
@@ -608,6 +609,9 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "mse") || !strcmp(name, "accuracy") ||
                        !strcmp(name, "precision") || !strcmp(name, "recall") || !strcmp(name, "f1_score")) {
                 builtin_result = metric_builtin(p, name, args, argc);
+            } else if (!strcmp(name, "json_stringify")) {
+                if (argc != 1) error_at(p, "json_stringify expects one argument");
+                else builtin_result = json_stringify_builtin(p, args[0]);
             } else if (!strcmp(name, "type_of")) {
                 if (argc != 1) error_at(p, "type_of expects one argument");
                 else {
