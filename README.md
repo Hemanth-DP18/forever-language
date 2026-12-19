@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.10.0 (classification evaluation metrics and confusion matrices).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.11.0 (Adam optimizer for deep neural networks).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -174,3 +174,14 @@ forever-language/
 ## License
 
 No reuse license has been selected yet. A license will be added before a stable public release.
+
+
+### Adam optimizer (v1.11)
+
+`nn_train_adam(model, features, targets, epochs=100, learning_rate=0.001, batch_size=32, seed=42, shuffle=true)` trains a deep neural network with the Adam optimizer. It supports both linear regression outputs and softmax classification outputs, uses persistent first/second-moment estimates across mini-batches, and returns a new model without mutating the original. The optimizer state is used during training and is not required for inference or model persistence. Existing `nn_train` and `nn_train_batches` keep their original gradient-descent behaviour. This implementation is intended for small educational workloads, not large-scale production training.
+
+```forever
+let model = nn_create_deep([2, 8, 2], 7)
+let trained = nn_train_adam(model, [[0, 0], [0, 1], [1, 0], [1, 1]], [[1, 0], [1, 0], [0, 1], [0, 1]], 200, 0.01, 4)
+print nn_classify_many(trained, [[0, 0], [1, 1]])
+```
