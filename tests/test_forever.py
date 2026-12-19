@@ -302,5 +302,67 @@ print file_exists("notes.txt")"""
         run_source(source, output=output.append, base_dir=folder)
         return output
 
+
+    def test_sum_and_mean(self):
+        self.assertEqual(self.run_program("print sum([2, 4, 6]); print mean([2, 4, 6])"), [12, 4])
+
+    def test_dot_product(self):
+        self.assertEqual(self.run_program("print dot([1, 2, 3], [4, 5, 6])"), [32])
+
+    def test_zeros_and_shape(self):
+        self.assertEqual(self.run_program("print zeros(3); print shape([1, 2, 3]); print shape([[1, 2], [3, 4]])"),
+                         [[0, 0, 0], [3], [2, 2]])
+
+    def test_transpose_matrix(self):
+        self.assertEqual(self.run_program("print transpose([[1, 2, 3], [4, 5, 6]])"),
+                         [[[1, 4], [2, 5], [3, 6]]])
+
+    def test_matrix_multiplication(self):
+        self.assertEqual(self.run_program("print matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])"),
+                         [[[19, 22], [43, 50]]])
+
+    def test_linear_fit_and_predict(self):
+        source = 'let model = linear_fit([1, 2, 3], [3, 5, 7]); print model["slope"]; print model["intercept"]; print predict(model, 4)'
+        output = self.run_program(source)
+        self.assertAlmostEqual(output[0], 2)
+        self.assertAlmostEqual(output[1], 1)
+        self.assertAlmostEqual(output[2], 9)
+
+    def test_save_and_load_model(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = 'let model = linear_fit([1, 2, 3], [3, 5, 7]); save_model("model.json", model); let loaded = load_model("model.json"); print predict(loaded, 5)'
+            output = []
+            run_source(source, output=output.append, base_dir=folder)
+            self.assertAlmostEqual(output[0], 11)
+
+    def test_mean_rejects_empty_list(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "non-empty"):
+            self.run_program("mean([])")
+
+    def test_dot_rejects_different_lengths(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "equal lengths"):
+            self.run_program("dot([1], [1, 2])")
+
+    def test_numeric_functions_reject_booleans(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "must be a number"):
+            self.run_program("sum([true, 2])")
+
+    def test_matrix_rejects_ragged_rows(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "equal lengths"):
+            self.run_program("transpose([[1, 2], [3]])")
+
+    def test_matmul_rejects_incompatible_dimensions(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "inner dimensions"):
+            self.run_program("matmul([[1, 2]], [[3, 4]])")
+
+    def test_linear_fit_rejects_constant_x(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "distinct x values"):
+            self.run_program("linear_fit([2, 2], [4, 5])")
+
+    def test_predict_rejects_invalid_model(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "linear_fit"):
+            self.run_program('predict({slope: 2}, 3)')
+
 if __name__ == "__main__":
     unittest.main()

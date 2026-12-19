@@ -1,0 +1,15 @@
+# Numerical computing and a small machine-learning baseline.
+
+let features = [[1, 2], [2, 4], [3, 6]]
+print shape(features)
+print transpose(features)
+print matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])
+
+let model = linear_fit([1, 2, 3], [3, 5, 7])
+print model
+print predict(model, 4)
+
+# Model data is stored as JSON inside the project directory.
+save_model("linear_model.json", model)
+let restored = load_model("linear_model.json")
+print predict(restored, 5)
