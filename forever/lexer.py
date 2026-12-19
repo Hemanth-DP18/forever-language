@@ -10,7 +10,7 @@ class Token:
     column: int
 
 KEYWORDS = {"let": "LET", "var": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
-            "if": "IF", "else": "ELSE", "while": "WHILE",
+            "if": "IF", "else": "ELSE", "elif": "ELIF", "while": "WHILE",
             "fn": "FN", "function": "FN", "return": "RETURN", "import": "IMPORT",
             "try": "TRY", "catch": "CATCH", "for": "FOR", "in": "IN", "break": "BREAK", "continue": "CONTINUE", "and": "AND", "or": "OR", "not": "NOT", "int": "TYPE_INT", "float": "TYPE_FLOAT", "string": "TYPE_STRING", "bool": "TYPE_BOOL", "list": "TYPE_LIST", "dict": "TYPE_DICT"}
 
