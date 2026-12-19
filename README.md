@@ -2,37 +2,42 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to provide readable tools for software development, automation, and later numerical computing and AI/ML work.
 
-**Current version: 0.1.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
+**Current version: 0.2.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.1
+## Features in v0.2
 
-- Variables using \`let\`
-- Printing with \`print\`
+- Variables declared with `let` and updated with assignment
+- Printing with `print`
 - Integer and decimal numbers
 - Text strings and Boolean values
-- Arithmetic: \`+\`, \`-\`, \`*\`, \`/\`, \`%\`
-- Comparisons: \`==\`, \`!=\`, \`<\`, \`<=\`, \`>\`, \`>=\`
+- Arithmetic: `+`, `-`, `*`, `/`, `%`
+- Comparisons: `==`, `!=`, `<`, `<=`, `>`, `>=`
+- `if` and `else` conditional blocks
 - Parentheses and arithmetic precedence
-- Comments beginning with \`#\`
+- Comments beginning with `#`
 
 ## Example
 
-Save as \`hello.fr\`:
+Save as `variables.fr`:
 
-\`\`\`forever
-# My first Forever program
-let name = "Forever"
-let answer = 6 * 7
-print "Hello, " + name
-print answer
-\`\`\`
+```forever
+let score = 10
+score = score + 5
+print score
+
+if score >= 15 {
+    print "You passed the check!"
+} else {
+    print "Try again"
+}
+```
 
 Expected output:
 
-\`\`\`text
-Hello, Forever
-42
-\`\`\`
+```text
+15
+You passed the check!
+```
 
 ## Run on Python
 
@@ -40,35 +45,35 @@ Python 3.10 or newer is required.
 
 From the repository folder:
 
-\`\`\`bash
+```bash
 python -m forever.cli examples/hello.fr
-python -m forever.cli examples/calculator.fr
+python -m forever.cli examples/variables.fr
 python -m forever.cli --version
-\`\`\`
+```
 
 To install the command on your system:
 
-\`\`\`bash
+```bash
 python -m pip install .
 forever examples/hello.fr
-\`\`\`
+```
 
 ## Run tests
 
-\`\`\`bash
+```bash
 python -m unittest discover -s tests -v
-\`\`\`
+```
 
 ## Project roadmap
 
 | Version | Planned focus |
 | --- | --- |
 | 0.1 | Lexer, parser, expressions, variables, output |
-| 0.2 | Conditions, loops, lists, dictionaries |
-| 0.3 | Functions, parameters, return values |
-| 0.4 | Modules, imports, file operations |
-| 0.5 | Structured types and object-oriented features |
-| 0.6 | Standard library and package tooling |
+| 0.2 | Conditions and variable reassignment |
+| 0.3 | Loops, lists, and dictionaries |
+| 0.4 | Functions, parameters, and return values |
+| 0.5 | Modules, imports, and file operations |
+| 0.6 | Structured types and object-oriented features |
 | 0.7 | Numerical computing and AI/ML integrations |
 | 0.8 | Bytecode and compiler research |
 | 1.0 | Stable language specification and release |
@@ -77,7 +82,7 @@ Future roadmap items are goals, not implemented features.
 
 ## Repository layout
 
-\`\`\`text
+```text
 forever-language/
 ├── forever/
 │   ├── lexer.py
@@ -88,7 +93,7 @@ forever-language/
 ├── tests/
 ├── pyproject.toml
 └── README.md
-\`\`\`
+```
 
 ## License
 
