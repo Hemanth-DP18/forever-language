@@ -420,7 +420,7 @@ print file_exists("notes.txt")"""
         from pathlib import Path
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            Path(folder, "invalid.json").write_bytes(b'{"value":"\\xff"}')
+            Path(folder, "invalid.json").write_bytes(b'{"value":"\xff"}')
             with self.assertRaisesRegex(ForeverRuntimeError, "valid UTF-8"):
                 run_source('load_model("invalid.json")', base_dir=folder)
 
