@@ -48,3 +48,10 @@ class ForeverTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_while_loop_counts_up(self):
+        source = "let count = 0\nwhile count < 3 {\n print count\n count = count + 1\n}"
+        self.assertEqual(self.run_program(source), [0, 1, 2])
+
+    def test_while_loop_does_not_run_when_condition_is_false(self):
+        self.assertEqual(self.run_program("while false {\n print \\\"wrong\\\"\n}"), [])
