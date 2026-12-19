@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.0.0 (initial specification release).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.1.0 (AI data and evaluation foundations).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -18,6 +18,9 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Task creation and controlled task status transitions
 - Host-registered tool calls with a configurable call limit
 - Reviewable project update proposals with diffs, explicit host approval, and rollback receipts
+- CSV dataset loading with optional headers and project-contained file access
+- Reproducible train/test splitting with a configurable seed
+- Regression MSE and classification accuracy, precision, recall, and F1 metrics
 
 ## Language specification\n\nThe v1.0 reference specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md). It defines supported syntax, values, operators, scope, modules, built-ins, host API, errors, and security boundaries. The test suite is the executable reference for edge cases.\n\n## Agent example
 
@@ -60,6 +63,21 @@ The tool-call limit applies to each interpreter run. Host tools are trusted Pyth
 Forever includes a Python host API for proposing text-file updates, reviewing a unified diff, applying a change only after explicit host approval, and rolling it back if the file has not changed since. The workflow does not execute generated code and does not let a Forever program approve its own changes.
 
 See `examples/review_updates.py`. The host application must decide whether a proposal is safe and whether tests have passed before calling `apply(..., approved=True)`. This is a controlled update foundation, not autonomous self-upgrading.
+
+## Dataset and evaluation example
+
+Forever 1.1 can load a CSV file, split its rows reproducibly, and evaluate predictions. CSV values are returned as strings; convert numeric fields explicitly in your program before numerical operations. A header row produces a list of dictionaries; without a header, rows are lists.
+
+```forever
+let rows = load_csv("data.csv")
+let split = train_test_split(rows, 0.2, 42)
+print split["train"]
+print split["test"]
+print mse([3, 5, 7], [2.5, 5, 7.5])
+print accuracy([1, 0, 1], [1, 0, 0])
+```
+
+`precision`, `recall`, and `f1_score` use positive label `1` by default; pass a third argument to choose another positive label. Undefined precision/recall cases return `0.0`. These are small educational helpers, not a full ML stack.
 
 ## Numerical / ML example
 
@@ -110,6 +128,7 @@ python -m unittest discover -s tests -v
 | 0.8 | Agent definitions, tasks, tool permissions and host integration |
 | 0.9 | Reviewable update proposals, host approval, and rollback receipts |
 | 1.0 | Initial language and runtime reference specification |
+| 1.1 | CSV datasets, reproducible splits, and evaluation metrics |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
