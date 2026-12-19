@@ -27,6 +27,9 @@ class ForeverTests(unittest.TestCase):
     def test_list_literal(self):
         self.assertEqual(self.run_program("let items = [10, 20, 30]\nprint items"), [[10, 20, 30]])
 
+    def test_null_literal(self):
+        self.assertEqual(self.run_program("print null"), [None])
+
     def test_empty_list(self):
         self.assertEqual(self.run_program("let items = []\nprint items"), [[]])
 
