@@ -175,7 +175,7 @@ static size_t matching_brace(Parser *p, size_t open) {
         if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, "{")) depth++;
         else if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, "}")) { depth--; if (!depth) return i; }
     }
-    return p->count - 1;
+    return p->count;
 }
 static void statements(Parser *p, size_t stop);
 static void statement(Parser *p) {
