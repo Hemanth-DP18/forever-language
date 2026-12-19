@@ -1391,7 +1391,7 @@ static Value primary(Parser *p) {
         if (!accept_sym(p, "}")) {
             do {
                 Token *key = current(p);
-                if (key->kind != T_STR && key->kind != T_ID) { error_at(p, "dictionary keys must be strings or identifiers"); return nil_value(); }
+                if (key->kind != T_STR && key->kind != T_IDENT) { error_at(p, "dictionary keys must be strings or identifiers"); return nil_value(); }
                 char *key_text = copy_text(key->text, strlen(key->text)); p->pos++;
                 if (!accept_sym(p, ":")) { free(key_text); error_at(p, "expected ':' after dictionary key"); return nil_value(); }
                 Value item = expression(p, 0);
