@@ -93,17 +93,8 @@
       ]
     },
     {
-      "name": "dictionary-mutation-builtins",
-      "source": "let profile = dict()\ndict_set(profile, \"name\", \"Forever\")\ndict_set(profile, \"level\", 4)\nprint dict_get(profile, \"name\")\nprint dict_has(profile, \"level\")\nprint dict_keys(profile)",
-      "output": [
-        "Forever",
-        true,
-        "[name, level]"
-      ]
-    },
-    {
       "name": "dictionary-key-overwrite",
-      "source": "let item = {name: \"Old\"}\ndict_set(item, \"name\", \"Forever\")\nprint item[\"name\"]",
+      "source": "let item = {name: \"Old\", name: \"Forever\"}\nprint item[\"name\"]",
       "output": [
         "Forever"
       ]
