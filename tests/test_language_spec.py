@@ -82,7 +82,7 @@ print(scores)"""
             run_source('list<int> scores = [85, "bad"]')
 
     def test_typed_list_rejects_wrong_assignment(self):
-        with self.assertRaisesRegex(Exception, "must be list<int>"):
+        with self.assertRaisesRegex(Exception, "must be int"):
             run_source('list<int> scores = [1, 2]\nscores = ["bad"]')
 
     def test_typed_list_append_checks_item_type(self):
