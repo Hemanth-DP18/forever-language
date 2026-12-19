@@ -1,6 +1,8 @@
 """Tree-walking interpreter for Forever v0.7."""
+import csv
 import json
 import math
+import random
 from pathlib import Path
 from .errors import ForeverError, RuntimeError as ForeverRuntimeError
 
@@ -172,6 +174,58 @@ class Interpreter:
         rows = [self._numeric_list(row, label) for row in value]
         return rows, width
 
+    def _load_csv(self, relative_path, has_header=True):
+        if not isinstance(has_header, bool):
+            raise ForeverRuntimeError("load_csv has_header must be a Boolean")
+        path = self._safe_path(relative_path)
+        try:
+            if not path.is_file():
+                raise ForeverRuntimeError(f"File not found: {relative_path}")
+            with path.open("r", encoding="utf-8", newline="") as stream:
+                rows = list(csv.reader(stream))
+        except (OSError, UnicodeError, csv.Error) as exc:
+            raise ForeverRuntimeError(f"Cannot read CSV {relative_path!r}: {exc}") from exc
+        if not rows:
+            return []
+        if has_header:
+            headers = rows[0]
+            if not headers or any(not name for name in headers):
+                raise ForeverRuntimeError("CSV headers must be non-empty")
+            if len(headers) != len(set(headers)):
+                raise ForeverRuntimeError("CSV headers must be unique")
+            if any(len(row) != len(headers) for row in rows[1:]):
+                raise ForeverRuntimeError("CSV rows must match the header width")
+            return [dict(zip(headers, row)) for row in rows[1:]]
+        width = len(rows[0])
+        if any(len(row) != width for row in rows):
+            raise ForeverRuntimeError("CSV rows must have equal lengths")
+        return rows
+
+    def _train_test_split(self, data, test_ratio=0.2, seed=42):
+        if not isinstance(data, list) or len(data) < 2:
+            raise ForeverRuntimeError("train_test_split needs a list with at least two rows")
+        ratio = self._number(test_ratio, "test ratio")
+        if not 0 < ratio < 1:
+            raise ForeverRuntimeError("test ratio must be between 0 and 1")
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ForeverRuntimeError("train_test_split seed must be an integer")
+        indices = list(range(len(data)))
+        random.Random(seed).shuffle(indices)
+        test_size = min(len(data) - 1, max(1, int(round(len(data) * ratio))))
+        test_indices = set(indices[:test_size])
+        return {"train": [row for i, row in enumerate(data) if i not in test_indices],
+                "test": [row for i, row in enumerate(data) if i in test_indices]}
+
+    def _classification_counts(self, actual, predicted, positive_label=1):
+        if not isinstance(actual, list) or not isinstance(predicted, list):
+            raise ForeverRuntimeError("metric inputs must be lists")
+        if not actual or len(actual) != len(predicted):
+            raise ForeverRuntimeError("metric inputs must be non-empty lists of equal length")
+        tp = sum(a == positive_label and p == positive_label for a, p in zip(actual, predicted))
+        fp = sum(a != positive_label and p == positive_label for a, p in zip(actual, predicted))
+        fn = sum(a == positive_label and p != positive_label for a, p in zip(actual, predicted))
+        return tp, fp, fn
+
     def _linear_fit(self, xs, ys):
         x_values = self._numeric_list(xs, "x values")
         y_values = self._numeric_list(ys, "y values")
@@ -305,6 +359,41 @@ class Interpreter:
                 raise ForeverRuntimeError("matmul inner dimensions must match")
             return [[sum(left[i][k] * right[k][j] for k in range(left_width))
                      for j in range(right_width)] for i in range(len(left))]
+        if name == "load_csv":
+            if len(arguments) not in (1, 2):
+                raise ForeverRuntimeError("load_csv expects path and optional has_header")
+            return self._load_csv(*arguments)
+        if name == "train_test_split":
+            if len(arguments) not in (1, 2, 3):
+                raise ForeverRuntimeError("train_test_split expects data, optional test ratio, and optional seed")
+            return self._train_test_split(*arguments)
+        if name == "mse":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("mse expects actual and predicted lists")
+            actual = self._numeric_list(arguments[0], "actual values")
+            predicted = self._numeric_list(arguments[1], "predicted values")
+            if not actual or len(actual) != len(predicted):
+                raise ForeverRuntimeError("mse needs non-empty lists of equal length")
+            return sum((a - p) ** 2 for a, p in zip(actual, predicted)) / len(actual)
+        if name in ("accuracy", "precision", "recall", "f1_score"):
+            if len(arguments) not in (2, 3):
+                raise ForeverRuntimeError(f"{name} expects actual, predicted, and optional positive label")
+            actual, predicted = arguments[:2]
+            positive = arguments[2] if len(arguments) == 3 else 1
+            if name == "accuracy":
+                if not isinstance(actual, list) or not isinstance(predicted, list):
+                    raise ForeverRuntimeError("accuracy inputs must be lists")
+                if not actual or len(actual) != len(predicted):
+                    raise ForeverRuntimeError("accuracy needs non-empty lists of equal length")
+                return sum(a == p for a, p in zip(actual, predicted)) / len(actual)
+            tp, fp, fn = self._classification_counts(actual, predicted, positive)
+            precision = tp / (tp + fp) if tp + fp else 0.0
+            recall = tp / (tp + fn) if tp + fn else 0.0
+            if name == "precision":
+                return precision
+            if name == "recall":
+                return recall
+            return 2 * precision * recall / (precision + recall) if precision + recall else 0.0
         if name == "linear_fit":
             if len(arguments) != 2:
                 raise ForeverRuntimeError("linear_fit expects 2 arguments")
