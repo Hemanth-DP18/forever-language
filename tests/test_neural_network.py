@@ -348,5 +348,43 @@ class NeuralNetworkTests(unittest.TestCase):
 
 
 
+    def test_classification_evaluation_returns_metrics_and_confusion_matrix(self):
+        output = self.run_program(
+            'let model = nn_create_classifier([2, 5, 2], 7, "tanh")\n'
+            'let trained = nn_train(model, [[-2, 0], [-1, 0], [1, 0], [2, 0]], '
+            '[[1, 0], [1, 0], [0, 1], [0, 1]], 250, 0.04)\n'
+            'let metrics = nn_classification_evaluate(trained, '
+            '[[-2, 0], [-1, 0], [1, 0], [2, 0]], '
+            '[[1, 0], [1, 0], [0, 1], [0, 1]])\n'
+            'print metrics["samples"]\n'
+            'print metrics["classes"]\n'
+            'print metrics["accuracy"]\n'
+            'print metrics["cross_entropy"]\n'
+            'print metrics["confusion_matrix"]\n'
+            'print metrics["macro_f1"]'
+        )
+        self.assertEqual(output[0], 4)
+        self.assertEqual(output[1], 2)
+        self.assertGreaterEqual(output[2], 0.0)
+        self.assertLessEqual(output[2], 1.0)
+        self.assertGreaterEqual(output[3], 0.0)
+        self.assertEqual(sum(sum(row) for row in output[4]), 4)
+        self.assertGreaterEqual(output[5], 0.0)
+        self.assertLessEqual(output[5], 1.0)
+
+    def test_classification_evaluation_rejects_regression_and_invalid_targets(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects a classifier"):
+            self.run_program(
+                "let model = nn_create_deep([2, 3, 2])\n"
+                "nn_classification_evaluate(model, [[1, 2]], [[1, 0]])"
+            )
+        with self.assertRaisesRegex(ForeverRuntimeError, "sum to 1"):
+            self.run_program(
+                "let model = nn_create_classifier([2, 3, 2])\n"
+                "nn_classification_evaluate(model, [[1, 2]], [[0.1, 0.1]])"
+            )
+
+
+
 if __name__ == "__main__":
     unittest.main()
