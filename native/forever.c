@@ -11,7 +11,13 @@ typedef struct { Token *items; size_t count, capacity; } TokenList;
 typedef enum { V_NUM, V_STR, V_BOOL } ValueKind;
 typedef struct { ValueKind kind; double number; char *string; int boolean; } Value;
 typedef struct { char *name; Value value; } Variable;
-typedef struct { Token *tokens; size_t count, pos; Variable vars[1024]; size_t var_count; int failed; } Parser;
+typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; } Function;
+typedef struct {
+    Token *tokens; size_t count, pos;
+    Variable vars[1024]; size_t var_count;
+    Function functions[256]; size_t function_count;
+    int failed; int call_depth; int returning; Value return_value;
+} Parser;
 
 static void error_at(Parser *p, const char *message) {
     if (!p->failed) {
@@ -107,12 +113,39 @@ static Value number_value(double n) { Value v = {V_NUM, n, NULL, 0}; return v; }
 static Value bool_value(int b) { Value v = {V_BOOL, 0, NULL, !!b}; return v; }
 static Value string_value(const char *s) { Value v = {V_STR, 0, copy_text(s, strlen(s)), 0}; return v; }
 static int truthy(Value v) { if (v.kind == V_BOOL) return v.boolean; if (v.kind == V_NUM) return v.number != 0; if (v.kind == V_STR) return v.string && v.string[0]; return 0; }
-static int find_var(Parser *p, const char *name) { for (size_t i = 0; i < p->var_count; i++) if (p->vars[i].name && !strcmp(p->vars[i].name, name)) return (int)i; return -1; }
+static int find_var(Parser *p, const char *name) {
+    for (size_t i = p->var_count; i > 0; i--)
+        if (p->vars[i - 1].name && !strcmp(p->vars[i - 1].name, name)) return (int)(i - 1);
+    return -1;
+}
 static int set_var(Parser *p, const char *name, Value v, int declare) {
-    int i = find_var(p, name);
+    int i = declare ? -1 : find_var(p, name);
     if (i < 0 && !declare) { error_at(p, "assignment to undefined variable"); return 0; }
-    if (i < 0) { if (p->var_count >= 1024) { error_at(p, "too many variables"); return 0; } i = (int)p->var_count++; p->vars[i].name = copy_text(name, strlen(name)); }
+    if (i < 0) {
+        if (p->var_count >= 1024) { error_at(p, "too many variables"); return 0; }
+        i = (int)p->var_count++;
+        p->vars[i].name = copy_text(name, strlen(name));
+    }
     p->vars[i].value = v; return 1;
+}
+static Function *find_function(Parser *p, const char *name) {
+    for (size_t i = 0; i < p->function_count; i++)
+        if (!strcmp(p->functions[i].name, name)) return &p->functions[i];
+    return NULL;
+}
+static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
+    if (argc != fn->param_count) { error_at(p, "function argument count mismatch"); return number_value(0); }
+    if (p->call_depth >= 128) { error_at(p, "maximum function call depth exceeded"); return number_value(0); }
+    size_t saved_pos = p->pos, saved_vars = p->var_count;
+    int saved_returning = p->returning;
+    Value saved_return_value = p->return_value;
+    p->returning = 0; p->call_depth++;
+    for (size_t i = 0; i < argc; i++) set_var(p, fn->params[i], args[i], 1);
+    if (!p->failed) { p->pos = fn->body_start; statements(p, fn->body_end); }
+    Value result = p->returning ? p->return_value : number_value(0);
+    p->var_count = saved_vars; p->pos = saved_pos;
+    p->call_depth--; p->returning = saved_returning; p->return_value = saved_return_value;
+    return result;
 }
 static Value expression(Parser *p, int min_prec);
 static Value primary(Parser *p) {
@@ -120,12 +153,25 @@ static Value primary(Parser *p) {
     if (t->kind == T_NUM) { p->pos++; return number_value(t->number); }
     if (t->kind == T_STR) { p->pos++; return string_value(t->text); }
     if (t->kind == T_IDENT) {
-        p->pos++;
-        if (!strcmp(t->text, "true")) return bool_value(1);
-        if (!strcmp(t->text, "false")) return bool_value(0);
-        int i = find_var(p, t->text);
-        if (i < 0) { error_at(p, "read of undefined variable"); return number_value(0); }
-        return p->vars[i].value;
+        char *name = copy_text(t->text, strlen(t->text)); p->pos++;
+        if (!strcmp(name, "true")) { free(name); return bool_value(1); }
+        if (!strcmp(name, "false")) { free(name); return bool_value(0); }
+        if (accept_sym(p, "(")) {
+            Value args[32]; size_t argc = 0;
+            if (!accept_sym(p, ")")) {
+                do {
+                    if (argc >= 32) { error_at(p, "too many function arguments"); break; }
+                    args[argc++] = expression(p, 0);
+                } while (accept_sym(p, ","));
+                if (!accept_sym(p, ")")) error_at(p, "expected ')' after function arguments");
+            }
+            Function *fn = find_function(p, name);
+            if (!fn) { error_at(p, "call to undefined function"); free(name); return number_value(0); }
+            Value result = call_function(p, fn, args, argc); free(name); return result;
+        }
+        int i = find_var(p, name);
+        if (i < 0) { error_at(p, "read of undefined variable"); free(name); return number_value(0); }
+        Value result = p->vars[i].value; free(name); return result;
     }
     if (accept_sym(p, "(")) { Value v = expression(p, 0); if (!accept_sym(p, ")")) error_at(p, "expected ')'"); return v; }
     error_at(p, "expected expression"); return number_value(0);
@@ -180,6 +226,36 @@ static size_t matching_brace(Parser *p, size_t open) {
 static void statements(Parser *p, size_t stop);
 static void statement(Parser *p) {
     skip_lines(p);
+    if (is_word(p, "fn")) {
+        p->pos++;
+        Token *name = current(p);
+        if (name->kind != T_IDENT) { error_at(p, "expected function name"); return; }
+        if (p->function_count >= 256) { error_at(p, "too many functions"); return; }
+        Function fn = {0}; fn.name = copy_text(name->text, strlen(name->text)); p->pos++;
+        if (!accept_sym(p, "(")) { error_at(p, "expected '(' after function name"); return; }
+        if (!accept_sym(p, ")")) {
+            do {
+                Token *param = current(p);
+                if (param->kind != T_IDENT || fn.param_count >= 32) { error_at(p, "invalid function parameter list"); return; }
+                fn.params[fn.param_count++] = copy_text(param->text, strlen(param->text)); p->pos++;
+            } while (accept_sym(p, ","));
+            if (!accept_sym(p, ")")) { error_at(p, "expected ')' after function parameters"); return; }
+        }
+        if (!is_sym(p, "{")) { error_at(p, "expected function body"); return; }
+        size_t close = matching_brace(p, p->pos);
+        if (close >= p->count) { error_at(p, "unterminated function body"); return; }
+        fn.body_start = p->pos + 1; fn.body_end = close;
+        if (find_function(p, fn.name)) { error_at(p, "duplicate function declaration"); return; }
+        p->functions[p->function_count++] = fn; p->pos = close + 1; return;
+    }
+    if (is_word(p, "return")) {
+        if (p->call_depth == 0) { error_at(p, "return outside function"); return; }
+        p->pos++;
+        if (current(p)->kind == T_NEWLINE || current(p)->kind == T_END || is_sym(p, "}"))
+            p->return_value = number_value(0);
+        else p->return_value = expression(p, 0);
+        p->returning = 1; return;
+    }
     if (is_word(p, "let")) {
         p->pos++; Token *name = current(p); if (name->kind != T_IDENT) { error_at(p, "expected variable name"); return; }
         char *id = copy_text(name->text, strlen(name->text)); p->pos++;
@@ -201,7 +277,7 @@ static void statement(Parser *p) {
         size_t close = matching_brace(p, open);
         if (close >= p->count) { error_at(p, "unterminated block"); return; }
         if (loop) {
-            while (!p->failed) {
+            while (!p->failed && !p->returning) {
                 p->pos = cond_start; condition = expression(p, 0);
                 if (!truthy(condition)) break;
                 p->pos = open + 1; statements(p, close);
@@ -227,7 +303,7 @@ static void statement(Parser *p) {
     error_at(p, "unsupported statement in native MVP");
 }
 static void statements(Parser *p, size_t stop) {
-    while (!p->failed && p->pos < stop && current(p)->kind != T_END) {
+    while (!p->failed && !p->returning && p->pos < stop && current(p)->kind != T_END) {
         skip_lines(p); if (p->pos >= stop) break;
         statement(p);
         if (current(p)->kind != T_NEWLINE && p->pos < stop && !is_sym(p, "}")) {
