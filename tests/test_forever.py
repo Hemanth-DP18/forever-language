@@ -8,6 +8,76 @@ class ForeverTests(unittest.TestCase):
         run_source(source, output=output.append)
         return output
 
+    def test_class_constructor_fields_and_method(self):
+        source = """class Person {
+    fn init(name) {
+        this.name = name
+    }
+    fn greet() {
+        return "Hello " + this.name
+    }
+}
+let person = new Person("Forever")
+print(person.greet())"""
+        self.assertEqual(self.run_program(source), ["Hello Forever"])
+
+    def test_class_instances_keep_independent_fields(self):
+        source = """class Counter {
+    fn init(start) {
+        this.value = start
+    }
+    fn current() {
+        return this.value
+    }
+}
+let first = new Counter(2)
+let second = new Counter(9)
+print(first.current())
+print(second.current())"""
+        self.assertEqual(self.run_program(source), [2, 9])
+
+    def test_class_without_constructor_accepts_no_arguments(self):
+        source = """class Empty {
+    fn value() {
+        return 7
+    }
+}
+let item = new Empty()
+print(item.value())"""
+        self.assertEqual(self.run_program(source), [7])
+
+    def test_class_constructor_argument_count_is_checked(self):
+        source = """class Person {
+    fn init(name) {
+        this.name = name
+    }
+}
+let person = new Person()"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects 1 argument"):
+            self.run_program(source)
+
+    def test_object_unknown_field_is_rejected(self):
+        source = """class Person {
+    fn init(name) {
+        this.name = name
+    }
+}
+let person = new Person("A")
+print(person.age)"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "has no field"):
+            self.run_program(source)
+
+    def test_object_unknown_method_is_rejected(self):
+        source = """class Person {
+    fn init(name) {
+        this.name = name
+    }
+}
+let person = new Person("A")
+person.walk()"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "has no method"):
+            self.run_program(source)
+
     def test_print_string(self):
         self.assertEqual(self.run_program('print "Hello"'), ["Hello"])
 
