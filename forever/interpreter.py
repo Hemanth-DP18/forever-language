@@ -96,6 +96,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.scopes = []
         self.functions = {}
         self.classes = {}
+        self.interfaces = {}
         self.output = output
         self.project_root = Path(project_root or Path.cwd()).resolve()
         self.module_stack = []
@@ -282,21 +283,49 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             self._import_module(statement[1])
         elif kind == "function":
             self.functions[statement[1]] = (statement[2], statement[3])
+        elif kind == "interface":
+            interface_name = statement[1]
+            if interface_name in self.interfaces or interface_name in self.classes:
+                raise ForeverRuntimeError(f"Type already defined: {interface_name}")
+            self.interfaces[interface_name] = dict(statement[2])
         elif kind == "class":
-            if statement[1] in self.classes:
-                raise ForeverRuntimeError(f"Class already defined: {statement[1]}")
+            class_name = statement[1]
+            if class_name in self.classes or class_name in self.interfaces:
+                raise ForeverRuntimeError(f"Type already defined: {class_name}")
             parent_name = statement[2]
             if parent_name is not None and parent_name not in self.classes:
                 raise ForeverRuntimeError(
-                    f"Parent class {parent_name!r} must be defined before {statement[1]!r}"
+                    f"Parent class {parent_name!r} must be defined before {class_name!r}"
                 )
-            self.classes[statement[1]] = {
+            interface_names = statement[4]
+            for interface_name in interface_names:
+                if interface_name not in self.interfaces:
+                    raise ForeverRuntimeError(
+                        f"Interface {interface_name!r} must be defined before {class_name!r}"
+                    )
+            self.classes[class_name] = {
                 "parent": parent_name,
                 "methods": {
                     name: (parameters, body)
                     for name, parameters, body in statement[3]
                 },
             }
+            try:
+                for interface_name in interface_names:
+                    for method_name, parameters in self.interfaces[interface_name].items():
+                        found = self._find_method(class_name, method_name)
+                        if found is None:
+                            raise ForeverRuntimeError(
+                                f"Class {class_name!r} does not implement {interface_name!r}: missing method {method_name!r}"
+                            )
+                        (actual_parameters, _), _owner = found
+                        if len(actual_parameters) != len(parameters):
+                            raise ForeverRuntimeError(
+                                f"Class {class_name!r} method {method_name!r} must accept {len(parameters)} argument(s) for interface {interface_name!r}"
+                            )
+            except Exception:
+                self.classes.pop(class_name, None)
+                raise
         elif kind == "member_assign":
             target = self.evaluate(statement[1])
             if not isinstance(target, ForeverObject):
