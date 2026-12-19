@@ -27,17 +27,19 @@ def _strict_json_loads(text):
         object_pairs_hook=reject_duplicate_keys,
     )
 
-    def validate_unicode(item):
+    def validate_unicode(item, depth=0):
+        if depth > 64:
+            raise ValueError("JSON nesting exceeds maximum depth 64")
         if isinstance(item, str):
             if any(0xd800 <= ord(character) <= 0xdfff for character in item):
                 raise ValueError("unpaired Unicode surrogate in JSON string")
         elif isinstance(item, list):
             for child in item:
-                validate_unicode(child)
+                validate_unicode(child, depth + 1)
         elif isinstance(item, dict):
             for key, child in item.items():
-                validate_unicode(key)
-                validate_unicode(child)
+                validate_unicode(key, depth + 1)
+                validate_unicode(child, depth + 1)
 
     validate_unicode(value)
     return value
