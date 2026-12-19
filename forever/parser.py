@@ -29,7 +29,16 @@ class Parser:
         token = self.current()
         if not self.match(kind, value):
             wanted = value if value is not None else kind
-            raise ParseError(f"Expected {wanted!r} at line {token.line}, column {token.column}.")
+            if token.kind == "EOF":
+                found = "end of input"
+            elif token.value is None:
+                found = token.kind
+            else:
+                found = repr(token.value)
+            raise ParseError(
+                f"Expected {wanted!r} at line {token.line}, column {token.column}; "
+                f"found {found}."
+            )
         return token
 
     def parse(self):
