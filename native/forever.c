@@ -795,6 +795,23 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "mse") || !strcmp(name, "accuracy") ||
                        !strcmp(name, "precision") || !strcmp(name, "recall") || !strcmp(name, "f1_score")) {
                 builtin_result = metric_builtin(p, name, args, argc);
+            } else if (!strcmp(name, "save_model")) {
+                if (argc != 2 || args[0].kind != V_STR) {
+                    error_at(p, "save_model expects a string path and a JSON-compatible value");
+                } else {
+                    Value encoded = json_stringify_builtin(p, args[1]);
+                    if (!p->failed) {
+                        Value write_args[2] = {args[0], encoded};
+                        builtin_result = file_builtin(p, "write_text", write_args, 2);
+                    }
+                }
+            } else if (!strcmp(name, "load_model")) {
+                if (argc != 1 || args[0].kind != V_STR) {
+                    error_at(p, "load_model expects one string path");
+                } else {
+                    Value content = file_builtin(p, "read_text", args, 1);
+                    if (!p->failed) builtin_result = json_parse_builtin(p, content);
+                }
             } else if (!strcmp(name, "json_parse")) {
                 if (argc != 1) error_at(p, "json_parse expects one string argument");
                 else builtin_result = json_parse_builtin(p, args[0]);
