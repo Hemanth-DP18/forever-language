@@ -14,9 +14,9 @@ def main(argv=None):
     if not args.file:
         parser.print_help()
         return 0
-    path = Path(args.file)
+    path = Path(args.file).resolve()
     try:
-        run_source(path.read_text(encoding="utf-8"))
+        run_source(path.read_text(encoding="utf-8"), base_dir=path.parent)
     except OSError as exc:
         print(f"Forever: cannot read {path}: {exc}", file=sys.stderr)
         return 1
