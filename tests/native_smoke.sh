@@ -79,6 +79,17 @@ if [ "$actual_csv" != "$expected_csv" ]; then
   printf 'native CSV output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_csv" "$actual_csv" >&2
   exit 1
 fi
+actual_metrics="$(./build/forever-native examples/native_metrics_smoke.fr)"
+expected_metrics='1.66666666666667
+0.666666666666667
+0.5
+0.5
+0.5
+0.5'
+if [ "$actual_metrics" != "$expected_metrics" ]; then
+  printf 'native metrics output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_metrics" "$actual_metrics" >&2
+  exit 1
+fi
 tmp_out="build/native-security-test.fr"
 trap 'rm -f "$tmp_out"' EXIT
 printf 'print file_exists("../outside.txt")\n' > "$tmp_out"
