@@ -25,6 +25,7 @@ The runtime supports these value types:
 | Number | `12`, `-3`, `2.5` |
 | String | `"Forever"`, `'AI'` |
 | Boolean | `true`, `false` |
+| Null | `null` |
 | Null | The value returned by a bare `return` or a function with no return |
 | List | `[1, 2, 3]` |
 | Dictionary | `{name: "Forever", "version": 1}` |
@@ -65,7 +66,7 @@ unary         = ( "+" | "-" ), unary | postfix ;
 postfix       = primary, { call_suffix | index_suffix } ;
 call_suffix   = "(", [ expression, { ",", expression } ], ")" ;
 index_suffix  = "[", expression, "]" ;
-primary       = number | string | "true" | "false" | identifier
+primary       = number | string | "true" | "false" | "null" | identifier
               | list | dictionary | "(", expression, ")" ;
 list          = "[", [ expression, { ",", expression }, [ "," ] ], "]" ;
 dictionary    = "{", [ entry, { ",", entry }, [ "," ] ], "}" ;
