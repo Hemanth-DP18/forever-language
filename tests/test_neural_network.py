@@ -62,6 +62,36 @@ class NeuralNetworkTests(unittest.TestCase):
         self.assertNotEqual(output[0], output[2])
         self.assertNotEqual(output[1], output[2])
 
+    def test_batch_prediction_matches_individual_predictions(self):
+        output = self.run_program(
+            "let model = nn_create(2, 3, 1, 19, \"relu\")\\n"
+            "let rows = [[0.2, 0.8], [1, 0], [-0.5, 0.3]]\\n"
+            "let batch = nn_predict_many(model, rows)\\n"
+            "print batch\\n"
+            "print nn_predict(model, rows[0])\\n"
+            "print nn_predict(model, rows[1])\\n"
+            "print nn_predict(model, rows[2])"
+        )
+        self.assertEqual(output[0], [output[1], output[2], output[3]])
+
+    def test_batch_prediction_accepts_empty_rows(self):
+        output = self.run_program(
+            "let model = nn_create(2, 3, 1)\\n"
+            "print nn_predict_many(model, [])"
+        )
+        self.assertEqual(output, [[]])
+
+    def test_batch_prediction_reports_invalid_row(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "row 1:.*wrong size"):
+            self.run_program(
+                "let model = nn_create(2, 3, 1)\\n"
+                "nn_predict_many(model, [[1, 2], [1]])"
+            )
+
+    def test_batch_prediction_requires_list(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "must be a list of rows"):
+            self.run_program("let model = nn_create(2, 3, 1)\\nnn_predict_many(model, 3)")
+
     def test_sigmoid_and_relu_networks_train(self):
         for activation in ("relu", "sigmoid"):
             output = self.run_program(
