@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.12.0 (versioned neural-network model persistence).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.13.0 (persistent rollback receipts for controlled updates).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Features in v1.0
 
@@ -190,3 +190,8 @@ print nn_classify_many(trained, [[0, 0], [1, 1]])
 ### Neural-network model compatibility (v1.12)
 
 Saved dense neural-network models now include `model_format_version: 1`. Models written before this field existed are still accepted as legacy version 0 and remain usable; saving them again writes the current version marker. Loading a model marked with a newer unsupported format version fails with a clear error rather than silently interpreting unknown data. Non-neural JSON values saved with `save_model` keep their existing behaviour.
+
+
+### Restart-safe update rollback (v1.13)
+
+`UpdateManager.export_receipt(receipt)` returns JSON-compatible data that a trusted host can store. After restarting, a new `UpdateManager` can call `restore_receipt(data)` and then `rollback(receipt)`. Rollback still verifies that the target file exactly matches the applied update before restoring previous content or removing a newly created file. The host remains responsible for securely storing the exported receipt; this feature does not automatically run tests, approve updates, or execute proposed code.
