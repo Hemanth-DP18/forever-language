@@ -84,6 +84,10 @@ class Parser:
             self.expect("OP", "=")
             return ("assign", name, self.expression())
         if self.match("PRINT"):
+            if self.match("PUNCT", "("):
+                value = self.expression()
+                self.expect("PUNCT", ")")
+                return ("print", value)
             return ("print", self.expression())
         if self.match("WHILE"):
             return ("while", self.expression(), self.block())
