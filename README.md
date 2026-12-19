@@ -155,7 +155,8 @@ python -m unittest discover -s tests -v
 | 1.6 | Multiple hidden layers and generalized backpropagation |
 | 1.7 | Deterministic mini-batch training with optional shuffling |
 | 1.8 | Validation-based early stopping and best-model restoration |
-| 1.9 | Softmax classification, cross-entropy training, and class prediction |\n| 1.10 | Classification evaluation, per-class metrics, and confusion matrix |
+| 1.9 | Softmax classification, cross-entropy training, and class prediction |
+| 1.10 | Classification evaluation, per-class metrics, and confusion matrix |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
