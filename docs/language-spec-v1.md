@@ -160,7 +160,8 @@ When precision or recall has a zero denominator, the result is `0.0`. These metr
 | `nn_create_deep(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a dense network with one or more hidden layers and a linear output layer. `layer_sizes` contains input, hidden layer(s), and output sizes; it must contain 3–10 values. |
 | `nn_create_classifier(layer_sizes, seed=42, hidden_activation="tanh")` | Creates a deep classifier with at least two output classes and a softmax output layer. Training targets must be probability rows that sum to 1, usually one-hot rows. |
 | `nn_classify(model, input_row)` | Returns the index of the highest-probability class for one row. |
-| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |\n| `nn_classification_evaluate(model, features, targets)` | Returns sample/class counts, accuracy, cross-entropy, confusion matrix, per-class precision/recall/F1, and macro-averaged precision/recall/F1. Targets must be probability rows that sum to 1. |
+| `nn_classify_many(model, rows)` | Returns the highest-probability class index for each row. |
+| `nn_classification_evaluate(model, features, targets)` | Returns sample/class counts, accuracy, cross-entropy, confusion matrix, per-class precision/recall/F1, and macro-averaged precision/recall/F1. Targets must be probability rows that sum to 1. |
 | `nn_predict(model, input_row)` | Returns the model output list for one numeric input row. |
 | `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |
 | `nn_evaluate(model, features, targets)` | Evaluates regression predictions and returns `samples`, `outputs`, `mse`, `mae`, and `rmse`. Requires non-empty matching datasets and target width equal to the model output size. |
