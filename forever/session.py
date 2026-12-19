@@ -2,18 +2,14 @@
 
 from pathlib import Path
 
+from .context import ContextEngine
 from .interpreter import Interpreter
 from .lexer import Lexer
 from .parser import Parser
 
 
 class ForeverSession:
-    """Execute successive .fr snippets in one shared program environment.
-
-    Variables, functions, classes, imports, and runtime configuration remain
-    available to later calls. Each call must contain a complete statement or
-    block; use a .fr file for multi-line constructs while editing.
-    """
+    """Execute successive .fr snippets in one shared program environment."""
 
     def __init__(self, output=print, base_dir=None, tools=None, max_tool_calls=100):
         self.interpreter = Interpreter(
@@ -22,8 +18,17 @@ class ForeverSession:
             tools=tools,
             max_tool_calls=max_tool_calls,
         )
+        self.context_engine = ContextEngine(self.interpreter)
 
     def execute(self, source):
         """Parse and execute one complete source snippet in this session."""
         statements = Parser(Lexer(source).tokenize()).parse()
         return self.interpreter.run(statements)
+
+    def context(self):
+        """Describe the symbols declared in this session so far."""
+        return self.context_engine.inspect()
+
+    def complete(self, prefix="", limit=20):
+        """Suggest known names beginning with prefix."""
+        return self.context_engine.complete(prefix, limit)
