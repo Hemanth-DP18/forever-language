@@ -9,6 +9,24 @@ from .errors import ForeverError, RuntimeError as ForeverRuntimeError
 from .neural import NeuralNetworkMixin
 from .agents import AgentRuntimeMixin
 
+def _strict_json_loads(text):
+    def reject_constant(value):
+        raise ValueError(f"non-standard JSON constant: {value}")
+
+    def reject_duplicate_keys(pairs):
+        result = {}
+        for key, value in pairs:
+            if key in result:
+                raise ValueError(f"duplicate JSON object key: {key}")
+            result[key] = value
+        return result
+
+    return json.loads(
+        text,
+        parse_constant=reject_constant,
+        object_pairs_hook=reject_duplicate_keys,
+    )
+
 class _ReturnSignal(Exception):
     def __init__(self, value):
         self.value = value
@@ -417,23 +435,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if len(arguments) != 1 or not isinstance(arguments[0], str):
                 raise ForeverRuntimeError("json_parse expects one string argument")
 
-            def reject_constant(value):
-                raise ValueError(f"non-standard JSON constant: {value}")
-
-            def reject_duplicate_keys(pairs):
-                result = {}
-                for key, value in pairs:
-                    if key in result:
-                        raise ValueError(f"duplicate JSON object key: {key}")
-                    result[key] = value
-                return result
-
             try:
-                return json.loads(
-                    arguments[0],
-                    parse_constant=reject_constant,
-                    object_pairs_hook=reject_duplicate_keys,
-                )
+                return _strict_json_loads(arguments[0])
             except (json.JSONDecodeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Invalid JSON text: {exc}") from exc
         if name == "json_stringify":
@@ -462,7 +465,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if len(arguments) != 1:
                 raise ForeverRuntimeError("load_model expects 1 argument")
             try:
-                model = json.loads(self._read_text(arguments[0]))
+                model = _strict_json_loads(self._read_text(arguments[0]))
                 if isinstance(model, dict) and model.get("kind") == "dense_nn":
                     version = model.get("model_format_version", 0)
                     if not isinstance(version, int) or isinstance(version, bool) or version < 0:
