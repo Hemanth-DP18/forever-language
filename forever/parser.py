@@ -1,8 +1,8 @@
-"""Parser for Forever v0.5."""
+"""Parser for Forever v0.6."""
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
-              "+": 2, "-": 2, "*": 3, "/": 3, "%": 3}
+              "+": 2, "-": 2, "*": 2, "/": 3, "%": 3}
 
 class Parser:
     def __init__(self, tokens):
@@ -48,6 +48,13 @@ class Parser:
     def statement(self):
         if self.match("IMPORT"):
             return ("import", self.expect("STRING").value)
+        if self.match("TRY"):
+            try_body = self.block()
+            while self.match("NEWLINE"):
+                pass
+            self.expect("CATCH")
+            error_name = self.expect("IDENT").value
+            return ("try", try_body, error_name, self.block())
         if self.match("FN"):
             name = self.expect("IDENT").value
             self.expect("PUNCT", "(")
