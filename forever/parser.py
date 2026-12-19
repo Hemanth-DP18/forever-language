@@ -129,6 +129,9 @@ class Parser:
         elif token.kind in ("TRUE", "FALSE"):
             self.advance()
             left = ("literal", token.kind == "TRUE")
+        elif token.kind == "NULL":
+            self.advance()
+            left = ("literal", None)
         elif token.kind == "IDENT":
             self.advance()
             left = ("variable", token.value)
