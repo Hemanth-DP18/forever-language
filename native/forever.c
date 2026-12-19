@@ -26,6 +26,7 @@ typedef struct {
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
     int failed; int call_depth; int returning; Value return_value;
+    char error_message[256]; int error_line;
     char root_dir[PATH_MAX];
     char current_file[PATH_MAX];
     char *imported[256]; size_t imported_count;
@@ -37,7 +38,8 @@ typedef struct {
 static void error_at(Parser *p, const char *message) {
     if (!p->failed) {
         Token *t = p->pos < p->count ? &p->tokens[p->pos] : NULL;
-        fprintf(stderr, "Forever native error%s%d: %s\n", t ? " at line " : "", t ? t->line : 0, message);
+        p->error_line = t ? t->line : 0;
+        snprintf(p->error_message, sizeof(p->error_message), "%s", message);
         p->failed = 1;
     }
 }
@@ -688,6 +690,44 @@ static void statement(Parser *p) {
         char *module_path = copy_text(path->text, strlen(path->text)); p->pos++;
         import_module(p, module_path); free(module_path); return;
     }
+    if (is_word(p, "try")) {
+        p->pos++;
+        if (!is_sym(p, "{")) { error_at(p, "expected '{' after try"); return; }
+        size_t try_open = p->pos;
+        size_t try_close = matching_brace(p, try_open);
+        if (try_close >= p->count) { error_at(p, "unterminated try block"); return; }
+        p->pos = try_open + 1;
+        statements(p, try_close);
+        int caught = p->failed;
+        char caught_message[256];
+        if (caught) snprintf(caught_message, sizeof(caught_message), "%s", p->error_message);
+        p->pos = try_close + 1;
+        skip_lines(p);
+        if (!is_word(p, "catch")) {
+            if (!caught) error_at(p, "expected catch after try block");
+            return;
+        }
+        p->pos++;
+        Token *error_name = current(p);
+        if (error_name->kind != T_IDENT) { error_at(p, "expected error variable after catch"); return; }
+        char *error_id = copy_text(error_name->text, strlen(error_name->text));
+        p->pos++;
+        if (!is_sym(p, "{")) { free(error_id); error_at(p, "expected '{' after catch variable"); return; }
+        size_t catch_open = p->pos;
+        size_t catch_close = matching_brace(p, catch_open);
+        if (catch_close >= p->count) { free(error_id); error_at(p, "unterminated catch block"); return; }
+        if (caught) {
+            p->failed = 0;
+            p->error_message[0] = '\0';
+            p->error_line = 0;
+            set_var(p, error_id, string_value(caught_message), 1);
+            p->pos = catch_open + 1;
+            statements(p, catch_close);
+        }
+        free(error_id);
+        p->pos = catch_close + 1;
+        return;
+    }
     if (is_word(p, "fn")) {
         p->pos++;
         Token *name = current(p);
@@ -795,6 +835,9 @@ int main(int argc, char **argv) {
     parser.tokens = list.items;
     parser.count = list.count;
     statements(&parser, list.count - 1);
+    if (parser.failed)
+        fprintf(stderr, "Forever native error at line %d: %s\\n",
+                parser.error_line, parser.error_message[0] ? parser.error_message : "runtime error");
     for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
     free(list.items); free(source);
     return parser.failed ? 1 : 0;
