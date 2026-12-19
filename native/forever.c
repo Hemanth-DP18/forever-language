@@ -287,15 +287,16 @@ static void statement(Parser *p) {
             }
             p->pos = close + 1;
         } else {
-            if (truthy(condition)) { p->pos = open + 1; statements(p, close); p->pos = close + 1; }
-            else p->pos = close + 1;
+            size_t after_then = close + 1;
+            if (truthy(condition)) { p->pos = open + 1; statements(p, close); }
+            p->pos = after_then;
             skip_lines(p);
             if (is_word(p, "else")) {
                 p->pos++; if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); return; }
                 size_t else_close = matching_brace(p, p->pos);
                 if (!truthy(condition)) { p->pos++; statements(p, else_close); }
                 p->pos = else_close + 1;
-            }
+            } else p->pos = after_then;
         }
         return;
     }
