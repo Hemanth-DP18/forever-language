@@ -279,9 +279,17 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         elif kind == "class":
             if statement[1] in self.classes:
                 raise ForeverRuntimeError(f"Class already defined: {statement[1]}")
+            parent_name = statement[2]
+            if parent_name is not None and parent_name not in self.classes:
+                raise ForeverRuntimeError(
+                    f"Parent class {parent_name!r} must be defined before {statement[1]!r}"
+                )
             self.classes[statement[1]] = {
-                name: (parameters, body)
-                for name, parameters, body in statement[2]
+                "parent": parent_name,
+                "methods": {
+                    name: (parameters, body)
+                    for name, parameters, body in statement[3]
+                },
             }
         elif kind == "member_assign":
             target = self.evaluate(statement[1])
@@ -727,13 +735,22 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return path.is_file()
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
+    def _find_method(self, class_name, method_name):
+        current = class_name
+        while current is not None:
+            class_info = self.classes[current]
+            if method_name in class_info["methods"]:
+                return class_info["methods"][method_name]
+            current = class_info["parent"]
+        return None
+
     def _invoke_method(self, instance, method_name, arguments):
-        methods = self.classes[instance.class_name]
-        if method_name not in methods:
+        method = self._find_method(instance.class_name, method_name)
+        if method is None:
             raise ForeverRuntimeError(
                 f"Class {instance.class_name!r} has no method {method_name!r}"
             )
-        parameters, body = methods[method_name]
+        parameters, body = method
         if len(arguments) != len(parameters):
             raise ForeverRuntimeError(
                 f"Method {method_name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
@@ -754,8 +771,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if class_name not in self.classes:
             raise ForeverRuntimeError(f"Undefined class: {class_name}")
         instance = ForeverObject(class_name)
-        methods = self.classes[class_name]
-        if "init" in methods:
+        constructor = self._find_method(class_name, "init")
+        if constructor is not None:
             self._invoke_method(instance, "init", arguments)
         elif arguments:
             raise ForeverRuntimeError(
