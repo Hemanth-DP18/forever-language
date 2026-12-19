@@ -85,7 +85,7 @@ print(length(scores))"""
 
     def test_typed_dictionary_rejects_wrong_reassignment(self):
         with self.assertRaisesRegex(Exception, "must be int"):
-            run_source('dict<string,int> scores = {"math": 90}\\nscores = {"math": "high"}')
+            run_source('dict<string,int> scores = {"math": 90}\nscores = {"math": "high"}')
 
     def test_typed_lists_and_collection_helpers(self):
         output = []
