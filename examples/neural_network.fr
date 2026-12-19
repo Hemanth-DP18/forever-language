@@ -35,3 +35,6 @@ let classifier_trained = nn_train(classifier, [[-2, 0], [-1, 0], [1, 0], [2, 0]]
 print nn_predict(classifier_trained, [-1.5, 0])
 print nn_classify(classifier_trained, [-1.5, 0])
 print nn_classify_many(classifier_trained, [[-2, 0], [-1, 0], [1, 0], [2, 0]])
+
+# Evaluate a classifier with a confusion matrix and macro metrics.
+print nn_classification_evaluate(classifier_trained, [[-2, 0], [-1, 0], [1, 0], [2, 0]], [[1, 0], [1, 0], [0, 1], [0, 1]])
