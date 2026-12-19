@@ -4,6 +4,19 @@ Forever is an experimental general-purpose programming language. Its long-term g
 
 **Current version: 1.17.0 (multi-step workflow result passing).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
+## Independence and implementation status
+
+Forever has its own `.fr` syntax, lexer, parser, language runtime, standard built-ins, and command-line interface. The current compiler/interpreter implementation is written in Python, so the language is **not yet self-hosting** and currently requires Python to run.
+
+The engineering goal is a genuinely independent toolchain:
+1. Specify language and runtime behaviour independently of Python implementation details.
+2. Build a native compiler/runtime that executes `.fr` programs without Python.
+3. Port the existing test suite and verify behavioural compatibility.
+4. Write the first Forever compiler in Forever itself (self-hosting), then use it to rebuild and verify later compiler versions.
+5. Keep Python as an optional development/reference implementation only after the native toolchain is proven.
+
+We will not call Forever self-hosted or independent of Python until the native toolchain and bootstrap process are working and covered by automated tests.
+
 ## Features in v1.0
 
 - Variables, numbers, strings, Booleans, lists, and dictionaries
