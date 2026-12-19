@@ -111,7 +111,7 @@ print(groups["a"][1])"""
 
     def test_typed_list_append_checks_nested_collection(self):
         with self.assertRaisesRegex(Exception, "must be int"):
-            run_source('list<list<int>> matrix = [[1, 2]]\\nappend(matrix, ["bad"])')
+            run_source('list<list<int>> matrix = [[1, 2]]\nappend(matrix, ["bad"])')
 
     def test_typed_dictionary_rejects_collection_key_type(self):
         with self.assertRaisesRegex(ParseError, "primitive type"):
