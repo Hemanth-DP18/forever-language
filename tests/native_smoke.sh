@@ -116,6 +116,8 @@ assert_csv_rejected '"unterminated,field\n'
 assert_csv_rejected '"Ada"x,1\n'
 actual_json="$(./build/forever-native examples/native_json_smoke.fr)"
 expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\nquote\""}
+1
+0
 false
 12
 {"items":[1,true,null],"ok":false}
@@ -156,6 +158,17 @@ fi
 printf 'load_model(12)\n' > "$invalid_program"
 if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime accepted a non-string model path" >&2
+  exit 1
+fi
+printf '{"kind":"dense_nn","model_format_version":2}' > "$invalid_model"
+printf 'load_model("build/native-invalid-model.json")\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted a future neural model format version" >&2
+  exit 1
+fi
+printf 'save_model("build/model.json", {"kind":"dense_nn","model_format_version":2})\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime saved an unsupported neural model format version" >&2
   exit 1
 fi
 echo "native runtime smoke tests passed"
