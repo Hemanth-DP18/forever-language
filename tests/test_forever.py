@@ -365,6 +365,16 @@ print file_exists("notes.txt")"""
             run_source(source, output=output.append, base_dir=folder)
             self.assertAlmostEqual(output[0], 11)
 
+    def test_load_model_rejects_duplicate_keys_and_nonstandard_numbers(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            for content in ('{"kind":"linear","kind":"other"}', '{"value":NaN}'):
+                Path(folder, "invalid.json").write_text(content, encoding="utf-8")
+                with self.subTest(content=content):
+                    with self.assertRaisesRegex(ForeverRuntimeError, "Invalid model data"):
+                        run_source('load_model("invalid.json")', base_dir=folder)
+
     def test_mean_rejects_empty_list(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "non-empty"):
             self.run_program("mean([])")
