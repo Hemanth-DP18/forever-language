@@ -9,7 +9,7 @@ class _ReturnSignal(Exception):
         self.value = value
 
 class Interpreter:
-    def __init__(self, output=print, project_root=None):
+    def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100):
         self.variables = {}
         self.scopes = []
         self.functions = {}
@@ -18,6 +18,13 @@ class Interpreter:
         self.module_stack = []
         self.imported_modules = set()
         self.loading_modules = set()
+        self.tools = dict(tools or {})
+        if any(not isinstance(name, str) or not callable(tool) for name, tool in self.tools.items()):
+            raise ValueError('tools must map string names to callable host tools')
+        if not isinstance(max_tool_calls, int) or isinstance(max_tool_calls, bool) or max_tool_calls < 0:
+            raise ValueError('max_tool_calls must be a non-negative integer')
+        self.max_tool_calls = max_tool_calls
+        self.tool_call_count = 0
 
     def run(self, statements):
         for statement in statements:
@@ -180,6 +187,67 @@ class Interpreter:
         return {"slope": slope, "intercept": y_mean - slope * x_mean}
 
     def _call_builtin(self, name, arguments):
+        if name == "agent":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("agent expects name, purpose, and allowed tools")
+            agent_name, purpose, allowed = arguments
+            if not isinstance(agent_name, str) or not agent_name:
+                raise ForeverRuntimeError("agent name must be a non-empty string")
+            if not isinstance(purpose, str) or not purpose:
+                raise ForeverRuntimeError("agent purpose must be a non-empty string")
+            if not isinstance(allowed, list) or any(not isinstance(item, str) or not item for item in allowed):
+                raise ForeverRuntimeError("agent allowed tools must be a list of non-empty strings")
+            if len(allowed) != len(set(allowed)):
+                raise ForeverRuntimeError("agent allowed tools must not contain duplicates")
+            return {"kind": "agent", "name": agent_name, "purpose": purpose,
+                    "allowed_tools": list(allowed)}
+        if name == "task_create":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("task_create expects an agent and input")
+            agent, task_input = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("task_create expects an agent definition")
+            return {"kind": "task", "agent": agent["name"], "input": task_input,
+                    "status": "pending", "result": None, "history": ["pending"]}
+        if name == "task_update":
+            if len(arguments) not in (2, 3):
+                raise ForeverRuntimeError("task_update expects task, status, and optional result")
+            task, status = arguments[:2]
+            if not isinstance(task, dict) or task.get("kind") != "task":
+                raise ForeverRuntimeError("task_update expects a task")
+            if status not in ("running", "completed", "failed"):
+                raise ForeverRuntimeError("task status must be running, completed, or failed")
+            current = task.get("status")
+            allowed_transitions = {"pending": ("running", "failed"),
+                                   "running": ("completed", "failed")}
+            if status not in allowed_transitions.get(current, ()):
+                raise ForeverRuntimeError(f"invalid task status transition: {current} to {status}")
+            task["status"] = status
+            task["history"].append(status)
+            if len(arguments) == 3:
+                task["result"] = arguments[2]
+            return task
+        if name == "agent_call":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("agent_call expects agent, tool name, and argument list")
+            agent, tool_name, tool_args = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("agent_call expects an agent definition")
+            if not isinstance(tool_name, str):
+                raise ForeverRuntimeError("tool name must be a string")
+            if tool_name not in agent["allowed_tools"]:
+                raise ForeverRuntimeError(f"Agent {agent['name']!r} is not allowed to use tool {tool_name!r}")
+            if tool_name not in self.tools:
+                raise ForeverRuntimeError(f"Host tool is not registered: {tool_name}")
+            if not isinstance(tool_args, list):
+                raise ForeverRuntimeError("tool arguments must be a list")
+            if self.tool_call_count >= self.max_tool_calls:
+                raise ForeverRuntimeError("agent tool-call limit reached")
+            self.tool_call_count += 1
+            try:
+                return self.tools[tool_name](*tool_args)
+            except Exception as exc:
+                raise ForeverRuntimeError(f"Host tool {tool_name!r} failed: {exc}") from exc
         if name == "sum":
             if len(arguments) != 1:
                 raise ForeverRuntimeError("sum expects 1 argument")
@@ -299,7 +367,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model"}
+        builtins = {"type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
@@ -376,9 +444,9 @@ class Interpreter:
                 raise ForeverRuntimeError(f"Cannot evaluate operation {op!r}: {exc}") from exc
         raise ForeverRuntimeError(f"Unknown expression type: {kind}")
 
-def run_source(source, output=print, base_dir=None):
+def run_source(source, output=print, base_dir=None, tools=None, max_tool_calls=100):
     from .lexer import Lexer
     from .parser import Parser
     root = Path(base_dir or Path.cwd()).resolve()
     statements = Parser(Lexer(source).tokenize()).parse()
-    Interpreter(output=output, project_root=root).run(statements)
+    Interpreter(output=output, project_root=root, tools=tools, max_tool_calls=max_tool_calls).run(statements)
