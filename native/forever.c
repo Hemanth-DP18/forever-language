@@ -1053,6 +1053,106 @@ static Value nn_classify_many_builtin(Parser *p, Value model, Value rows) {
     return (Value){.kind=V_LIST, .list=classes};
 }
 
+
+static Value nn_classification_evaluate_builtin(Parser *p, Value model, Value features, Value targets) {
+    if (!nn_is_classifier(model)) {
+        error_at(p, "nn_classification_evaluate expects a softmax classifier");
+        return nil_value();
+    }
+    if (features.kind != V_LIST || !features.list || !features.list->length ||
+        targets.kind != V_LIST || !targets.list || targets.list->length != features.list->length) {
+        error_at(p, "nn_classification_evaluate needs non-empty features and matching target rows");
+        return nil_value();
+    }
+    Value predictions = nn_predict_many_builtin(p, model, features);
+    if (p->failed || predictions.kind != V_LIST || !predictions.list) return nil_value();
+    int architecture_index = dict_find(model.dict, "architecture");
+    Value architecture = architecture_index >= 0 ? model.dict->items[architecture_index].value : nil_value();
+    if (architecture.kind != V_LIST || !architecture.list || !architecture.list->length) {
+        error_at(p, "classifier has invalid architecture");
+        return nil_value();
+    }
+    size_t classes = (size_t)architecture.list->items[architecture.list->length - 1].number;
+    if (classes < 2 || classes > 512) {
+        error_at(p, "classifier has invalid output dimensions");
+        return nil_value();
+    }
+    size_t *confusion = (size_t *)calloc(classes * classes, sizeof(size_t));
+    if (!confusion) { error_at(p, "out of memory creating confusion matrix"); return nil_value(); }
+    double cross_entropy = 0.0;
+    size_t correct = 0;
+    for (size_t row = 0; row < targets.list->length; row++) {
+        Value actual = targets.list->items[row], predicted = predictions.list->items[row];
+        if (actual.kind != V_LIST || !actual.list || actual.list->length != classes ||
+            predicted.kind != V_LIST || !predicted.list || predicted.list->length != classes) {
+            free(confusion); error_at(p, "classification target dimensions do not match the classifier"); return nil_value();
+        }
+        double total = 0.0;
+        size_t actual_class = 0, predicted_class = 0;
+        for (size_t col = 0; col < classes; col++) {
+            Value a = actual.list->items[col], probability = predicted.list->items[col];
+            if (a.kind != V_NUM || probability.kind != V_NUM || !isfinite(a.number) ||
+                !isfinite(probability.number) || a.number < 0 || a.number > 1) {
+                free(confusion); error_at(p, "classification targets and probabilities must be finite numeric values"); return nil_value();
+            }
+            total += a.number;
+            if (a.number > actual.list->items[actual_class].number) actual_class = col;
+            if (probability.number > predicted.list->items[predicted_class].number) predicted_class = col;
+            cross_entropy -= a.number * log(fmax(probability.number, 1e-15));
+        }
+        if (fabs(total - 1.0) > 1e-6) {
+            free(confusion); error_at(p, "classification target rows must sum to 1"); return nil_value();
+        }
+        confusion[actual_class * classes + predicted_class]++;
+        if (actual_class == predicted_class) correct++;
+    }
+    Value result = dict_value();
+    List *matrix = (List *)calloc(1, sizeof(List));
+    List *precisions = (List *)calloc(1, sizeof(List));
+    List *recalls = (List *)calloc(1, sizeof(List));
+    List *f1s = (List *)calloc(1, sizeof(List));
+    if (!result.dict || !matrix || !precisions || !recalls || !f1s) {
+        free(confusion); error_at(p, "out of memory creating classification metrics"); return nil_value();
+    }
+    double macro_p = 0.0, macro_r = 0.0, macro_f = 0.0;
+    for (size_t i = 0; i < classes; i++) {
+        List *line = (List *)calloc(1, sizeof(List));
+        if (!line) { free(confusion); error_at(p, "out of memory creating confusion matrix"); return nil_value(); }
+        size_t tp = confusion[i * classes + i], fp = 0, fn = 0;
+        for (size_t j = 0; j < classes; j++) {
+            if (!list_append(line, number_value((double)confusion[i * classes + j]))) {
+                free(confusion); error_at(p, "out of memory creating confusion matrix"); return nil_value();
+            }
+            if (j != i) { fn += confusion[i * classes + j]; fp += confusion[j * classes + i]; }
+        }
+        if (!list_append(matrix, (Value){.kind=V_LIST, .list=line})) {
+            free(confusion); error_at(p, "out of memory storing confusion matrix"); return nil_value();
+        }
+        double precision = tp + fp ? (double)tp / (double)(tp + fp) : 0.0;
+        double recall = tp + fn ? (double)tp / (double)(tp + fn) : 0.0;
+        double f1 = precision + recall ? 2 * precision * recall / (precision + recall) : 0.0;
+        macro_p += precision; macro_r += recall; macro_f += f1;
+        list_append(precisions, number_value(precision));
+        list_append(recalls, number_value(recall));
+        list_append(f1s, number_value(f1));
+    }
+    free(confusion);
+    if (!dict_set(result.dict, "samples", number_value((double)targets.list->length)) ||
+        !dict_set(result.dict, "classes", number_value((double)classes)) ||
+        !dict_set(result.dict, "accuracy", number_value((double)correct / (double)targets.list->length)) ||
+        !dict_set(result.dict, "cross_entropy", number_value(cross_entropy / (double)targets.list->length)) ||
+        !dict_set(result.dict, "confusion_matrix", (Value){.kind=V_LIST, .list=matrix}) ||
+        !dict_set(result.dict, "precision_per_class", (Value){.kind=V_LIST, .list=precisions}) ||
+        !dict_set(result.dict, "recall_per_class", (Value){.kind=V_LIST, .list=recalls}) ||
+        !dict_set(result.dict, "f1_per_class", (Value){.kind=V_LIST, .list=f1s}) ||
+        !dict_set(result.dict, "macro_precision", number_value(macro_p / (double)classes)) ||
+        !dict_set(result.dict, "macro_recall", number_value(macro_r / (double)classes)) ||
+        !dict_set(result.dict, "macro_f1", number_value(macro_f / (double)classes))) {
+        error_at(p, "could not store classification metrics"); return nil_value();
+    }
+    return result;
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -1193,6 +1293,9 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "nn_classify_many")) {
                 if (argc != 2) error_at(p, "nn_classify_many expects a model and list of input rows");
                 else builtin_result = nn_classify_many_builtin(p, args[0], args[1]);
+            } else if (!strcmp(name, "nn_classification_evaluate")) {
+                if (argc != 3) error_at(p, "nn_classification_evaluate expects a model, features, and targets");
+                else builtin_result = nn_classification_evaluate_builtin(p, args[0], args[1], args[2]);
             } else if (!strcmp(name, "json_parse")) {
                 if (argc != 1) error_at(p, "json_parse expects one string argument");
                 else builtin_result = json_parse_builtin(p, args[0]);
