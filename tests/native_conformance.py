@@ -49,6 +49,10 @@ def main():
         ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\nprint labels["status"]', "ready", None),
         ("typed-dictionary-rejects-wrong-value", 'dict<string,int> scores = {"math": "high"}', None, "value does not match declared variable type"),
         ("typed-dictionary-rejects-wrong-reassignment", 'dict<string,int> scores = {"math": 90}\nscores = {"math": "high"}', None, "value does not match declared variable type"),
+        ("typed-nested-list", 'list<list<int>> matrix = [[1, 2], [3, 4]]\nprint matrix[1][0]', "3", None),
+        ("typed-dictionary-of-lists", 'dict<string,list<int>> groups = {"a": [4, 5], "b": [6]}\nprint groups["a"][1]', "5", None),
+        ("typed-list-rejects-nested-wrong-value", 'list<list<int>> matrix = [[1], ["bad"]]', None, "value does not match declared variable type"),
+        ("typed-dictionary-rejects-nested-wrong-value", 'dict<string,list<int>> groups = {"a": [1, "bad"]}', None, "value does not match declared variable type"),
     ]
 
     failures = []
