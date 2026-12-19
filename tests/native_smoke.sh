@@ -275,5 +275,25 @@ if [ "$actual_legacy" != '[0.5]' ]; then
   printf 'native legacy model mismatch: expected [0.5], got %s\n' "$actual_legacy" >&2
   exit 1
 fi
+# Native evaluation reports regression metrics over a batch.
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[2,2,1],"hidden_activation":"relu","output_activation":"linear","weights":[[[1,0],[0,1]],[[2,3]]],"biases":[[0,0],[1]]}' > build/native-nn-model.json
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+print nn_evaluate(model, [[2, 4], [1, 1]], [[15], [4]])
+EOF
+actual_evaluation="$("$binary" "$invalid_program")"
+expected_evaluation='{"samples": 2, "outputs": 1, "mse": 4, "mae": 2, "rmse": 2}'
+if [ "$actual_evaluation" != "$expected_evaluation" ]; then
+  printf 'native neural evaluation mismatch: expected %s, got %s\n' "$expected_evaluation" "$actual_evaluation" >&2
+  exit 1
+fi
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+print nn_evaluate(model, [[2, 4]], [[1, 2]])
+EOF
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native neural evaluation accepted targets with the wrong output width" >&2
+  exit 1
+fi
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
