@@ -55,11 +55,41 @@ class Parser:
             self.expect("CATCH")
             error_name = self.expect("IDENT").value
             return ("try", try_body, error_name, self.block())
+        if self.match("INTERFACE"):
+            name = self.expect("IDENT").value
+            self.expect("PUNCT", "{")
+            signatures = []
+            while self.current().kind != "EOF" and not (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                if self.match("NEWLINE"):
+                    continue
+                self.expect("FN")
+                method_name = self.expect("IDENT").value
+                parameters = self._parse_parameters(method_name)
+                signatures.append((method_name, parameters))
+                if self.current().kind not in ("NEWLINE", "PUNCT", "EOF"):
+                    token = self.current()
+                    raise ParseError(f"Expected end of interface method signature at line {token.line}, column {token.column}.")
+                while self.match("NEWLINE"):
+                    pass
+            self.expect("PUNCT", "}")
+            method_names = [item[0] for item in signatures]
+            if len(method_names) != len(set(method_names)):
+                raise ParseError(f"Interface {name!r} has duplicate methods.")
+            return ("interface", name, signatures)
         if self.match("CLASS"):
             name = self.expect("IDENT").value
             parent_name = self.expect("IDENT").value if self.match("EXTENDS") else None
             if parent_name == name:
                 raise ParseError(f"Class {name!r} cannot extend itself.")
+            implemented = []
+            if self.match("IMPLEMENTS"):
+                implemented.append(self.expect("IDENT").value)
+                while self.match("PUNCT", ","):
+                    implemented.append(self.expect("IDENT").value)
+                if len(implemented) != len(set(implemented)):
+                    raise ParseError(f"Class {name!r} lists an interface more than once.")
             self.expect("PUNCT", "{")
             methods = []
             while self.current().kind != "EOF" and not (
@@ -73,15 +103,7 @@ class Parser:
                         f"Class bodies may contain methods only at line {token.line}, column {token.column}."
                     )
                 method_name = self.expect("IDENT").value
-                self.expect("PUNCT", "(")
-                parameters = []
-                if not self.match("PUNCT", ")"):
-                    parameters.append(self.expect("IDENT").value)
-                    while self.match("PUNCT", ","):
-                        parameters.append(self.expect("IDENT").value)
-                    self.expect("PUNCT", ")")
-                if len(parameters) != len(set(parameters)) or "this" in parameters:
-                    raise ParseError(f"Invalid or duplicate parameter in method {method_name!r}.")
+                parameters = self._parse_parameters(method_name)
                 methods.append((method_name, parameters, self.block()))
                 while self.match("NEWLINE"):
                     pass
@@ -89,7 +111,7 @@ class Parser:
             names = [method[0] for method in methods]
             if len(names) != len(set(names)):
                 raise ParseError(f"Class {name!r} has duplicate methods.")
-            return ("class", name, parent_name, methods)
+            return ("class", name, parent_name, methods, implemented)
         if self.match("FN"):
             name = self.expect("IDENT").value
             self.expect("PUNCT", "(")
@@ -215,6 +237,18 @@ class Parser:
             return self.block()
         self.pos = after_block
         return None
+
+    def _parse_parameters(self, method_name):
+        self.expect("PUNCT", "(")
+        parameters = []
+        if not self.match("PUNCT", ")"):
+            parameters.append(self.expect("IDENT").value)
+            while self.match("PUNCT", ","):
+                parameters.append(self.expect("IDENT").value)
+            self.expect("PUNCT", ")")
+        if len(parameters) != len(set(parameters)) or "this" in parameters:
+            raise ParseError(f"Invalid or duplicate parameter in method {method_name!r}.")
+        return parameters
 
     def _parse_type(self):
         """Parse recursive collection types while keeping dictionary keys primitive."""
