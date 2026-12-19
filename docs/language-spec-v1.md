@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
 Status: initial reference specification for the Forever 1.0 interpreter.
-Implementation target: Python package `forever-language` 1.7.0.
+Implementation target: Python package `forever-language` 1.8.0.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
