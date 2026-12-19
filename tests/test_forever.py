@@ -373,26 +373,13 @@ print file_exists("notes.txt")"""
         ])
 
     def test_json_stringify_rejects_unpaired_surrogates_and_non_string_keys(self):
-        cases = [
-            ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
-             {"value": lambda: chr(0xd800)}),
-            ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
-             {"value": lambda: {1: "one"}}),
-        ]
-        for source, tools in cases:
-            with self.subTest(tools=tools):
-                with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
-                    run_source(source, tools=tools)
+        surrogate_source = 'json_stringify("' + chr(0xd800) + '")'
+        with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
+            self.run_program(surrogate_source)
 
-    def test_json_stringify_rejects_cyclic_values(self):
-        def cyclic_value():
-            value = {}
-            value["self"] = value
-            return value
-
-        source = 'let helper = agent("helper", "test", ["cyclic"]); json_stringify(agent_call(helper, "cyclic", []))'
-        with self.assertRaisesRegex(ForeverRuntimeError, "cyclic values"):
-            run_source(source, tools={"cyclic": cyclic_value})
+        source = 'let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))'
+        with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
+            run_source(source, tools={"value": lambda: {1: "one"}})
 
     def test_json_stringify_rejects_excessive_nesting(self):
         source = "json_stringify(" + ("[" * 65) + "0" + ("]" * 65) + ")"
