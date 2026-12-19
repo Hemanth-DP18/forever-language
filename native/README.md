@@ -14,6 +14,7 @@ Current supported subset:
 - project-contained `read_text`, `write_text` and `file_exists` operations;
 - `try/catch` runtime and parser error handling;
 - `load_csv(path, has_header=true)` with quoted fields, escaped quotes, optional headers, and row-width validation;
+- `mse`, `accuracy`, `precision`, `recall` and `f1_score` evaluation metrics, including custom positive labels;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
