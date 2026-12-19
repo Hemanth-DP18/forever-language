@@ -98,6 +98,27 @@
       "output": [
         "Forever"
       ]
+    },
+    {
+      "name": "string-indexing",
+      "source": "let word = \"Forever\"\nprint word[0]\nprint word[3]\nprint word[length(word) - 1]",
+      "output": [
+        "F",
+        "e",
+        "r"
+      ]
+    },
+    {
+      "name": "string-indexing-negative",
+      "source": "print \"Forever\"[-1]",
+      "output": [
+        "r"
+      ]
+    },
+    {
+      "name": "string-indexing-out-of-range",
+      "source": "print \"abc\"[3]",
+      "error_contains": "Cannot access item"
     }
   ]
 }
