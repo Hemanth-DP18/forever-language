@@ -19,7 +19,7 @@ struct List { Value *items; size_t length, capacity; };
 typedef struct { char *key; Value value; } DictEntry;
 struct Dict { DictEntry *items; size_t length, capacity; };
 typedef struct { char *name; Value value; } Variable;
-typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; } Function;
+typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
 typedef struct {
     Token *tokens; size_t count, pos;
     Variable vars[1024]; size_t var_count;
@@ -216,14 +216,16 @@ static Function *find_function(Parser *p, const char *name) {
 static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
     if (argc != fn->param_count) { error_at(p, "function argument count mismatch"); return number_value(0); }
     if (p->call_depth >= 128) { error_at(p, "maximum function call depth exceeded"); return number_value(0); }
-    size_t saved_pos = p->pos, saved_vars = p->var_count;
+    Token *saved_tokens = p->tokens;
+    size_t saved_count = p->count, saved_pos = p->pos, saved_vars = p->var_count;
     int saved_returning = p->returning;
     Value saved_return_value = p->return_value;
+    p->tokens = fn->tokens; p->count = fn->token_count;
     p->returning = 0; p->call_depth++;
     for (size_t i = 0; i < argc; i++) set_var(p, fn->params[i], args[i], 1);
     if (!p->failed) { p->pos = fn->body_start; statements(p, fn->body_end); }
     Value result = p->returning ? p->return_value : nil_value();
-    p->var_count = saved_vars; p->pos = saved_pos;
+    p->var_count = saved_vars; p->tokens = saved_tokens; p->count = saved_count; p->pos = saved_pos;
     p->call_depth--; p->returning = saved_returning; p->return_value = saved_return_value;
     return result;
 }
@@ -474,7 +476,7 @@ static void statement(Parser *p) {
         if (!is_sym(p, "{")) { error_at(p, "expected function body"); return; }
         size_t close = matching_brace(p, p->pos);
         if (close >= p->count) { error_at(p, "unterminated function body"); return; }
-        fn.body_start = p->pos + 1; fn.body_end = close;
+        fn.body_start = p->pos + 1; fn.body_end = close; fn.tokens = p->tokens; fn.token_count = p->count;
         if (find_function(p, fn.name)) { error_at(p, "duplicate function declaration"); return; }
         p->functions[p->function_count++] = fn; p->pos = close + 1; return;
     }
