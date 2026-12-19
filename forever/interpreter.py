@@ -1,4 +1,4 @@
-"""Tree-walking interpreter for Forever v0.2."""
+"""Tree-walking interpreter for Forever v0.3."""
 from .errors import RuntimeError as ForeverRuntimeError
 
 class Interpreter:
@@ -14,6 +14,11 @@ class Interpreter:
         kind = statement[0]
         if kind == "let":
             self.variables[statement[1]] = self.evaluate(statement[2])
+        elif kind == "assign":
+            name = statement[1]
+            if name not in self.variables:
+                raise ForeverRuntimeError(f"Cannot assign to undefined variable: {name}")
+            self.variables[name] = self.evaluate(statement[2])
         elif kind == "print":
             self.output(self.evaluate(statement[1]))
         elif kind == "expr":
