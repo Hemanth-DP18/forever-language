@@ -1,0 +1,149 @@
+# Arithmetic expression parser for Forever.
+# Supports integers, +, -, *, /, unary signs, and nested parentheses.
+
+let source = ""
+let pos = 0
+let error = ""
+
+fn digit_value(ch) {
+    if ch == "0" { return 0 }
+    if ch == "1" { return 1 }
+    if ch == "2" { return 2 }
+    if ch == "3" { return 3 }
+    if ch == "4" { return 4 }
+    if ch == "5" { return 5 }
+    if ch == "6" { return 6 }
+    if ch == "7" { return 7 }
+    if ch == "8" { return 8 }
+    if ch == "9" { return 9 }
+    return -1
+}
+
+fn skip_spaces() {
+    while pos < length(source) and (source[pos] == " " or source[pos] == "\t" or source[pos] == "\n") {
+        pos = pos + 1
+    }
+}
+
+fn parse_number() {
+    skip_spaces()
+    let value = 0
+    let found = false
+    while pos < length(source) and source[pos] >= "0" and source[pos] <= "9" {
+        found = true
+        value = value * 10 + digit_value(source[pos])
+        pos = pos + 1
+    }
+    if not found {
+        error = "Expected an integer"
+        return 0
+    }
+    return value
+}
+
+fn parse_factor() {
+    skip_spaces()
+    if pos >= length(source) {
+        error = "Unexpected end of expression"
+        return 0
+    }
+    let ch = source[pos]
+    if ch == "+" {
+        pos = pos + 1
+        return parse_factor()
+    }
+    if ch == "-" {
+        pos = pos + 1
+        return -parse_factor()
+    }
+    if ch == "(" {
+        pos = pos + 1
+        let value = parse_expression()
+        skip_spaces()
+        if error == "" {
+            if pos >= length(source) or source[pos] != ")" {
+                error = "Expected closing parenthesis"
+                return 0
+            }
+            pos = pos + 1
+        }
+        return value
+    }
+    return parse_number()
+}
+
+fn parse_term() {
+    let value = parse_factor()
+    while error == "" {
+        skip_spaces()
+        if pos >= length(source) {
+            return value
+        }
+        let op = source[pos]
+        if op != "*" and op != "/" {
+            return value
+        }
+        pos = pos + 1
+        let right = parse_factor()
+        if error != "" {
+            return 0
+        }
+        if op == "*" {
+            value = value * right
+        } else {
+            if right == 0 {
+                error = "DivisionByZeroError"
+                return 0
+            }
+            value = value / right
+        }
+    }
+    return value
+}
+
+fn parse_expression() {
+    let value = parse_term()
+    while error == "" {
+        skip_spaces()
+        if pos >= length(source) {
+            return value
+        }
+        let op = source[pos]
+        if op != "+" and op != "-" {
+            return value
+        }
+        pos = pos + 1
+        let right = parse_term()
+        if error != "" {
+            return 0
+        }
+        if op == "+" {
+            value = value + right
+        } else {
+            value = value - right
+        }
+    }
+    return value
+}
+
+fn calculate(expression) {
+    source = expression
+    pos = 0
+    error = ""
+    let value = parse_expression()
+    skip_spaces()
+    if error == "" and pos < length(source) {
+        error = "Unexpected character"
+    }
+    if error != "" {
+        return null
+    }
+    return value
+}
+
+let answer = calculate("-3 + (4 * (2 - 5)) / 2")
+if error != "" {
+    print "ERROR: " + error
+} else {
+    print answer
+}
