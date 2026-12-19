@@ -331,6 +331,20 @@ print file_exists("notes.txt")"""
         self.assertAlmostEqual(output[1], 1)
         self.assertAlmostEqual(output[2], 9)
 
+    def test_json_parse_nested_values_and_escaping(self):
+        source = 'let data = json_parse("{\\"name\\":\\"Forever\\",\\"items\\":[1,true,null],\\"message\\":\\"line\\\\nnext\\"}"); print data["name"]; print data["items"]; print data["message"]'
+        self.assertEqual(self.run_program(source), ["Forever", [1, True, None], "line\nnext"])
+
+    def test_json_parse_rejects_malformed_and_duplicate_keys(self):
+        for source in ['json_parse("{")', 'json_parse("{\\"x\\":1,\\"x\\":2}")', 'json_parse("NaN")']:
+            with self.subTest(source=source):
+                with self.assertRaisesRegex(ForeverRuntimeError, "Invalid JSON text"):
+                    self.run_program(source)
+
+    def test_json_parse_requires_string(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "one string argument"):
+            self.run_program("json_parse(12)")
+
     def test_json_stringify_nested_values_and_escaping(self):
         source = 'print json_stringify({"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\\nquote\\""}); print json_stringify(false); print json_stringify(12)'
         self.assertEqual(self.run_program(source), [
