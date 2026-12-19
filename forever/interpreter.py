@@ -889,13 +889,13 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             value = self.evaluate(node[1])
             index = self.evaluate(node[2])
             try:
-                if isinstance(value, list):
+                if isinstance(value, (list, str)):
                     if not isinstance(index, int) or isinstance(index, bool):
-                        raise TypeError("list index must be an integer")
+                        raise TypeError("sequence index must be an integer")
                     return value[index]
                 if isinstance(value, dict):
                     return value[index]
-                raise TypeError("only lists and dictionaries can be indexed")
+                raise TypeError("only lists, strings, and dictionaries can be indexed")
             except (TypeError, IndexError, KeyError) as exc:
                 raise ForeverRuntimeError(f"Cannot access item: {exc}") from exc
         if kind == "unary":
