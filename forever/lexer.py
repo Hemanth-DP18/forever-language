@@ -1,4 +1,4 @@
-"""Tokenizer for Forever v0.2."""
+"""Tokenizer for Forever v0.3."""
 from dataclasses import dataclass
 from .errors import LexerError
 
@@ -71,7 +71,7 @@ class Lexer:
                 self._advance()
                 tokens.append(Token("OP", ch, line, col))
                 continue
-            if ch in "(){}":
+            if ch in "(){}[],":
                 self._advance()
                 tokens.append(Token("PUNCT", ch, line, col))
                 continue

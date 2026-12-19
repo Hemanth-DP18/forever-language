@@ -50,7 +50,6 @@ class Parser:
             name = self.expect("IDENT").value
             self.expect("OP", "=")
             return ("let", name, self.expression())
-        # An identifier followed by '=' is an assignment statement.
         if (self.current().kind == "IDENT"
                 and self.tokens[self.pos + 1].kind == "OP"
                 and self.tokens[self.pos + 1].value == "="):
@@ -61,8 +60,7 @@ class Parser:
             return ("print", self.expression())
         if self.match("WHILE"):
             condition = self.expression()
-            body = self.block()
-            return ("while", condition, body)
+            return ("while", condition, self.block())
         if self.match("IF"):
             condition = self.expression()
             then_body = self.block()
@@ -111,13 +109,30 @@ class Parser:
         elif token.kind == "OP" and token.value in ("-", "+"):
             self.advance()
             left = ("unary", token.value, self.expression(4))
+        elif self.match("PUNCT", "["):
+            items = []
+            if not self.match("PUNCT", "]"):
+                items.append(self.expression())
+                while self.match("PUNCT", ","):
+                    if self.current().kind == "PUNCT" and self.current().value == "]":
+                        break
+                    items.append(self.expression())
+                self.expect("PUNCT", "]")
+            left = ("list", items)
         elif self.match("PUNCT", "("):
             left = self.expression()
             self.expect("PUNCT", ")")
         else:
             raise ParseError(f"Expected an expression at line {token.line}, column {token.column}.")
 
-        while self.current().kind == "OP" and self.current().value in PRECEDENCE:
+        while True:
+            if self.match("PUNCT", "["):
+                index = self.expression()
+                self.expect("PUNCT", "]")
+                left = ("index", left, index)
+                continue
+            if self.current().kind != "OP" or self.current().value not in PRECEDENCE:
+                break
             op = self.current().value
             prec = PRECEDENCE[op]
             if prec < min_prec:
