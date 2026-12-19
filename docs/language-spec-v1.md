@@ -36,7 +36,7 @@ The runtime supports these value types:
 Numbers are Python integers or finite floating-point values produced by numeric literals and operations. The language does not currently define a separate integer type. Strings use either quote style. Supported escapes are `\
 `, `\\t`, `\\r`, `\\\\`, and the active quote character.
 
-List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested. Typed declarations include `int`, `float`, `string`, `bool`, and primitive typed lists such as `list<int>`.
+List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested. Typed declarations include `int`, `float`, `string`, `bool`, primitive typed lists such as `list<int>`, and primitive typed dictionaries such as `dict<string,int>`. Typed dictionaries validate every key and value at declaration and reassignment; supported key and value types are `int`, `float`, `string`, and `bool`.
 
 ## 3. Grammar
 
@@ -54,7 +54,9 @@ statement     = import_stmt | let_stmt | typed_let_stmt | assign_stmt | print_st
 import_stmt   = "import", string ;
 let_stmt      = ( "let" | "var" ), identifier, "=", expression ;
 typed_let_stmt = ( "int" | "float" | "string" | "bool" ), identifier, "=", expression
-              | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression ;
+              | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression
+              | "dict", "<", primitive_type, ",", primitive_type, ">", identifier, "=", expression ;
+primitive_type = "int" | "float" | "string" | "bool" ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
