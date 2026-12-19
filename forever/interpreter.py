@@ -276,6 +276,18 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             self._import_module(statement[1])
         elif kind == "function":
             self.functions[statement[1]] = (statement[2], statement[3])
+        elif kind == "class":
+            if statement[1] in self.classes:
+                raise ForeverRuntimeError(f"Class already defined: {statement[1]}")
+            self.classes[statement[1]] = {
+                name: (parameters, body)
+                for name, parameters, body in statement[2]
+            }
+        elif kind == "member_assign":
+            target = self.evaluate(statement[1])
+            if not isinstance(target, ForeverObject):
+                raise ForeverRuntimeError("Fields can only be assigned on Forever objects")
+            target.fields[statement[2]] = self.evaluate(statement[3])
         elif kind == "try":
             try:
                 self.run(statement[1])
