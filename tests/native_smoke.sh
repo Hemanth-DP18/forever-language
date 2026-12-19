@@ -139,6 +139,12 @@ assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
 assert_json_rejected 'print json_parse("NaN")'
 assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
 assert_json_rejected 'print json_parse("[1,]")'
+printf 'let cyclic = dict()\ndict_set(cyclic, "self", cyclic)\nprint json_stringify(cyclic)\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime serialized a cyclic dictionary as JSON" >&2
+  exit 1
+fi
+
 assert_json_rejected 'print json_parse("\"\\uD800\"")'
 deep_json=""
 depth=0
