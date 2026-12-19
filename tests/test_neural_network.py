@@ -258,5 +258,48 @@ class NeuralNetworkTests(unittest.TestCase):
 
 
 
+    def test_early_stopping_tracks_validation_and_restores_best_model(self):
+        output = self.run_program(
+            'let model = nn_create_deep([1, 4, 3, 1], 13, "tanh")\n'
+            'let trained = nn_train_early_stop(model, [[0], [1], [2]], [[1], [3], [5]], '
+            '[[0.5], [1.5]], [[2], [4]], 40, 0.02, 5, 0.0, 2, 17, true)\n'
+            'print trained["best_epoch"]\n'
+            'print trained["stopped_early"]\n'
+            'print trained["validation_history"]\n'
+            'print trained["training_history"]\n'
+            'print nn_predict(trained, [1.0])'
+        )
+        self.assertGreater(output[0], 0)
+        self.assertEqual(len(output[2]), len(output[3]))
+        self.assertGreaterEqual(len(output[2]), 1)
+        self.assertEqual(len(output[4]), 1)
+
+    def test_early_stopping_halts_after_patience(self):
+        output = self.run_program(
+            'let model = nn_create(1, 3, 1, 5)\n'
+            'let trained = nn_train_early_stop(model, [[0], [1]], [[0], [1]], '
+            '[[0.5]], [[100]], 20, 0.000000001, 2, 1000000000.0, 1, 3, false)\n'
+            'print trained["best_epoch"]\n'
+            'print trained["stopped_early"]\n'
+            'print trained["validation_history"]'
+        )
+        self.assertEqual(output[0], 0)
+        self.assertTrue(output[1])
+        self.assertEqual(len(output[2]), 2)
+
+    def test_early_stopping_validates_patience_and_min_delta(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "patience must be"):
+            self.run_program(
+                "let model = nn_create(1, 2, 1)\n"
+                "nn_train_early_stop(model, [[1]], [[1]], [[1]], [[1]], 2, 0.01, 0)"
+            )
+        with self.assertRaisesRegex(ForeverRuntimeError, "min_delta must not be negative"):
+            self.run_program(
+                "let model = nn_create(1, 2, 1)\n"
+                "nn_train_early_stop(model, [[1]], [[1]], [[1]], [[1]], 2, 0.01, 1, -0.1)"
+            )
+
+
+
 if __name__ == "__main__":
     unittest.main()
