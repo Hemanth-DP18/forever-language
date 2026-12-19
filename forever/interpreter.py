@@ -9,6 +9,41 @@ from .errors import ForeverError, RuntimeError as ForeverRuntimeError
 from .neural import NeuralNetworkMixin
 from .agents import AgentRuntimeMixin
 
+def _validate_json_value(value, depth=0, active=None):
+    if depth > 64:
+        raise ValueError("JSON nesting exceeds maximum depth 64")
+    if active is None:
+        active = set()
+    if isinstance(value, str):
+        if any(0xd800 <= ord(character) <= 0xdfff for character in value):
+            raise ValueError("unpaired Unicode surrogate in JSON string")
+        return
+    if isinstance(value, list):
+        identity = id(value)
+        if identity in active:
+            raise ValueError("cyclic values are not JSON-compatible")
+        active.add(identity)
+        for item in value:
+            _validate_json_value(item, depth + 1, active)
+        active.remove(identity)
+        return
+    if isinstance(value, dict):
+        identity = id(value)
+        if identity in active:
+            raise ValueError("cyclic values are not JSON-compatible")
+        active.add(identity)
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ValueError("JSON object keys must be strings")
+            _validate_json_value(key, depth + 1, active)
+            _validate_json_value(item, depth + 1, active)
+        active.remove(identity)
+        return
+    if value is None or isinstance(value, (bool, int, float)):
+        return
+    raise ValueError(f"unsupported JSON value type: {type(value).__name__}")
+
+
 def _strict_json_loads(text):
     def reject_constant(value):
         raise ValueError(f"non-standard JSON constant: {value}")
@@ -26,22 +61,7 @@ def _strict_json_loads(text):
         parse_constant=reject_constant,
         object_pairs_hook=reject_duplicate_keys,
     )
-
-    def validate_unicode(item, depth=0):
-        if depth > 64:
-            raise ValueError("JSON nesting exceeds maximum depth 64")
-        if isinstance(item, str):
-            if any(0xd800 <= ord(character) <= 0xdfff for character in item):
-                raise ValueError("unpaired Unicode surrogate in JSON string")
-        elif isinstance(item, list):
-            for child in item:
-                validate_unicode(child, depth + 1)
-        elif isinstance(item, dict):
-            for key, child in item.items():
-                validate_unicode(key, depth + 1)
-                validate_unicode(child, depth + 1)
-
-    validate_unicode(value)
+    _validate_json_value(value)
     return value
 
 class _ReturnSignal(Exception):
@@ -462,6 +482,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if len(arguments) != 1:
                 raise ForeverRuntimeError("json_stringify expects 1 argument")
             try:
+                _validate_json_value(arguments[0])
                 return json.dumps(arguments[0], allow_nan=False, ensure_ascii=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Value must contain JSON-compatible values: {exc}") from exc
@@ -476,6 +497,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                     raise ForeverRuntimeError("Unsupported neural network model format version")
                 model["model_format_version"] = 1
             try:
+                _validate_json_value(model)
                 content = json.dumps(model, allow_nan=False, ensure_ascii=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Model must contain JSON-compatible values: {exc}") from exc
