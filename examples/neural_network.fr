@@ -21,3 +21,10 @@ let batch_model = nn_create_deep([1, 6, 4, 1], 11, "relu")
 let batch_trained = nn_train_batches(batch_model, [[0], [1], [2], [3]], [[1], [3], [5], [7]], 200, 0.01, 2, 42, true)
 print nn_predict(batch_trained, [1.5])
 print nn_evaluate(batch_trained, [[0], [1], [2], [3]], [[1], [3], [5], [7]])
+
+# Monitor validation error and keep the best observed model.
+let validation_model = nn_create_deep([1, 6, 4, 1], 15, "tanh")
+let best_model = nn_train_early_stop(validation_model, [[0], [1], [2], [3]], [[1], [3], [5], [7]], [[0.5], [1.5], [2.5]], [[2], [4], [6]], 100, 0.01, 8, 0.0001, 2, 42, true)
+print best_model["best_epoch"]
+print best_model["validation_history"]
+print nn_predict(best_model, [1.5])

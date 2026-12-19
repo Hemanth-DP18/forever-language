@@ -1,5 +1,6 @@
 """Tree-walking interpreter for Forever v0.7."""
 import csv
+import copy
 import json
 import math
 import random
@@ -559,6 +560,52 @@ class Interpreter:
                 trained = self._nn_train(trained, batch_features, batch_targets, 1, rate)
         return trained
 
+    def _nn_train_early_stop(self, model, features, targets, validation_features,
+                             validation_targets, epochs=100, learning_rate=0.01,
+                             patience=10, min_delta=0.0, batch_size=32,
+                             seed=42, shuffle=True):
+        if not isinstance(epochs, int) or isinstance(epochs, bool) or not 1 <= epochs <= 100000:
+            raise ForeverRuntimeError("nn_train_early_stop epochs must be an integer from 1 to 100000")
+        if not isinstance(patience, int) or isinstance(patience, bool) or not 1 <= patience <= 100000:
+            raise ForeverRuntimeError("nn_train_early_stop patience must be an integer from 1 to 100000")
+        threshold = self._number(min_delta, "min_delta")
+        if threshold < 0:
+            raise ForeverRuntimeError("nn_train_early_stop min_delta must not be negative")
+        # Validate the held-out dataset before starting any training updates.
+        initial_metrics = self._nn_evaluate(model, validation_features, validation_targets)
+        trained = model
+        best_model = copy.deepcopy(model)
+        best_score = initial_metrics["mse"]
+        best_epoch = 0
+        stale_epochs = 0
+        training_history, validation_history = [], []
+        stopped_early = False
+        for epoch in range(epochs):
+            previous_losses = len(trained.get("loss_history", []))
+            trained = self._nn_train_batches(
+                trained, features, targets, 1, learning_rate,
+                batch_size, seed + epoch, shuffle
+            )
+            new_losses = trained.get("loss_history", [])[previous_losses:]
+            training_history.append(sum(new_losses) / len(new_losses) if new_losses else 0.0)
+            score = self._nn_evaluate(trained, validation_features, validation_targets)["mse"]
+            validation_history.append(score)
+            if score < best_score - threshold:
+                best_score = score
+                best_epoch = epoch + 1
+                best_model = copy.deepcopy(trained)
+                stale_epochs = 0
+            else:
+                stale_epochs += 1
+                if stale_epochs >= patience:
+                    stopped_early = epoch + 1 < epochs
+                    break
+        best_model["training_history"] = training_history
+        best_model["validation_history"] = validation_history
+        best_model["best_epoch"] = best_epoch
+        best_model["stopped_early"] = stopped_early
+        return best_model
+
     def _classification_counts(self, actual, predicted, positive_label=1):
         if not isinstance(actual, list) or not isinstance(predicted, list):
             raise ForeverRuntimeError("metric inputs must be lists")
@@ -723,6 +770,12 @@ class Interpreter:
             if len(arguments) != 3:
                 raise ForeverRuntimeError("nn_evaluate expects model, features, and targets")
             return self._nn_evaluate(*arguments)
+        if name == "nn_train_early_stop":
+            if len(arguments) not in (5, 6, 7, 8, 9, 10, 11, 12):
+                raise ForeverRuntimeError("nn_train_early_stop expects model, training features and targets, validation features and targets, and optional training settings")
+            defaults = [100, 0.01, 10, 0.0, 32, 42, True]
+            values = list(arguments) + defaults[len(arguments) - 5:]
+            return self._nn_train_early_stop(*values)
         if name == "nn_train_batches":
             if len(arguments) not in (3, 4, 5, 6, 7, 8):
                 raise ForeverRuntimeError("nn_train_batches expects model, features, targets, optional epochs, learning rate, batch size, seed, and shuffle")
@@ -832,7 +885,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
