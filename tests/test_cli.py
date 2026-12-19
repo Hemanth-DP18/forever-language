@@ -17,7 +17,7 @@ class CLITests(unittest.TestCase):
         self.assertEqual(result.stdout.strip(), f"Forever {__version__}")
 
     def test_package_version_is_current_release(self):
-        self.assertEqual(__version__, "1.18.0")
+        self.assertEqual(__version__, "1.19.0")
 
 
 if __name__ == "__main__":
