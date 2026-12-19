@@ -250,3 +250,8 @@ Hosts may persist the JSON-compatible value returned by `UpdateManager.export_re
 ### Agent task execution
 
 `task_run(agent, task, tool_name, arguments)` requires a pending task owned by the supplied agent. It transitions the task to running, invokes the existing permission-checked `agent_call` path, and records the result and completed status. If the host tool fails or permission checks reject the call, the task is marked failed with an error result and the runtime error is re-raised. The tool must be explicitly allowed by the agent and registered by the host.
+
+
+### Multi-step agent workflows
+
+`task_run_steps(agent, task, steps)` requires a pending task owned by the agent and a non-empty list of step dictionaries. Each step contains exactly `tool` (string) and `args` (list). Steps execute sequentially through the permission-checked host tool call path. The task records each completed step; on a failure it records the failed step and error, marks the task failed, and re-raises the runtime error. Later steps are not run.
