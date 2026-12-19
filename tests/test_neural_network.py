@@ -14,7 +14,7 @@ class NeuralNetworkTests(unittest.TestCase):
         output = self.run_program(
             "let model = nn_create(1, 4, 1, 7)\n"
             "let before = nn_predict(model, [0.5])\n"
-            "let trained = nn_train(model, [[0], [1], [2]], [[1], [3], [5]], 300, 0.03)\n"
+            "let trained = nnn_train(model, [[0], [1], [2]], [[1], [3], [5]], 300, 0.03)\n"
             "print before\n"
             "print nn_predict(trained, [1.5])\n"
             "print model[\"loss_history\"]\n"
@@ -58,18 +58,18 @@ class NeuralNetworkTests(unittest.TestCase):
 
     def test_training_checks_dataset_dimensions(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "dimensions do not match"):
-            self.run_program("let model = nn_create(2, 3, 1)\nn_train(model, [[1]], [[1]], 2)")
+            self.run_program("let model = nn_create(2, 3, 1)\nnn_train(model, [[1]], [[1]], 2)")
 
     def test_training_checks_epoch_and_learning_rate(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "epochs must be"):
-            self.run_program("let model = nn_create(1, 2, 1)\nn_train(model, [[1]], [[1]], 0)")
+            self.run_program("let model = nn_create(1, 2, 1)\nnn_train(model, [[1]], [[1]], 0)")
         with self.assertRaisesRegex(ForeverRuntimeError, "learning rate"):
-            self.run_program("let model = nn_create(1, 2, 1)\nn_train(model, [[1]], [[1]], 2, 0)")
+            self.run_program("let model = nn_create(1, 2, 1)\nnn_train(model, [[1]], [[1]], 2, 0)")
 
     def test_training_does_not_mutate_original_model(self):
         output = self.run_program(
             "let model = nn_create(1, 2, 1)\n"
-            "let trained = nn_train(model, [[0], [1]], [[0], [1]], 5, 0.01)\n"
+            "let trained = nnn_train(model, [[0], [1]], [[0], [1]], 5, 0.01)\n"
             "print model[\"weights_input_hidden\"]\n"
             "print trained[\"weights_input_hidden\"]"
         )
