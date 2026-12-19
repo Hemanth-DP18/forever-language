@@ -64,6 +64,12 @@ def _strict_json_loads(text):
     _validate_json_value(value)
     return value
 
+class _BreakSignal(Exception):
+    pass
+
+class _ContinueSignal(Exception):
+    pass
+
 class _ReturnSignal(Exception):
     def __init__(self, value):
         self.value = value
@@ -85,6 +91,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             raise ValueError('max_tool_calls must be a non-negative integer')
         self.max_tool_calls = max_tool_calls
         self.tool_call_count = 0
+        self.loop_depth = 0
 
     def run(self, statements):
         for statement in statements:
@@ -187,6 +194,14 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             except ForeverError as exc:
                 self._set_variable(statement[2], str(exc), declare=True)
                 self.run(statement[3])
+        elif kind == "break":
+            if self.loop_depth == 0:
+                raise ForeverRuntimeError("'break' can only be used inside a loop")
+            raise _BreakSignal()
+        elif kind == "continue":
+            if self.loop_depth == 0:
+                raise ForeverRuntimeError("'continue' can only be used inside a loop")
+            raise _ContinueSignal()
         elif kind == "return":
             if not self.scopes:
                 raise ForeverRuntimeError("'return' can only be used inside a function")
@@ -205,8 +220,33 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if body is not None:
                 self.run(body)
         elif kind == "while":
-            while self.evaluate(statement[1]):
-                self.run(statement[2])
+            self.loop_depth += 1
+            try:
+                while self.evaluate(statement[1]):
+                    try:
+                        self.run(statement[2])
+                    except _ContinueSignal:
+                        continue
+                    except _BreakSignal:
+                        break
+            finally:
+                self.loop_depth -= 1
+        elif kind == "for":
+            iterable = self.evaluate(statement[2])
+            if not isinstance(iterable, (list, tuple, str, dict)):
+                raise ForeverRuntimeError("'for' loop requires a list, string, or dictionary")
+            self.loop_depth += 1
+            try:
+                for item in iterable:
+                    self._set_variable(statement[1], item, declare=True)
+                    try:
+                        self.run(statement[3])
+                    except _ContinueSignal:
+                        continue
+                    except _BreakSignal:
+                        break
+            finally:
+                self.loop_depth -= 1
 
     @staticmethod
     def _number(value, label="value"):
@@ -608,6 +648,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 raise ForeverRuntimeError(f"Cannot access item: {exc}") from exc
         if kind == "unary":
             value = self.evaluate(node[2])
+            if node[1] == "not":
+                return not value
             try:
                 return -value if node[1] == "-" else +value
             except TypeError as exc:
@@ -615,6 +657,10 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if kind == "binary":
             op = node[1]
             left = self.evaluate(node[2])
+            if op == "and":
+                return self.evaluate(node[3]) if left else left
+            if op == "or":
+                return left if left else self.evaluate(node[3])
             right = self.evaluate(node[3])
             try:
                 operations = {
