@@ -4,7 +4,7 @@ This directory contains a standalone C11 runtime prototype. It is intentionally 
 
 Current supported subset:
 - UTF-8 source files with comments, newlines and semicolon separators;
-- numeric, string, Boolean, null, list and dictionary values;
+- numeric, string, Boolean, null, list and dictionary values;\n- recursive typed collection declarations such as `list<list<int>>` and `dict<string,list<int>>`; native typed dictionaries currently require string keys;
 - variables, declaration and reassignment;
 - arithmetic, numeric comparisons, string concatenation and equality;
 - `print`, `if/else`, and `while`;
