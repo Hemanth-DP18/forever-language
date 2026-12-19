@@ -1,0 +1,8 @@
+let people = load_csv("examples/native_people.csv")
+print people[0]["name"]
+print people[0]["city"]
+print people[0]["note"]
+print people[1]["score"]
+let raw = load_csv("examples/native_raw.csv", false)
+print raw[1][0]
+print raw[1][1]
