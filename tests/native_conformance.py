@@ -55,6 +55,8 @@ def main():
         ("typed-dictionary-rejects-nested-wrong-value", 'dict<string,list<int>> groups = {"a": [1, "bad"]}', None, "value does not match declared variable type"),
         ("typed-nested-list-reassignment", 'list<list<int>> matrix = [[1]]\nmatrix = [[8, 9]]\nprint matrix[0][1]', "9", None),
         ("typed-nested-list-rejects-bad-reassignment", 'list<list<int>> matrix = [[1]]\nmatrix = [[8, "bad"]]', None, "value does not match declared variable type"),
+        ("division-by-zero-reports-operator-line", 'let x = 7\nlet y = 0\nlet z = x / y', None, "line 3: division by zero"),
+        ("remainder-by-zero-reports-operator-line", 'let x = 7\nlet y = 0\nlet z = x % y', None, "line 3: division by zero"),
     ]
 
     failures = []
