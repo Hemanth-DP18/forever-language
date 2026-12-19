@@ -78,6 +78,54 @@ person.walk()"""
         with self.assertRaisesRegex(ForeverRuntimeError, "has no method"):
             self.run_program(source)
 
+    def test_inheritance_uses_parent_methods_and_fields(self):
+        source = """class Animal {
+    fn init(name) {
+        this.name = name
+    }
+    fn speak() {
+        return "..."
+    }
+}
+class Dog extends Animal {
+    fn bark() {
+        return this.name + " says woof"
+    }
+}
+let dog = new Dog("Milo")
+print(dog.bark())
+print(dog.speak())"""
+        self.assertEqual(self.run_program(source), ["Milo says woof", "..."])
+
+    def test_inheritance_allows_method_overrides(self):
+        source = """class Animal {
+    fn speak() {
+        return "generic"
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return "woof"
+    }
+}
+let dog = new Dog()
+print(dog.speak())"""
+        self.assertEqual(self.run_program(source), ["woof"])
+
+    def test_inheritance_requires_parent_to_be_defined(self):
+        source = """class Dog extends Animal {
+    fn bark() {
+        return "woof"
+    }
+}"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "must be defined before"):
+            self.run_program(source)
+
+    def test_class_cannot_extend_itself(self):
+        from forever.errors import ParseError
+        with self.assertRaisesRegex(ParseError, "cannot extend itself"):
+            self.run_program("class Loop extends Loop {}")
+
     def test_print_string(self):
         self.assertEqual(self.run_program('print "Hello"'), ["Hello"])
 
