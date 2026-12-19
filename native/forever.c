@@ -310,6 +310,26 @@ static char *json_read_string(JsonReader *reader) {
     while (reader->source[reader->position] && reader->source[reader->position] != '"') {
         unsigned char ch = (unsigned char)reader->source[reader->position++];
         if (ch < 0x20) { reader->failed = 1; break; }
+        if (ch >= 0x80) {
+            size_t start = reader->position - 1;
+            unsigned codepoint, minimum;
+            size_t width;
+            if (ch >= 0xc2 && ch <= 0xdf) { codepoint = ch & 0x1f; minimum = 0x80; width = 2; }
+            else if (ch >= 0xe0 && ch <= 0xef) { codepoint = ch & 0x0f; minimum = 0x800; width = 3; }
+            else if (ch >= 0xf0 && ch <= 0xf4) { codepoint = ch & 0x07; minimum = 0x10000; width = 4; }
+            else { reader->failed = 1; break; }
+            for (size_t i = 1; i < width; i++) {
+                unsigned char continuation = (unsigned char)reader->source[reader->position++];
+                if ((continuation & 0xc0) != 0x80) { reader->failed = 1; break; }
+                codepoint = (codepoint << 6) | (continuation & 0x3f);
+            }
+            if (reader->failed || codepoint < minimum || codepoint > 0x10ffff ||
+                (codepoint >= 0xd800 && codepoint <= 0xdfff) ||
+                !json_append(&buffer, reader->source + start, width)) {
+                reader->failed = 1; break;
+            }
+            continue;
+        }
         if (ch == '\\') {
             char escaped = reader->source[reader->position++];
             if (!escaped) { reader->failed = 1; break; }
