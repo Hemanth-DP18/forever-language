@@ -11,7 +11,7 @@ This document describes the language that the current interpreter implements. It
 - A program is UTF-8 text.
 - Spaces, tabs, and carriage returns separate tokens and are otherwise ignored.
 - A newline or semicolon ends a statement.
-- A comment begins with `#` and continues to the end of the line.
+- A comment begins with `#` or `//` and continues to the end of the line.
 - Statements inside a block are enclosed in `{` and `}`.
 - Empty lines are allowed.
 - Identifiers begin with a Unicode letter or underscore and continue with Unicode letters, digits, or underscores.
@@ -54,7 +54,7 @@ assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", block ] ;
 while_stmt    = "while", expression, block ;
-function_stmt = "fn", identifier, "(", [ identifier, { ",", identifier } ], ")", block ;
+function_stmt = ("fn" | "function"), identifier, "(", [ identifier, { ",", identifier } ], ")", block ;
 return_stmt   = "return", [ expression ] ;
 try_stmt      = "try", block, "catch", identifier, block ;
 
@@ -79,7 +79,7 @@ A call suffix can only be applied to a named function. Chained indexing is suppo
 
 ### Variables
 
-`let name = expression` declares a variable. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
+`let name = expression` or `var name = expression` declares a variable. Both spellings currently have the same mutable-variable behavior. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
 
 Variables declared inside a function belong to that function call. A function can read and update global variables. The current implementation does not provide closures or block-local scopes for `if`, `while`, or `try` blocks.
 
