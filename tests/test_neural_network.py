@@ -301,5 +301,52 @@ class NeuralNetworkTests(unittest.TestCase):
 
 
 
+    def test_softmax_classifier_trains_and_predicts_classes(self):
+        output = self.run_program(
+            'let model = nn_create_classifier([2, 5, 2], 7, "tanh")\n'
+            'let trained = nn_train(model, [[-2, 0], [-1, 0], [1, 0], [2, 0]], '
+            '[[1, 0], [1, 0], [0, 1], [0, 1]], 350, 0.04)\n'
+            'print nn_predict(trained, [-1.5, 0])\n'
+            'print nn_classify(trained, [-1.5, 0])\n'
+            'print nn_classify_many(trained, [[-2, 0], [-1, 0], [1, 0], [2, 0]])\n'
+            'print trained["loss_history"][0]\n'
+            'print trained["loss_history"][349]'
+        )
+        self.assertAlmostEqual(sum(output[0]), 1.0, places=6)
+        self.assertEqual(output[1], 0)
+        self.assertEqual(output[2], [0, 0, 1, 1])
+        self.assertLess(output[4], output[3])
+
+    def test_classifier_rejects_invalid_targets_and_non_classifier(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "sum to 1"):
+            self.run_program(
+                "let model = nn_create_classifier([2, 3, 2])\n"
+                "nn_train(model, [[0, 1]], [[0.2, 0.2]], 1)"
+            )
+        with self.assertRaisesRegex(ForeverRuntimeError, "at least 2 output classes"):
+            self.run_program("nn_create_classifier([2, 3, 1])")
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects a classifier"):
+            self.run_program(
+                "let model = nn_create_deep([2, 3, 2])\n"
+                "nn_classify(model, [1, 2])"
+            )
+
+    def test_classifier_save_and_load_preserves_softmax(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            output = []
+            run_source(
+                'let model = nn_create_classifier([2, 4, 2], 8)\n'
+                'save_model("classifier.json", model)\n'
+                'let restored = load_model("classifier.json")\n'
+                'print nn_predict(restored, [0.2, 0.4])\n'
+                'print nn_classify(restored, [0.2, 0.4])',
+                output=output.append, base_dir=folder
+            )
+            self.assertAlmostEqual(sum(output[0]), 1.0, places=6)
+            self.assertIn(output[1], (0, 1))
+
+
+
 if __name__ == "__main__":
     unittest.main()
