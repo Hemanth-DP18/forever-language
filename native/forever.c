@@ -468,6 +468,50 @@ static Value primary(Parser *p) {
                         if (!p->failed) builtin_result = (Value){.kind=V_LIST, .list=out};
                     }
                 }
+            } else if (!strcmp(name, "linear_fit")) {
+                if (argc != 2 || args[0].kind != V_LIST || args[1].kind != V_LIST ||
+                    !args[0].list || !args[1].list || !args[0].list->length ||
+                    args[0].list->length != args[1].list->length)
+                    error_at(p, "linear_fit needs equally sized, non-empty x and y lists");
+                else {
+                    size_t count = args[0].list->length;
+                    double x_sum = 0, y_sum = 0;
+                    for (size_t i = 0; i < count; i++) {
+                        Value x = args[0].list->items[i], y = args[1].list->items[i];
+                        if (x.kind != V_NUM || y.kind != V_NUM) { error_at(p, "linear_fit requires numeric lists"); break; }
+                        x_sum += x.number; y_sum += y.number;
+                    }
+                    double x_mean = x_sum / (double)count, y_mean = y_sum / (double)count;
+                    double numerator = 0, denominator = 0;
+                    for (size_t i = 0; !p->failed && i < count; i++) {
+                        double x = args[0].list->items[i].number, y = args[1].list->items[i].number;
+                        numerator += (x - x_mean) * (y - y_mean);
+                        denominator += (x - x_mean) * (x - x_mean);
+                    }
+                    if (!p->failed && denominator == 0) error_at(p, "linear_fit needs at least two distinct x values");
+                    if (!p->failed) {
+                        double slope = numerator / denominator;
+                        Value model = dict_value();
+                        if (!model.dict || !dict_set(model.dict, "slope", number_value(slope)) ||
+                            !dict_set(model.dict, "intercept", number_value(y_mean - slope * x_mean)))
+                            error_at(p, "could not create linear model");
+                        else builtin_result = model;
+                    }
+                }
+            } else if (!strcmp(name, "predict")) {
+                if (argc != 2 || args[0].kind != V_DICT || !args[0].dict || args[1].kind != V_NUM)
+                    error_at(p, "predict expects a linear_fit model and numeric input");
+                else {
+                    int slope_index = dict_find(args[0].dict, "slope");
+                    int intercept_index = dict_find(args[0].dict, "intercept");
+                    if (slope_index < 0 || intercept_index < 0 ||
+                        args[0].dict->items[slope_index].value.kind != V_NUM ||
+                        args[0].dict->items[intercept_index].value.kind != V_NUM)
+                        error_at(p, "predict expects a model returned by linear_fit");
+                    else builtin_result = number_value(
+                        args[0].dict->items[slope_index].value.number * args[1].number +
+                        args[0].dict->items[intercept_index].value.number);
+                }
             } else if (!strcmp(name, "dict")) {
                 if (argc != 0) error_at(p, "dict expects no arguments");
                 else builtin_result = dict_value();
