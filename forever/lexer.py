@@ -12,7 +12,7 @@ class Token:
 KEYWORDS = {"let": "LET", "var": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
             "if": "IF", "else": "ELSE", "while": "WHILE",
             "fn": "FN", "function": "FN", "return": "RETURN", "import": "IMPORT",
-            "try": "TRY", "catch": "CATCH"}
+            "try": "TRY", "catch": "CATCH", "for": "FOR", "in": "IN", "break": "BREAK", "continue": "CONTINUE", "and": "AND", "or": "OR", "not": "NOT"}
 
 class Lexer:
     def __init__(self, source: str):
