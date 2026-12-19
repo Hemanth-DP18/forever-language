@@ -351,6 +351,10 @@ print file_exists("notes.txt")"""
             ['{"rocket":"🚀","values":[0,0.0015],"empty":[]}'],
         )
 
+    def test_json_parse_rejects_unpaired_unicode_surrogates(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "unpaired Unicode surrogate"):
+            self.run_program(r'json_parse("\"\\uD800\"")')
+
     def test_json_parse_requires_string(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "one string argument"):
             self.run_program("json_parse(12)")
