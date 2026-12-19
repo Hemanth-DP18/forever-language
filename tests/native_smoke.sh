@@ -295,5 +295,30 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native neural evaluation accepted targets with the wrong output width" >&2
   exit 1
 fi
+# Native classification evaluation reports confusion and per-class metrics.
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,2],"hidden_activation":"tanh","output_activation":"softmax","weights":[[[0]],[[0],[0]]],"biases":[[0],[2,0]]}' > build/native-nn-model.json
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+let metrics = nn_classification_evaluate(model, [[1], [-1]], [[1, 0], [0, 1]])
+print metrics["accuracy"]
+print metrics["confusion_matrix"]
+print metrics["macro_f1"]
+EOF
+actual_classification="$( "$binary" "$invalid_program" )"
+expected_classification='0.5
+[[1, 0], [1, 0]]
+0.333333333333333'
+if [ "$actual_classification" != "$expected_classification" ]; then
+  printf 'native classification evaluation mismatch: expected %s, got %s\\n' "$expected_classification" "$actual_classification" >&2
+  exit 1
+fi
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+print nn_classification_evaluate(model, [[1]], [[1, 1]])
+EOF
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native classification evaluation accepted invalid target dimensions" >&2
+  exit 1
+fi
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
