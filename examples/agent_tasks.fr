@@ -1,0 +1,10 @@
+# Define an agent and track a task without granting external tools.
+let assistant = agent("study_helper", "Help organize study tasks", [])
+let task = task_create(assistant, "Prepare a revision checklist")
+
+task_update(task, "running")
+task_update(task, "completed", "Revision checklist prepared")
+
+print task["status"]
+print task["result"]
+print task["history"]
