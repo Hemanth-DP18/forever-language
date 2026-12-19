@@ -31,6 +31,26 @@ main()"""
         run_source("print(2 + 3 * 4)", output=output.append)
         self.assertEqual(output, [14])
 
+    def test_c_style_for_loop(self):
+        output = []
+        source = """for (var i = 0; i < 5; i = i + 1) {
+    if (i == 2) { continue }
+    print(i)
+}"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [0, 1, 3, 4])
+
+    def test_c_style_for_loop_break(self):
+        output = []
+        source = """let total = 0
+for (let i = 1; i <= 5; i = i + 1) {
+    if (i == 4) { break }
+    total = total + i
+}
+print(total)"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [6])
+
     def test_for_loop_with_break_and_continue(self):
         output = []
         source = """let total = 0
