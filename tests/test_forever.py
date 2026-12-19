@@ -378,39 +378,39 @@ print work["history"]"""
 
     def test_agent_tool_call_uses_registered_host_tool(self):
         output = []
-        run_source('let helper = agent("helper", "Add numbers", ["add"])\nprint agent_call(helper, "add", [7, 8])',
-                   output=output.append, tools={"add": lambda a, b: a + b})
+        source = 'let helper = agent("helper", "Add numbers", ["add"]); print agent_call(helper, "add", [7, 8])'
+        run_source(source, output=output.append, tools={"add": lambda a, b: a + b})
         self.assertEqual(output, [15])
 
     def test_agent_cannot_call_unapproved_tool(self):
-        source = 'let helper = agent("helper", "Only add", [])\nagent_call(helper, "add", [1, 2])'
+        source = 'let helper = agent("helper", "Only add", []); agent_call(helper, "add", [1, 2])'
         with self.assertRaisesRegex(ForeverRuntimeError, "not allowed"):
             run_source(source, tools={"add": lambda a, b: a + b})
 
     def test_agent_cannot_call_unregistered_tool(self):
-        source = 'let helper = agent("helper", "Use add", ["add"])\nagent_call(helper, "add", [1, 2])'
+        source = 'let helper = agent("helper", "Use add", ["add"]); agent_call(helper, "add", [1, 2])'
         with self.assertRaisesRegex(ForeverRuntimeError, "not registered"):
             run_source(source)
 
     def test_agent_tool_call_limit(self):
-        source = 'let helper = agent("helper", "Use add", ["add"])\nagent_call(helper, "add", [1, 2])\nagent_call(helper, "add", [3, 4])'
+        source = 'let helper = agent("helper", "Use add", ["add"]); agent_call(helper, "add", [1, 2]); agent_call(helper, "add", [3, 4])'
         with self.assertRaisesRegex(ForeverRuntimeError, "tool-call limit"):
             run_source(source, tools={"add": lambda a, b: a + b}, max_tool_calls=1)
 
     def test_agent_tool_failure_becomes_language_error(self):
         def broken():
             raise ValueError("service unavailable")
-        source = 'let helper = agent("helper", "Use broken tool", ["broken"])\nagent_call(helper, "broken", [])'
+        source = 'let helper = agent("helper", "Use broken tool", ["broken"]); agent_call(helper, "broken", [])'
         with self.assertRaisesRegex(ForeverRuntimeError, "service unavailable"):
             run_source(source, tools={"broken": broken})
 
     def test_task_rejects_invalid_status_transition(self):
-        source = 'let helper = agent("helper", "Work", [])\nlet work = task_create(helper, "task")\ntask_update(work, "completed")'
+        source = 'let helper = agent("helper", "Work", []); let work = task_create(helper, "task"); task_update(work, "completed")'
         with self.assertRaisesRegex(ForeverRuntimeError, "invalid task status transition"):
             run_source(source)
 
     def test_task_cannot_restart_after_completion(self):
-        source = 'let helper = agent("helper", "Work", [])\nlet work = task_create(helper, "task")\ntask_update(work, "running")\ntask_update(work, "completed")\ntask_update(work, "running")'
+        source = 'let helper = agent("helper", "Work", []); let work = task_create(helper, "task"); task_update(work, "running"); task_update(work, "completed"); task_update(work, "running")'
         with self.assertRaisesRegex(ForeverRuntimeError, "invalid task status transition"):
             run_source(source)
 
@@ -419,7 +419,7 @@ print work["history"]"""
             self.run_program('agent("helper", "Work", [1])')
 
     def test_agent_call_requires_argument_list(self):
-        source = 'let helper = agent("helper", "Use add", ["add"])\nagent_call(helper, "add", 4)'
+        source = 'let helper = agent("helper", "Use add", ["add"]); agent_call(helper, "add", 4)'
         with self.assertRaisesRegex(ForeverRuntimeError, "argument list"):
             run_source(source, tools={"add": lambda value: value})
 
