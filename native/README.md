@@ -22,6 +22,8 @@ Current supported subset:
 
 Not yet supported: neural-network APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
 
+For dictionaries marked with `kind: "dense_nn"`, native `save_model` writes `model_format_version: 1`. `load_model` treats a missing version as legacy version 0 and rejects invalid or newer unsupported versions. The native runtime can persist these JSON values, but it does not yet provide neural-network execution APIs.
+
 Build and run:
 
 ```sh
