@@ -239,10 +239,10 @@ class NeuralNetworkTests(unittest.TestCase):
             'let trained = nn_train_batches(model, [[0], [1], [2]], '
             '[[1], [3], [5]], 4, 0.01, 2, 4, false)\\n'
             'print nn_predict(trained, [1])\\n'
-            'print len(trained["loss_history"])'
+            'print trained["loss_history"]'
         )
         self.assertEqual(len(output[0]), 1)
-        self.assertEqual(output[1], 8)
+        self.assertEqual(len(output[1]), 8)
 
     def test_mini_batch_training_validates_options(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "batch_size"):
