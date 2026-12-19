@@ -391,6 +391,83 @@ static Value primary(Parser *p) {
                         if (!p->failed) builtin_result = (Value){.kind=V_LIST, .list=list};
                     }
                 }
+            } else if (!strcmp(name, "shape")) {
+                if (argc != 1 || args[0].kind != V_LIST || !args[0].list) error_at(p, "shape expects one list");
+                else {
+                    List *dims = (List *)calloc(1, sizeof(List));
+                    if (!dims) error_at(p, "out of memory creating shape");
+                    else if (!list_append(dims, number_value((double)args[0].list->length))) error_at(p, "out of memory creating shape");
+                    else if (args[0].list->length && args[0].list->items[0].kind == V_LIST) {
+                        size_t cols = args[0].list->items[0].list ? args[0].list->items[0].list->length : 0;
+                        for (size_t i = 0; i < args[0].list->length; i++) {
+                            Value row = args[0].list->items[i];
+                            if (row.kind != V_LIST || !row.list || row.list->length != cols) { error_at(p, "shape requires a rectangular matrix"); break; }
+                        }
+                        if (!p->failed) list_append(dims, number_value((double)cols));
+                        builtin_result = (Value){.kind=V_LIST, .list=dims};
+                    } else builtin_result = (Value){.kind=V_LIST, .list=dims};
+                }
+            } else if (!strcmp(name, "transpose")) {
+                if (argc != 1 || args[0].kind != V_LIST || !args[0].list) error_at(p, "transpose expects one matrix");
+                else {
+                    size_t rows = args[0].list->length;
+                    size_t cols = rows && args[0].list->items[0].kind == V_LIST && args[0].list->items[0].list ? args[0].list->items[0].list->length : 0;
+                    if (!rows || !cols) error_at(p, "transpose expects a non-empty rectangular matrix");
+                    else {
+                        List *out = (List *)calloc(1, sizeof(List));
+                        if (!out) error_at(p, "out of memory transposing matrix");
+                        else {
+                            for (size_t i = 0; i < rows; i++) {
+                                Value row = args[0].list->items[i];
+                                if (row.kind != V_LIST || !row.list || row.list->length != cols) { error_at(p, "transpose requires a rectangular matrix"); break; }
+                            }
+                            for (size_t col = 0; !p->failed && col < cols; col++) {
+                                List *new_row = (List *)calloc(1, sizeof(List));
+                                if (!new_row) { error_at(p, "out of memory transposing matrix"); break; }
+                                for (size_t row = 0; row < rows; row++)
+                                    if (!list_append(new_row, args[0].list->items[row].list->items[col])) error_at(p, "out of memory transposing matrix");
+                                if (!p->failed) list_append(out, (Value){.kind=V_LIST, .list=new_row});
+                            }
+                            if (!p->failed) builtin_result = (Value){.kind=V_LIST, .list=out};
+                        }
+                    }
+                }
+            } else if (!strcmp(name, "matmul")) {
+                if (argc != 2 || args[0].kind != V_LIST || args[1].kind != V_LIST || !args[0].list || !args[1].list)
+                    error_at(p, "matmul expects two matrices");
+                else {
+                    size_t rows = args[0].list->length, inner = 0, right_rows = args[1].list->length, cols = 0;
+                    if (!rows || !right_rows || args[0].list->items[0].kind != V_LIST || args[1].list->items[0].kind != V_LIST ||
+                        !args[0].list->items[0].list || !args[1].list->items[0].list) error_at(p, "matmul expects non-empty matrices");
+                    else {
+                        inner = args[0].list->items[0].list->length; cols = args[1].list->items[0].list->length;
+                        if (!inner || !cols || inner != right_rows) error_at(p, "matmul dimensions are incompatible");
+                        for (size_t i = 0; !p->failed && i < rows; i++)
+                            if (args[0].list->items[i].kind != V_LIST || !args[0].list->items[i].list || args[0].list->items[i].list->length != inner)
+                                error_at(p, "matmul requires rectangular numeric matrices");
+                        for (size_t i = 0; !p->failed && i < right_rows; i++)
+                            if (args[1].list->items[i].kind != V_LIST || !args[1].list->items[i].list || args[1].list->items[i].list->length != cols)
+                                error_at(p, "matmul requires rectangular numeric matrices");
+                        List *out = (List *)calloc(1, sizeof(List));
+                        if (!out) error_at(p, "out of memory multiplying matrices");
+                        for (size_t i = 0; !p->failed && i < rows; i++) {
+                            List *row = (List *)calloc(1, sizeof(List));
+                            if (!row) { error_at(p, "out of memory multiplying matrices"); break; }
+                            for (size_t j = 0; j < cols; j++) {
+                                double total = 0;
+                                for (size_t k = 0; k < inner; k++) {
+                                    Value a = args[0].list->items[i].list->items[k];
+                                    Value b = args[1].list->items[k].list->items[j];
+                                    if (a.kind != V_NUM || b.kind != V_NUM) { error_at(p, "matmul requires numeric matrix values"); break; }
+                                    total += a.number * b.number;
+                                }
+                                if (p->failed || !list_append(row, number_value(total))) break;
+                            }
+                            if (!p->failed) list_append(out, (Value){.kind=V_LIST, .list=row});
+                        }
+                        if (!p->failed) builtin_result = (Value){.kind=V_LIST, .list=out};
+                    }
+                }
             } else if (!strcmp(name, "dict")) {
                 if (argc != 0) error_at(p, "dict expects no arguments");
                 else builtin_result = dict_value();

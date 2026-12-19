@@ -24,7 +24,11 @@ dictionary
 6
 3
 11
-[0, 0, 0]'
+[0, 0, 0]
+[3]
+[2, 2]
+[[1, 3], [2, 4]]
+[[19, 22], [43, 50]]'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
