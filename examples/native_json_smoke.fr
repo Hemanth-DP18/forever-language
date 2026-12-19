@@ -1,0 +1,4 @@
+let payload = {"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\nquote\""}
+print json_stringify(payload)
+print json_stringify(false)
+print json_stringify(12)
