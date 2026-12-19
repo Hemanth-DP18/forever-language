@@ -13,7 +13,8 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Runtime type inspection with `type_of(value)`
 - `try { ... } catch error_name { ... }` error handling
 - Project-contained `read_text(path)`, `write_text(path, content)`, and `file_exists(path)`
-- Numerical helpers for vectors and matrices: `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, and `matmul`\n- A simple linear-regression baseline with `linear_fit` and `predict`\n- JSON model persistence with `save_model` and `load_model`, using project-contained file access\n- File operations reject paths that resolve outside the program's project directory
+- Numerical helpers for vectors and matrices: `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, and `matmul`
+- A simple linear-regression baseline with `linear_fit` and `predict`\n- JSON model persistence with `save_model` and `load_model`, using project-contained file access\n- File operations reject paths that resolve outside the program's project directory
 
 ## Example
 
@@ -45,6 +46,7 @@ Python 3.10 or newer is required.
 python -m forever.cli examples/hello.fr
 python -m forever.cli examples/functions.fr
 python -m forever.cli examples/safe_files.fr
+python -m forever.cli examples/ml_basics.fr
 python -m forever.cli --version
 ```
 
@@ -77,7 +79,8 @@ These are goals, not all features of v0.7. The current linear regression helper 
 | --- | --- |
 | 0.1–0.4 | Core language, collections, functions |
 | 0.5 | Modules and imports |
-| 0.6 | Type inspection, error handling, safe file APIs |\n| 0.7 | Numerical operations, linear regression, model data persistence |
+| 0.6 | Type inspection, error handling, safe file APIs |
+| 0.7 | Numerical operations, linear regression, model data persistence |
 | 0.7 | Numerical computing and AI/ML foundations |
 | 0.8 | Agent tools, task state, and controlled execution |
 | 0.9 | Reviewable self-improvement and compiler/bytecode research |
