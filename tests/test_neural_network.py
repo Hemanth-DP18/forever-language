@@ -443,12 +443,12 @@ if __name__ == "__main__":
                 'let model = nn_create_deep([1, 3, 1], 5)\n'
                 'save_model("versioned.json", model)\n'
                 'let restored = load_model("versioned.json")\n'
-                'print model["model_format_version"]\n'
+                'print model\n'
                 'print restored["model_format_version"]\n'
                 'print nn_predict(restored, [0.5])'
                 , output=output.append, base_dir=folder
             )
-            self.assertEqual(output[0], 0)
+            self.assertNotIn("model_format_version", output[0])
             self.assertEqual(output[1], 1)
             self.assertEqual(len(output[2]), 1)
 
