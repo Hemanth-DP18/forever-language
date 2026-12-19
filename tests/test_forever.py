@@ -372,6 +372,23 @@ print file_exists("notes.txt")"""
             "12",
         ])
 
+    def test_json_stringify_rejects_unpaired_surrogates_and_non_string_keys(self):
+        cases = [
+            ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
+             {"value": lambda: "\\ud800"}),
+            ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
+             {"value": lambda: {1: "one"}}),
+        ]
+        for source, tools in cases:
+            with self.subTest(tools=tools):
+                with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
+                    run_source(source, tools=tools)
+
+    def test_json_stringify_rejects_excessive_nesting(self):
+        source = "json_stringify(" + ("[" * 65) + "0" + ("]" * 65) + ")"
+        with self.assertRaisesRegex(ForeverRuntimeError, "nesting exceeds maximum depth"):
+            self.run_program(source)
+
     def test_json_stringify_rejects_non_finite_numbers(self):
         source = 'let helper = agent("helper", "return a non-finite number", ["infinity"]); json_stringify(agent_call(helper, "infinity", []))'
         with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
