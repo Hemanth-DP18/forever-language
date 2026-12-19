@@ -57,7 +57,7 @@ expected_import='module loaded
 inner module loaded
 nested import works'
 if [ "$actual_import" != "$expected_import" ]; then
-  printf 'native import output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_import" "$actual_import" >&2
+  printf 'native import output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected_import" "$actual_import" >&2
   exit 1
 fi
 actual_try="$(./build/forever-native examples/native_try_smoke.fr)"
@@ -65,7 +65,7 @@ expected_try='division by zero
 normal path
 function error caught'
 if [ "$actual_try" != "$expected_try" ]; then
-  printf 'native try/catch output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_try" "$actual_try" >&2
+  printf 'native try/catch output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected_try" "$actual_try" >&2
   exit 1
 fi
 actual_csv="$(./build/forever-native examples/native_csv_smoke.fr)"
@@ -76,7 +76,7 @@ said "hello"
 blue
 2'
 if [ "$actual_csv" != "$expected_csv" ]; then
-  printf 'native CSV output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_csv" "$actual_csv" >&2
+  printf 'native CSV output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected_csv" "$actual_csv" >&2
   exit 1
 fi
 actual_metrics="$(./build/forever-native examples/native_metrics_smoke.fr)"
@@ -87,7 +87,7 @@ expected_metrics='1.66666666666667
 0.5
 0.5'
 if [ "$actual_metrics" != "$expected_metrics" ]; then
-  printf 'native metrics output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_metrics" "$actual_metrics" >&2
+  printf 'native metrics output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected_metrics" "$actual_metrics" >&2
   exit 1
 fi
 tmp_out="build/native-security-test.fr"
@@ -124,7 +124,7 @@ false
 1
 0'
 if [ "$actual_json" != "$expected_json" ]; then
-  printf 'native JSON output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_json" "$actual_json" >&2
+  printf 'native JSON output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected_json" "$actual_json" >&2
   exit 1
 fi
 assert_json_rejected() {
@@ -264,15 +264,15 @@ expected_softmax='[0.5, 0.5]
 0
 [0, 0]'
 if [ "$actual_softmax" != "$expected_softmax" ]; then
-  printf 'native softmax probability mismatch: expected %s, got %s\\n' "$expected_softmax" "$actual_softmax" >&2
+  printf 'native softmax probability mismatch: expected %s, got %s\n' "$expected_softmax" "$actual_softmax" >&2
   exit 1
 fi
 # Legacy version-0 models remain readable by the native inference runtime.
 printf '%s' '{"kind":"dense_nn","architecture":[1,1],"hidden_activation":"sigmoid","weights":[[[0.5]]],"biases":[[0]]}' > build/native-nn-model.json
-printf 'let model = load_model("build/native-nn-model.json")\\nprint nn_predict(model, [0])\\n' > "$invalid_program"
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict(model, [0])\n' > "$invalid_program"
 actual_legacy="$("$binary" "$invalid_program")"
 if [ "$actual_legacy" != '[0.5]' ]; then
-  printf 'native legacy model mismatch: expected [0.5], got %s\\n' "$actual_legacy" >&2
+  printf 'native legacy model mismatch: expected [0.5], got %s\n' "$actual_legacy" >&2
   exit 1
 fi
 rm -f build/native-nn-model.json
