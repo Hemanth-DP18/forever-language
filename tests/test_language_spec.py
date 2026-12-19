@@ -31,6 +31,31 @@ main()"""
         run_source("print(2 + 3 * 4)", output=output.append)
         self.assertEqual(output, [14])
 
+    def test_for_loop_with_break_and_continue(self):
+        output = []
+        source = """let total = 0
+for (item in [1, 2, 3, 4, 5]) {
+    if (item == 2) { continue }
+    if (item == 5) { break }
+    total = total + item
+}
+print(total)"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [8])
+
+    def test_logical_operators_short_circuit(self):
+        output = []
+        source = """print(false and missing_name)
+print(true or missing_name)
+print(not false)
+print((2 < 3) and (4 > 1))"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, [False, True, True, True])
+
+    def test_break_outside_loop_is_rejected(self):
+        with self.assertRaisesRegex(Exception, "inside a loop"):
+            run_source("break")
+
     def test_list_and_dictionary_trailing_commas(self):
         output = []
         run_source('print [1, 2,]\nprint {name: "Forever",}', output=output.append)
