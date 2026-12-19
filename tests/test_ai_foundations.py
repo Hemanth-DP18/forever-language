@@ -71,9 +71,6 @@ class AIFoundationTests(unittest.TestCase):
         self.assertEqual(self.run_program('print precision(["yes", "no"], ["yes", "yes"], "yes")'), [0.5])
 
 
-if __name__ == "__main__":
-    unittest.main()
-
     def test_agent_memory_remembers_and_recalls_values(self):
         output = self.run_program(
             'let bot = agent("helper", "remember preferences", [])\n'
@@ -112,3 +109,5 @@ if __name__ == "__main__":
         with self.assertRaisesRegex(ForeverRuntimeError, "expects an agent"):
             self.run_program('agent_memory({})')
 
+if __name__ == "__main__":
+    unittest.main()
