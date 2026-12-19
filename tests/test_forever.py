@@ -469,7 +469,7 @@ print work["history"]"""
         output = []
         source = 'let bot = agent("helper", "Chain tools", ["double", "format"])\nlet job = task_create(bot, "workflow")\nlet done = task_run_steps(bot, job, [{"tool": "double", "args": [6]}, {"tool": "format", "args": [{"result_of": 0}]}])\nprint done["result"]'
         run_source(source, output=output.append, tools={"double": lambda value: value * 2, "format": lambda value: "value=" + str(value)})
-        self.assertEqual(output, [["value=12"]])
+        self.assertEqual(output, [[12, "value=12"]])
 
 
 if __name__ == "__main__":
