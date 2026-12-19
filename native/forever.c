@@ -496,22 +496,27 @@ static int primitive_type_matches(const char *type, Value value) {
     if (!strcmp(type, "bool")) return value.kind == V_BOOL;
     return 0;
 }
-static int typed_value_matches(const char *type, Value value) {
-    if (!type || !type[0]) return 1;
-    if (strncmp(type, "dict<string,", 12) == 0) {
-        size_t length = strlen(type);
-        if (length < 14 || type[length - 1] != '>') return 0;
-        char item_type[16];
-        size_t item_length = length - 13;
-        if (item_length == 0 || item_length >= sizeof(item_type)) return 0;
-        memcpy(item_type, type + 12, item_length);
-        item_type[item_length] = '\0';
-        if (value.kind != V_DICT || !value.dict) return 0;
-        for (size_t i = 0; i < value.dict->length; i++)
-            if (!primitive_type_matches(item_type, value.dict->items[i].value)) return 0;
+static int match_type_range(const char *start, const char *end, Value value, int depth) {
+    if (depth > 32 || start >= end) return 0;
+    if ((size_t)(end - start) >= 6 && !strncmp(start, "list<", 5) && end[-1] == '>') {
+        if (value.kind != V_LIST || !value.list) return 0;
+        for (size_t i = 0; i < value.list->length; i++)
+            if (!match_type_range(start + 5, end - 1, value.list->items[i], depth + 1)) return 0;
         return 1;
     }
-    return primitive_type_matches(type, value);
+    if ((size_t)(end - start) >= 13 && !strncmp(start, "dict<string,", 12) && end[-1] == '>') {
+        if (value.kind != V_DICT || !value.dict) return 0;
+        for (size_t i = 0; i < value.dict->length; i++)
+            if (!match_type_range(start + 12, end - 1, value.dict->items[i].value, depth + 1)) return 0;
+        return 1;
+    }
+    char primitive[16]; size_t length = (size_t)(end - start);
+    if (length >= sizeof(primitive)) return 0;
+    memcpy(primitive, start, length); primitive[length] = '\0';
+    return primitive_type_matches(primitive, value);
+}
+static int typed_value_matches(const char *type, Value value) {
+    return !type || !type[0] || match_type_range(type, type + strlen(type), value, 0);
 }
 static int set_var(Parser *p, const char *name, Value v, int declare) {
     int i = declare ? -1 : find_var(p, name);
@@ -1907,6 +1912,36 @@ static int import_module(Parser *p, const char *relative_path) {
     }
     return !p->failed;
 }
+static int append_type_text(char *out, size_t capacity, size_t *length, const char *text) {
+    size_t n = strlen(text);
+    if (*length + n + 1 > capacity) return 0;
+    memcpy(out + *length, text, n); *length += n; out[*length] = '\0';
+    return 1;
+}
+static int parse_native_type(Parser *p, char *out, size_t capacity, size_t *length, int depth) {
+    if (depth > 32 || current(p)->kind != T_IDENT) return 0;
+    char name[16]; snprintf(name, sizeof(name), "%s", current(p)->text); p->pos++;
+    if (!strcmp(name, "int") || !strcmp(name, "float") ||
+        !strcmp(name, "string") || !strcmp(name, "bool"))
+        return append_type_text(out, capacity, length, name);
+    if (!strcmp(name, "list")) {
+        if (!accept_sym(p, "<") || !append_type_text(out, capacity, length, "list<") ||
+            !parse_native_type(p, out, capacity, length, depth + 1) ||
+            !accept_sym(p, ">")) return 0;
+        return append_type_text(out, capacity, length, ">");
+    }
+    if (!strcmp(name, "dict")) {
+        if (!accept_sym(p, "<") || current(p)->kind != T_IDENT ||
+            strcmp(current(p)->text, "string")) return 0;
+        p->pos++;
+        if (!append_type_text(out, capacity, length, "dict<string,") ||
+            !accept_sym(p, ",") ||
+            !parse_native_type(p, out, capacity, length, depth + 1) ||
+            !accept_sym(p, ">")) return 0;
+        return append_type_text(out, capacity, length, ">");
+    }
+    return 0;
+}
 static void statement(Parser *p) {
     skip_lines(p);
     if (is_word(p, "import")) {
@@ -1984,27 +2019,14 @@ static void statement(Parser *p) {
         else p->return_value = expression(p, 0);
         p->returning = 1; return;
     }
-    if (is_word(p, "dict") && p->pos + 1 < p->count &&
+    if ((is_word(p, "dict") || is_word(p, "list")) && p->pos + 1 < p->count &&
         p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "<")) {
-        p->pos += 2;
-        Token *key_type = current(p);
-        if (key_type->kind != T_IDENT || strcmp(key_type->text, "string")) {
-            error_at(p, "native typed dictionaries currently require string keys"); return;
+        char type_name[256] = ""; size_t type_length = 0;
+        if (!parse_native_type(p, type_name, sizeof(type_name), &type_length, 0)) {
+            error_at(p, "invalid native collection type (dictionary keys must be string)"); return;
         }
-        p->pos++;
-        if (!accept_sym(p, ",")) { error_at(p, "expected ',' in dictionary type"); return; }
-        Token *value_type = current(p);
-        if (value_type->kind != T_IDENT ||
-            (strcmp(value_type->text, "int") && strcmp(value_type->text, "float") &&
-             strcmp(value_type->text, "string") && strcmp(value_type->text, "bool"))) {
-            error_at(p, "expected a primitive dictionary value type"); return;
-        }
-        char type_name[32];
-        snprintf(type_name, sizeof(type_name), "dict<string,%s>", value_type->text);
-        p->pos++;
-        if (!accept_sym(p, ">")) { error_at(p, "expected '>' after dictionary type"); return; }
         Token *name = current(p);
-        if (name->kind != T_IDENT) { error_at(p, "expected variable name after dictionary type"); return; }
+        if (name->kind != T_IDENT) { error_at(p, "expected variable name after collection type"); return; }
         char *id = copy_text(name->text, strlen(name->text)); p->pos++;
         if (!accept_sym(p, "=")) { free(id); error_at(p, "expected '=' after typed variable name"); return; }
         Value value = expression(p, 0);
