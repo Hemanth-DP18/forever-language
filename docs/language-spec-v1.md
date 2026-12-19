@@ -1,0 +1,190 @@
+# Forever Language Specification 1.0
+
+Status: initial reference specification for the Forever 1.0 interpreter.
+Implementation target: Python package `forever-language` 1.0.0.
+Source files use UTF-8 and the `.fr` extension for importable modules.
+
+This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
+
+## 1. Source format
+
+- A program is UTF-8 text.
+- Spaces, tabs, and carriage returns separate tokens and are otherwise ignored.
+- A newline or semicolon ends a statement.
+- A comment begins with `#` and continues to the end of the line.
+- Statements inside a block are enclosed in `{` and `}`.
+- Empty lines are allowed.
+- Identifiers begin with a Unicode letter or underscore and continue with Unicode letters, digits, or underscores.
+
+## 2. Values
+
+The runtime supports these value types:
+
+| Type | Examples |
+| --- | --- |
+| Number | `12`, `-3`, `2.5` |
+| String | `"Forever"`, `'AI'` |
+| Boolean | `true`, `false` |
+| Null | The value returned by a bare `return` or a function with no return |
+| List | `[1, 2, 3]` |
+| Dictionary | `{name: "Forever", "version": 1}` |
+
+Numbers are Python integers or finite floating-point values produced by numeric literals and operations. The language does not currently define a separate integer type. Strings use either quote style. Supported escapes are `\\n`, `\\t`, `\\r`, `\\\\`, and the active quote character.
+
+List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested.
+
+## 3. Grammar
+
+The following EBNF describes the supported source structure. It is a compact grammar reference; semantic restrictions are described in later sections.
+
+```ebnf
+program       = { separator | statement, { separator } } ;
+separator     = newline | ";" ;
+block         = "{", { separator | statement, { separator } }, "}" ;
+
+statement     = import_stmt | let_stmt | assign_stmt | print_stmt
+              | if_stmt | while_stmt | function_stmt | return_stmt
+              | try_stmt | expression ;
+
+import_stmt   = "import", string ;
+let_stmt      = "let", identifier, "=", expression ;
+assign_stmt   = identifier, "=", expression ;
+print_stmt    = "print", expression ;
+if_stmt       = "if", expression, block, [ "else", block ] ;
+while_stmt    = "while", expression, block ;
+function_stmt = "fn", identifier, "(", [ identifier, { ",", identifier } ], ")", block ;
+return_stmt   = "return", [ expression ] ;
+try_stmt      = "try", block, "catch", identifier, block ;
+
+expression    = comparison ;
+comparison    = additive, { ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), additive } ;
+additive      = multiplicative, { ( "+" | "-" ), multiplicative } ;
+multiplicative= unary, { ( "*" | "/" | "%" ), unary } ;
+unary         = [ "+" | "-" ], postfix ;
+postfix       = primary, { call_suffix | index_suffix } ;
+call_suffix   = "(", [ expression, { ",", expression } ], ")" ;
+index_suffix  = "[", expression, "]" ;
+primary       = number | string | "true" | "false" | identifier
+              | list | dictionary | "(", expression, ")" ;
+list          = "[", [ expression, { ",", expression }, [ "," ] ], "]" ;
+dictionary    = "{", [ entry, { ",", entry }, [ "," ] ], "}" ;
+entry         = ( string | number | identifier ), ":", expression ;
+```
+
+A call suffix can only be applied to a named function. Chained indexing is supported. Comparisons have lower precedence than addition/subtraction; multiplication/division/remainder have higher precedence. Unary plus and minus bind more tightly than binary operators. Binary operators are evaluated left-to-right at each precedence level.
+
+## 4. Statements and scope
+
+### Variables
+
+`let name = expression` declares a variable. Assigning with `name = expression` updates an existing variable and fails if the name is undefined.
+
+Variables declared inside a function belong to that function call. A function can read and update global variables. The current implementation does not provide closures or block-local scopes for `if`, `while`, or `try` blocks.
+
+### Conditions and loops
+
+`if condition { ... } else { ... }` runs one branch. The `else` branch is optional. `while condition { ... }` repeats while the condition evaluates to a truthy value. Conditions currently use the host runtime's truth-value rules; Boolean expressions are recommended for portable code.
+
+### Functions
+
+Functions are declared with `fn`, accept positional arguments, and may return a value with `return`. A bare `return` returns null. Reaching the end of a function also returns null. Recursive calls are supported. Duplicate parameter names are rejected. Function declarations are global and do not capture local variables as closures.
+
+### Error handling
+
+`try { ... } catch error_name { ... }` catches Forever lexer, parser, and runtime errors raised while executing the try body. The catch variable receives the error message as a string. It does not catch arbitrary host-process exceptions outside Forever's error type.
+
+### Modules
+
+`import "relative/path.fr"` loads a UTF-8 Forever module relative to the importing module (or the project root for the entry program). Imports must end in `.fr` and resolve inside the project root. Each module is loaded at most once per interpreter run. Circular imports are rejected.
+
+## 5. Operators
+
+| Operator | Meaning |
+| --- | --- |
+| `+` | Addition; also concatenates compatible strings/lists according to runtime behavior |
+| `-` | Subtraction |
+| `*` | Multiplication |
+| `/` | Division |
+| `%` | Remainder |
+| `==`, `!=` | Equality and inequality |
+| `<`, `<=`, `>`, `>=` | Ordering comparisons |
+| unary `+`, `-` | Numeric sign |
+
+Operands must be compatible with the requested operation. Unsupported combinations and division by zero raise a runtime error. The implementation evaluates both operands of binary operators; logical `and` and `or` are not language operators in 1.0.
+
+## 6. Standard built-in functions
+
+| Function | Purpose |
+| --- | --- |
+| `type_of(value)` | Returns `number`, `string`, `boolean`, `list`, `dictionary`, or `null` |
+| `read_text(path)` | Reads a UTF-8 text file inside the project root |
+| `write_text(path, content)` | Writes UTF-8 text inside the project root |
+| `file_exists(path)` | Checks whether a project-contained file exists |
+| `sum(values)`, `mean(values)` | Numeric list operations |
+| `dot(left, right)` | Dot product of equal-length numeric lists |
+| `zeros(size)` | Creates a numeric zero list (maximum size 100000) |
+| `shape(value)` | Returns dimensions for a numeric vector or matrix |
+| `transpose(matrix)` | Transposes a rectangular numeric matrix |
+| `matmul(left, right)` | Multiplies compatible rectangular numeric matrices |
+| `linear_fit(xs, ys)` | Fits a simple least-squares line |
+| `predict(model, x)` | Predicts using a model returned by `linear_fit` |
+| `save_model(path, model)` | Saves JSON-compatible model data inside the project |
+| `load_model(path)` | Loads JSON model data from inside the project |
+| `agent(name, purpose, allowed_tools)` | Creates an agent descriptor |
+| `task_create(agent, input)` | Creates a pending task |
+| `task_update(task, status, result?)` | Moves a task through allowed status transitions |
+| `agent_call(agent, tool_name, args)` | Calls an explicitly registered and allowlisted host tool |
+
+The agent functions do not provide an AI model, network access, or shell access. Host tools are Python callbacks supplied by the embedding application. The host is responsible for callback permissions and side effects. Each interpreter run has a configurable host tool-call limit (default 100).
+
+## 7. Host API and command line
+
+Python entry point:
+
+```python
+from forever.interpreter import run_source
+
+run_source(
+    'print "Hello"',
+    output=print,
+    base_dir=".",
+    tools={},
+    max_tool_calls=100,
+)
+```
+
+- `source` is Forever source text.
+- `output` is a host callback used by the `print` statement.
+- `base_dir` is the project root used for imports and file APIs.
+- `tools` maps names to trusted host callables.
+- `max_tool_calls` must be a non-negative integer.
+
+Command line:
+
+```bash
+python -m forever.cli program.fr
+python -m forever.cli --version
+```
+
+## 8. Errors
+
+The public error hierarchy is:
+
+- `ForeverError`: base class.
+- `LexerError`: invalid source character or string escape.
+- `ParseError`: invalid syntax.
+- `RuntimeError`: execution, type, lookup, file, module, or host-tool failure.
+
+Errors include source line and column for lexer/parser failures where available. The CLI prints a concise error message and exits with status 1.
+
+## 9. Security and compatibility boundaries
+
+- File APIs and imports are intended to stay inside the configured project root. This is not an operating-system sandbox for hostile code.
+- Registered host tools are trusted code and can perform side effects beyond Forever's own file restrictions.
+- The update manager is a separate host-side API. It requires host approval and is not a built-in language feature.
+- Forever 1.0 does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, neural-network training, or an autonomous LLM agent.
+- Future language changes should preserve this specification or introduce a documented breaking-version change.
+
+## 10. Conformance
+
+An implementation claiming Forever Language Specification 1.0 conformance must pass the repository test suite and the examples documented in the README. Tests are the executable reference for edge cases not fully expressed by this document.
