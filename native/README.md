@@ -17,12 +17,13 @@ Current supported subset:
 - `mse`, `accuracy`, `precision`, `recall` and `f1_score` evaluation metrics, including custom positive labels;
 - `json_parse(text)` and `json_stringify(value)` for strict JSON parsing and encoding of nested native values, including escaped strings, UTF-8 validation, duplicate-key rejection, and a 64-level nesting limit;
 - `save_model(path, value)` and `load_model(path)` for project-contained JSON model persistence;
+- `nn_predict(model, input)` for native inference with persisted `dense_nn` models, including tanh, ReLU and sigmoid hidden activations and linear or softmax outputs;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
-Not yet supported: neural-network APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
+Not yet supported: neural-network training and evaluation APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
 
-For dictionaries marked with `kind: "dense_nn"`, native `save_model` writes `model_format_version: 1`. `load_model` treats a missing version as legacy version 0 and rejects invalid or newer unsupported versions. The native runtime can persist these JSON values, but it does not yet provide neural-network execution APIs.
+For dictionaries marked with `kind: "dense_nn"`, native `save_model` writes `model_format_version: 1`. `load_model` treats a missing version as legacy version 0 and rejects invalid or newer unsupported versions. The native runtime supports `nn_predict(model, input)` for validated dense-network inference. It checks model version, architecture, activation names, parameter shapes, finite numeric values and input dimensions. Training, batch inference, classification helpers and evaluation APIs are not yet implemented natively.
 
 Build and run:
 
