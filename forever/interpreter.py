@@ -28,6 +28,9 @@ class Interpreter:
             body = statement[2] if condition else statement[3]
             if body is not None:
                 self.run(body)
+        elif kind == "while":
+            while self.evaluate(statement[1]):
+                self.run(statement[2])
 
     def evaluate(self, node):
         kind = node[0]
