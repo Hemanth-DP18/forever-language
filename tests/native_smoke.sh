@@ -118,7 +118,8 @@ expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"l
 false
 12
 {"items":[1,true,null],"ok":false}
-{"unicode":"A🚀","values":[-250,0,0.001],"empty":[]}'
+{"unicode":"A🚀","values":[-250,0,0.001],"empty":[]}
+{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\nquote\""}'
 if [ "$actual_json" != "$expected_json" ]; then
   printf 'native JSON output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_json" "$actual_json" >&2
   exit 1
