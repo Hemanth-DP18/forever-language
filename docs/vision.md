@@ -55,11 +55,11 @@ The language should make it easy to build, test, and connect models while keepin
 | --- | --- |
 | 0.5 | Modules and imports |
 | 0.6 | Structured types, error handling, safe file APIs |\n| 0.7 | Numerical vectors/matrices, baseline regression, model persistence |
-| 0.7 | Numerical computing and dataset foundations |
+| 0.7 | Numerical computing and baseline ML foundations |
 | 0.8 | Agent definitions, tools, task state, permissions |
 | 0.9 | Reviewable self-improvement and update/rollback workflow |
 | 1.0 | Stable language and runtime specification |
 
 ## Current boundary
 
-Forever v0.7 adds numeric vector and matrix helpers, a simple linear-regression baseline, and JSON model persistence through the project-contained file API. It does not yet provide neural-network training, dataset pipelines, network access, agents, or self-updating. Each future capability needs its own tests, permission model, and documentation before it is enabled.
+Forever v0.8 adds agent descriptors, task lifecycle state, and allowlisted host-tool calls with a per-run call limit. Host applications explicitly register trusted callbacks; Forever programs cannot invoke arbitrary host functions. This is not an autonomous LLM agent framework and does not include model prompting, network access, or shell execution. The v0.7 numerical helpers remain a small educational ML foundation. Self-updating is still a future goal. Each future capability needs its own tests, permission model, and documentation before it is enabled.
