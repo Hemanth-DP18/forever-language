@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.14.0 (per-agent persistent memory).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.15.0 (agent task execution orchestration).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Features in v1.0
 
@@ -199,3 +199,8 @@ Saved dense neural-network models now include `model_format_version: 1`. Models 
 ### Per-agent memory (v1.14)
 
 Agents can store and retrieve their own key/value memory with `agent_remember(agent, key, value)`, `agent_recall(agent, key, default)`, and `agent_memory(agent)`. Memory belongs to the agent object, is isolated between agents, and can be saved and restored with the existing JSON-compatible model persistence. Hosts should only persist trusted, appropriate data.
+
+
+### Agent task execution (v1.15)
+
+`task_run(agent, task, tool_name, arguments)` executes a pending task through an explicitly approved and host-registered tool. The task must belong to that agent. Forever records `pending → running → completed` on success or `pending → running → failed` on a tool error. Existing tool allowlists and per-run call limits still apply; the host controls which tools are registered.
