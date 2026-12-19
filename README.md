@@ -24,6 +24,7 @@ We will not call Forever self-hosted or independent of Python until the native t
 ## Features in v1.0
 
 - Variables, numbers, strings, Booleans, lists, and dictionaries
+- Runtime-checked primitive typed lists and dictionaries (for example, `list<int>` and `dict<string,int>`)
 - Arithmetic, comparisons, conditions, and while loops
 - Functions, parameters, return values, and recursion
 - Reusable modules with `import "file.fr"`
