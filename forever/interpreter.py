@@ -1063,6 +1063,12 @@ class Interpreter:
             if len(arguments) != 2:
                 raise ForeverRuntimeError("save_model expects 2 arguments")
             model = arguments[1]
+            if isinstance(model, dict) and model.get("kind") == "dense_nn":
+                model = dict(model)
+                version = model.get("model_format_version", 1)
+                if not isinstance(version, int) or isinstance(version, bool) or version != 1:
+                    raise ForeverRuntimeError("Unsupported neural network model format version")
+                model["model_format_version"] = 1
             try:
                 content = json.dumps(model, allow_nan=False, separators=(",", ":"))
             except (TypeError, ValueError) as exc:
@@ -1072,7 +1078,19 @@ class Interpreter:
             if len(arguments) != 1:
                 raise ForeverRuntimeError("load_model expects 1 argument")
             try:
-                return json.loads(self._read_text(arguments[0]))
+                model = json.loads(self._read_text(arguments[0]))
+                if isinstance(model, dict) and model.get("kind") == "dense_nn":
+                    version = model.get("model_format_version", 0)
+                    if not isinstance(version, int) or isinstance(version, bool) or version < 0:
+                        raise ForeverRuntimeError("Invalid neural network model format version")
+                    if version > 1:
+                        raise ForeverRuntimeError(
+                            f"Neural network model format version {version} is newer than supported version 1"
+                        )
+                    if version == 0:
+                        # Models saved before format versioning remain valid as legacy version 0.
+                        model["model_format_version"] = 0
+                return model
             except (json.JSONDecodeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Invalid model data: {exc}") from exc
         if name == "type_of":
