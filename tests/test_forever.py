@@ -230,42 +230,42 @@ print module_value"""
 
 
     def test_type_of_structured_values(self):
-        source = 'print type_of(12)\\nprint type_of("hi")\\nprint type_of([1])\\nprint type_of({x: 1})\\nprint type_of(true)'
+        source = 'print type_of(12)\nprint type_of("hi")\nprint type_of([1])\nprint type_of({x: 1})\nprint type_of(true)'
         self.assertEqual(self.run_program(source),
                          ["number", "string", "list", "dictionary", "boolean"])
 
     def test_type_of_null_return(self):
-        self.assertEqual(self.run_program("fn empty() {\\n return\\n}\\nprint type_of(empty())"),
+        self.assertEqual(self.run_program("fn empty() {\n return\n}\nprint type_of(empty())"),
                          ["null"])
 
     def test_try_catch_handles_runtime_error(self):
-        source = 'try {\\n print missing_value\\n} catch problem {\\n print problem\\n}'
+        source = 'try {\n print missing_value\n} catch problem {\n print problem\n}'
         output = self.run_program(source)
         self.assertEqual(len(output), 1)
         self.assertIn("Undefined variable: missing_value", output[0])
 
     def test_try_catch_does_not_run_when_no_error(self):
-        source = 'try {\\n print "ok"\\n} catch problem {\\n print "bad"\\n}'
+        source = 'try {\n print "ok"\n} catch problem {\n print "bad"\n}'
         self.assertEqual(self.run_program(source), ["ok"])
 
     def test_try_catch_inside_function(self):
-        source = 'fn check() {\\n try {\\n print missing_value\\n} catch problem {\\n return type_of(problem)\\n}\\n}\\nprint check()'
+        source = 'fn check() {\n try {\n print missing_value\n} catch problem {\n return type_of(problem)\n}\n}\nprint check()'
         self.assertEqual(self.run_program(source), ["string"])
 
     def test_read_and_write_text_inside_project(self):
         from pathlib import Path
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = 'write_text("notes.txt", "Forever\\\\nAI")\\nprint read_text("notes.txt")\\nprint file_exists("notes.txt")'
+            source = 'write_text("notes.txt", "Forever\\\nAI")\nprint read_text("notes.txt")\nprint file_exists("notes.txt")'
             output = []
             run_source(source, output=output.append, base_dir=folder)
-            self.assertEqual(output, ["Forever\\nAI", True])
-            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\\nAI")
+            self.assertEqual(output, ["Forever\nAI", True])
+            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\nAI")
 
     def test_read_text_missing_file_is_catchable(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = 'try {\\n read_text("missing.txt")\\n} catch problem {\\n print problem\\n}'
+            source = 'try {\n read_text("missing.txt")\n} catch problem {\n print problem\n}'
             output = []
             run_source(source, output=output.append, base_dir=folder)
             self.assertIn("File not found", output[0])
