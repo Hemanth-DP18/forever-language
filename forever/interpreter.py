@@ -244,7 +244,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         return {"slope": slope, "intercept": y_mean - slope * x_mean}
 
     def _call_builtin(self, name, arguments):
-        if name in ("agent", "task_create", "task_update", "agent_call", "agent_remember", "agent_recall", "agent_memory"):
+        if name in ("agent", "task_create", "task_update", "task_run", "agent_call", "agent_remember", "agent_recall", "agent_memory"):
             return self._call_agent_builtin(name, arguments)
         if name == "sum":
             if len(arguments) != 1:
