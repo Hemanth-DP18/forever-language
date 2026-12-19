@@ -92,6 +92,33 @@ class NeuralNetworkTests(unittest.TestCase):
         with self.assertRaisesRegex(ForeverRuntimeError, "must be a list of rows"):
             self.run_program("let model = nn_create(2, 3, 1)\nnn_predict_many(model, 3)")
 
+    def test_evaluate_reports_regression_metrics(self):
+        output = self.run_program(
+            "let model = nn_create(1, 2, 1, 4)\n"
+            "let features = [[0], [1], [2]]\n"
+            "let predictions = nn_predict_many(model, features)\n"
+            "let metrics = nn_evaluate(model, features, predictions)\n"
+            "print metrics[\"samples\"]\n"
+            "print metrics[\"outputs\"]\n"
+            "print metrics[\"mse\"]\n"
+            "print metrics[\"mae\"]\n"
+            "print metrics[\"rmse\"]"
+        )
+        self.assertEqual(output[:2], [3, 1])
+        self.assertAlmostEqual(output[2], 0.0)
+        self.assertAlmostEqual(output[3], 0.0)
+        self.assertAlmostEqual(output[4], 0.0)
+
+    def test_evaluate_checks_target_dimensions_and_row_count(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "matching row counts"):
+            self.run_program("let m = nn_create(1, 2, 1)\nnn_evaluate(m, [[1]], [])")
+        with self.assertRaisesRegex(ForeverRuntimeError, "target dimensions"):
+            self.run_program("let m = nn_create(1, 2, 1)\nnn_evaluate(m, [[1]], [[1, 2]])")
+
+    def test_evaluate_rejects_empty_dataset(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "non-empty evaluation dataset"):
+            self.run_program("let m = nn_create(1, 2, 1)\nnn_evaluate(m, [], [])")
+
     def test_sigmoid_and_relu_networks_train(self):
         for activation in ("relu", "sigmoid"):
             output = self.run_program(
