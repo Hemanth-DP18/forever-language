@@ -59,6 +59,12 @@ Large-scale numerical kernels should use proven native libraries rather than bei
 | 0.9 | Reviewable self-improvement and update/rollback workflow |
 | 1.0 | Stable language and runtime specification |
 
+## v0.9 update workflow
+
+The `forever.updates.UpdateManager` host API can stage UTF-8 text changes in memory, produce a unified diff, apply a proposal only when the host explicitly supplies `approved=True`, and return a receipt for rollback. It checks project-relative paths, rejects symlink path components, verifies that the target has not changed since the proposal, and refuses rollback if the applied file has since changed. Writes use a temporary file and atomic replacement.
+
+This API is intentionally host-side: Forever source cannot approve or apply its own update through a built-in. It does not generate patches, run tests, install interpreter releases, or guarantee protection against filesystem races or a hostile process with write access. The host must review the diff, run its test/security checks, and make the approval decision. It is a first controlled update primitive, not autonomous self-upgrading.
+
 ## Current boundary
 
-Forever v0.8 adds agent descriptors, task lifecycle state, and allowlisted host-tool calls with a per-run call limit. Host applications explicitly register trusted callbacks; Forever programs cannot invoke arbitrary host functions. This is not an autonomous LLM agent framework and does not include model prompting, network access, or shell execution. The v0.7 numerical helpers remain a small educational ML foundation. Self-updating is still a future goal.
+Forever v0.9 adds a host-controlled, reviewable update API on top of v0.8 agent descriptors, task lifecycle state, and allowlisted host-tool calls with a per-run call limit. Host applications explicitly register trusted callbacks; Forever programs cannot invoke arbitrary host functions. This is not an autonomous LLM agent framework and does not include model prompting, network access, or shell execution. The v0.7 numerical helpers remain a small educational ML foundation. Self-updating is still a future goal.
