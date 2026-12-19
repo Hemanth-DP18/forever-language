@@ -104,6 +104,17 @@ class Parser:
                 return ("return", ("literal", None))
             return ("return", self.expression())
         type_tokens = {"TYPE_INT": "int", "TYPE_FLOAT": "float", "TYPE_STRING": "string", "TYPE_BOOL": "bool"}
+        if self.current().kind == "TYPE_LIST":
+            self.advance()
+            self.expect("OP", "<")
+            element_token = self.advance()
+            if element_token.kind not in type_tokens:
+                raise ParseError(f"Expected a primitive list item type at line {element_token.line}, column {element_token.column}.")
+            declared_type = f"list<{type_tokens[element_token.kind]}>"
+            self.expect("OP", ">")
+            name = self.expect("IDENT").value
+            self.expect("OP", "=")
+            return ("typed_let", declared_type, name, self.expression())
         if self.current().kind in type_tokens:
             declared_type = type_tokens[self.advance().kind]
             name = self.expect("IDENT").value
