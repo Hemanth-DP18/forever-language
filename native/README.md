@@ -16,10 +16,11 @@ Current supported subset:
 - `load_csv(path, has_header=true)` with quoted fields, escaped quotes, optional headers, and row-width validation;
 - `mse`, `accuracy`, `precision`, `recall` and `f1_score` evaluation metrics, including custom positive labels;
 - `json_parse(text)` and `json_stringify(value)` for strict JSON parsing and encoding of nested native values, including escaped strings;
+- `save_model(path, value)` and `load_model(path)` for project-contained JSON model persistence;
 - `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, `linear_fit` and `predict` numeric/model built-ins;
 - a native command-line executable that runs supported `.fr` files without Python.
 
-Not yet supported: JSON/model persistence, neural-network APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
+Not yet supported: neural-network APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
 
 Build and run:
 
