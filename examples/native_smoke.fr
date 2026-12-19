@@ -49,3 +49,6 @@ print shape([1, 2, 3])
 print shape([[1, 2], [3, 4]])
 print transpose([[1, 2], [3, 4]])
 print matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])
+let trend = linear_fit([1, 2, 3], [3, 5, 7])
+print trend
+print predict(trend, 4)
