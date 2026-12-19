@@ -1,0 +1,18 @@
+try {
+  print 10 / 0
+} catch problem {
+  print problem
+}
+try {
+  print "normal path"
+} catch problem {
+  print "unexpected catch"
+}
+fn fail() {
+  return 1 / 0
+}
+try {
+  print fail()
+} catch problem {
+  print "function error caught"
+}
