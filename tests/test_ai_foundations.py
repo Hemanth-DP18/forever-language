@@ -73,3 +73,42 @@ class AIFoundationTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_agent_memory_remembers_and_recalls_values(self):
+        output = self.run_program(
+            'let bot = agent("helper", "remember preferences", [])\n'
+            'agent_remember(bot, "language", "Forever")\n'
+            'print agent_recall(bot, "language")\n'
+            'print agent_recall(bot, "missing", "default")\n'
+            'print agent_memory(bot)'
+        )
+        self.assertEqual(output, ["Forever", "default", {"language": "Forever"}])
+
+    def test_agent_memory_is_independent_per_agent(self):
+        output = self.run_program(
+            'let a = agent("a", "first", [])\n'
+            'let b = agent("b", "second", [])\n'
+            'agent_remember(a, "count", 3)\n'
+            'print agent_recall(b, "count", 0)\n'
+            'print agent_recall(a, "count")'
+        )
+        self.assertEqual(output, [0, 3])
+
+    def test_agent_memory_survives_json_save_and_load(self):
+        with TemporaryDirectory() as folder:
+            output = self.run_program(
+                'let bot = agent("helper", "remember", [])\n'
+                'agent_remember(bot, "topic", ["AI", "ML"])\n'
+                'save_model("agent.json", bot)\n'
+                'let restored = load_model("agent.json")\n'
+                'print agent_recall(restored, "topic")',
+                folder
+            )
+            self.assertEqual(output, [["AI", "ML"]])
+
+    def test_agent_memory_validates_inputs(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "non-empty string"):
+            self.run_program('let bot = agent("helper", "remember", [])\nagent_remember(bot, "", 1)')
+        with self.assertRaisesRegex(ForeverRuntimeError, "expects an agent"):
+            self.run_program('agent_memory({})')
+
