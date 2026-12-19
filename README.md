@@ -292,3 +292,23 @@ class Dog extends Animal {
 let pet = new Dog("Milo")
 print(pet.speak())
 ```
+
+
+## Parent method calls (v1.20.0)
+
+An overriding method can call the implementation it replaces with `super.method()`. The call starts at the parent of the class where the currently executing method was defined, so multi-level inheritance remains predictable.
+
+```forever
+class Animal {
+    fn speak() {
+        return "animal"
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return super.speak() + " woof"
+    }
+}
+let pet = new Dog()
+print(pet.speak())
+```
