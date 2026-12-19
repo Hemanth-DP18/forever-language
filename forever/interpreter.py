@@ -42,15 +42,28 @@ class Interpreter:
             return self.variables[node[1]]
         if kind == "list":
             return [self.evaluate(item) for item in node[1]]
+        if kind == "dict":
+            result = {}
+            for key_node, value_node in node[1]:
+                key = self.evaluate(key_node)
+                try:
+                    result[key] = self.evaluate(value_node)
+                except TypeError as exc:
+                    raise ForeverRuntimeError(f"Invalid dictionary value for key {key!r}: {exc}") from exc
+            return result
         if kind == "index":
             value = self.evaluate(node[1])
             index = self.evaluate(node[2])
             try:
-                if not isinstance(index, int):
-                    raise TypeError("list index must be an integer")
-                return value[index]
-            except (TypeError, IndexError) as exc:
-                raise ForeverRuntimeError(f"Cannot access list item: {exc}") from exc
+                if isinstance(value, list):
+                    if not isinstance(index, int):
+                        raise TypeError("list index must be an integer")
+                    return value[index]
+                if isinstance(value, dict):
+                    return value[index]
+                raise TypeError("only lists and dictionaries can be indexed")
+            except (TypeError, IndexError, KeyError) as exc:
+                raise ForeverRuntimeError(f"Cannot access item: {exc}") from exc
         if kind == "unary":
             value = self.evaluate(node[2])
             return -value if node[1] == "-" else +value

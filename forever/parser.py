@@ -119,6 +119,30 @@ class Parser:
                     items.append(self.expression())
                 self.expect("PUNCT", "]")
             left = ("list", items)
+        elif self.match("PUNCT", "{"):
+            entries = []
+            if not self.match("PUNCT", "}"):
+                while True:
+                    key_token = self.current()
+                    if key_token.kind == "STRING":
+                        self.advance()
+                        key = ("literal", key_token.value)
+                    elif key_token.kind == "NUMBER":
+                        self.advance()
+                        key = ("literal", key_token.value)
+                    elif key_token.kind == "IDENT":
+                        self.advance()
+                        key = ("literal", key_token.value)
+                    else:
+                        raise ParseError(f"Expected a dictionary key at line {key_token.line}, column {key_token.column}.")
+                    self.expect("PUNCT", ":")
+                    entries.append((key, self.expression()))
+                    if not self.match("PUNCT", ","):
+                        break
+                    if self.current().kind == "PUNCT" and self.current().value == "}":
+                        break
+                self.expect("PUNCT", "}")
+            left = ("dict", entries)
         elif self.match("PUNCT", "("):
             left = self.expression()
             self.expect("PUNCT", ")")

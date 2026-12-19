@@ -39,8 +39,26 @@ class ForeverTests(unittest.TestCase):
         self.assertEqual(self.run_program("let items = [[1, 2], [3, 4]]\nprint items[1][0]"), [3])
 
     def test_list_index_out_of_range(self):
-        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access list item"):
+        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access item"):
             self.run_program("let items = [1]\nprint items[2]")
+
+    def test_dictionary_literal(self):
+        source = 'let person = {"name": "Ada", "age": 20}\nprint person'
+        self.assertEqual(self.run_program(source), [{"name": "Ada", "age": 20}])
+
+    def test_empty_dictionary(self):
+        self.assertEqual(self.run_program("let data = {}\nprint data"), [{}])
+
+    def test_dictionary_lookup(self):
+        source = 'let person = {"name": "Ada", "age": 20}\nprint person["name"]'
+        self.assertEqual(self.run_program(source), ["Ada"])
+
+    def test_dictionary_identifier_key(self):
+        self.assertEqual(self.run_program('let data = {name: "Forever"}\nprint data["name"]'), ["Forever"])
+
+    def test_missing_dictionary_key(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "Cannot access item"):
+            self.run_program('let data = {"name": "Ada"}\nprint data["age"]')
 
     def test_precedence(self):
         self.assertEqual(self.run_program("print 2 + 3 * 4"), [14])
