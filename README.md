@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.1.0 (AI data and evaluation foundations).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.2.0 (basic trainable neural networks).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -21,6 +21,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - CSV dataset loading with optional headers and project-contained file access
 - Reproducible train/test splitting with a configurable seed
 - Regression MSE and classification accuracy, precision, recall, and F1 metrics
+- Small trainable dense neural networks with one hidden layer, tanh activation, and gradient-descent training
 
 ## Language specification\n\nThe v1.0 reference specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md). It defines supported syntax, values, operators, scope, modules, built-ins, host API, errors, and security boundaries. The test suite is the executable reference for edge cases.\n\n## Agent example
 
@@ -63,6 +64,20 @@ The tool-call limit applies to each interpreter run. Host tools are trusted Pyth
 Forever includes a Python host API for proposing text-file updates, reviewing a unified diff, applying a change only after explicit host approval, and rolling it back if the file has not changed since. The workflow does not execute generated code and does not let a Forever program approve its own changes.
 
 See `examples/review_updates.py`. The host application must decide whether a proposal is safe and whether tests have passed before calling `apply(..., approved=True)`. This is a controlled update foundation, not autonomous self-upgrading.
+
+## Neural network example
+
+Forever 1.2 adds an educational fully connected neural network with one hidden layer. `nn_create(input_size, hidden_size, output_size, seed=42)` creates a deterministic model, `nn_predict(model, input_row)` predicts one row, and `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` returns a trained copy. The hidden layer uses tanh; the output layer is linear. Training uses full-batch gradient descent and mean squared error, so this release is suitable for small regression demonstrations—not large datasets or production model training.
+
+```forever
+let model = nn_create(1, 4, 1, 7)
+let trained = nn_train(model, [[0], [1], [2]], [[1], [3], [5]], 300, 0.03)
+print nn_predict(trained, [1.5])
+print trained["loss_history"]
+save_model("my_network.json", trained)
+```
+
+The model is ordinary JSON-compatible data and can be saved with `save_model` and restored with `load_model`. Layer sizes are limited to 512 each and training epochs to 100000.
 
 ## Dataset and evaluation example
 
@@ -129,6 +144,7 @@ python -m unittest discover -s tests -v
 | 0.9 | Reviewable update proposals, host approval, and rollback receipts |
 | 1.0 | Initial language and runtime reference specification |
 | 1.1 | CSV datasets, reproducible splits, and evaluation metrics |
+| 1.2 | One-hidden-layer neural network creation, training, and inference |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
