@@ -351,6 +351,11 @@ print file_exists("notes.txt")"""
             ['{"rocket":"🚀","values":[0,0.0015],"empty":[]}'],
         )
 
+    def test_json_parse_rejects_excessive_nesting(self):
+        source = 'json_parse("' + ("[" * 65) + "0" + ("]" * 65) + '")'
+        with self.assertRaisesRegex(ForeverRuntimeError, "nesting exceeds maximum depth"):
+            self.run_program(source)
+
     def test_json_parse_rejects_unpaired_unicode_surrogates(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "unpaired Unicode surrogate"):
             self.run_program(r'json_parse("\"\\uD800\"")')
