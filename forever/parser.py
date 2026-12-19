@@ -104,34 +104,8 @@ class Parser:
                 return ("return", ("literal", None))
             return ("return", self.expression())
         type_tokens = {"TYPE_INT": "int", "TYPE_FLOAT": "float", "TYPE_STRING": "string", "TYPE_BOOL": "bool"}
-        if self.current().kind == "TYPE_DICT":
-            self.advance()
-            self.expect("OP", "<")
-            key_token = self.advance()
-            if key_token.kind not in type_tokens:
-                raise ParseError(f"Expected a primitive dictionary key type at line {key_token.line}, column {key_token.column}.")
-            self.expect("PUNCT", ",")
-            value_token = self.advance()
-            if value_token.kind not in type_tokens:
-                raise ParseError(f"Expected a primitive dictionary value type at line {value_token.line}, column {value_token.column}.")
-            declared_type = f"dict<{type_tokens[key_token.kind]},{type_tokens[value_token.kind]}>"
-            self.expect("OP", ">")
-            name = self.expect("IDENT").value
-            self.expect("OP", "=")
-            return ("typed_let", declared_type, name, self.expression())
-        if self.current().kind == "TYPE_LIST":
-            self.advance()
-            self.expect("OP", "<")
-            element_token = self.advance()
-            if element_token.kind not in type_tokens:
-                raise ParseError(f"Expected a primitive list item type at line {element_token.line}, column {element_token.column}.")
-            declared_type = f"list<{type_tokens[element_token.kind]}>"
-            self.expect("OP", ">")
-            name = self.expect("IDENT").value
-            self.expect("OP", "=")
-            return ("typed_let", declared_type, name, self.expression())
-        if self.current().kind in type_tokens:
-            declared_type = type_tokens[self.advance().kind]
+        if self.current().kind in (*type_tokens, "TYPE_LIST", "TYPE_DICT"):
+            declared_type = self._parse_type()
             name = self.expect("IDENT").value
             self.expect("OP", "=")
             return ("typed_let", declared_type, name, self.expression())
@@ -180,6 +154,34 @@ class Parser:
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
 
+
+    def _parse_type(self):
+        """Parse recursive collection types while keeping dictionary keys primitive."""
+        primitive = {"TYPE_INT": "int", "TYPE_FLOAT": "float",
+                     "TYPE_STRING": "string", "TYPE_BOOL": "bool"}
+        token = self.advance()
+        if token.kind in primitive:
+            return primitive[token.kind]
+        if token.kind == "TYPE_LIST":
+            self.expect("OP", "<")
+            item_type = self._parse_type()
+            self.expect("OP", ">")
+            return f"list<{item_type}>"
+        if token.kind == "TYPE_DICT":
+            self.expect("OP", "<")
+            key_token = self.current()
+            if key_token.kind not in primitive:
+                raise ParseError(
+                    f"Dictionary keys must use a primitive type at line {key_token.line}, column {key_token.column}."
+                )
+            key_type = self._parse_type()
+            self.expect("PUNCT", ",")
+            value_type = self._parse_type()
+            self.expect("OP", ">")
+            return f"dict<{key_type},{value_type}>"
+        raise ParseError(
+            f"Expected a type name at line {token.line}, column {token.column}."
+        )
 
     def _for_increment(self):
         name = self.expect("IDENT").value
