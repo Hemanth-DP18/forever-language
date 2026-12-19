@@ -53,6 +53,8 @@ def main():
         ("typed-dictionary-of-lists", 'dict<string,list<int>> groups = {"a": [4, 5], "b": [6]}\nprint groups["a"][1]', "5", None),
         ("typed-list-rejects-nested-wrong-value", 'list<list<int>> matrix = [[1], ["bad"]]', None, "value does not match declared variable type"),
         ("typed-dictionary-rejects-nested-wrong-value", 'dict<string,list<int>> groups = {"a": [1, "bad"]}', None, "value does not match declared variable type"),
+        ("typed-nested-list-reassignment", 'list<list<int>> matrix = [[1]]\nmatrix = [[8, 9]]\nprint matrix[0][1]', "9", None),
+        ("typed-nested-list-rejects-bad-reassignment", 'list<list<int>> matrix = [[1]]\nmatrix = [[8, "bad"]]', None, "value does not match declared variable type"),
     ]
 
     failures = []
