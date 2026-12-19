@@ -2,3 +2,4 @@ let payload = {"name": "Forever", "ready": true, "scores": [1, 2.5, null], "mess
 print json_stringify(payload)
 print json_stringify(false)
 print json_stringify(12)
+print json_stringify(json_parse("{\"items\":[1,true,null],\"ok\":false}"))
