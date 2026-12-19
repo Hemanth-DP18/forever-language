@@ -341,6 +341,16 @@ print file_exists("notes.txt")"""
                 with self.assertRaisesRegex(ForeverRuntimeError, "Invalid JSON text"):
                     self.run_program(source)
 
+    def test_json_parse_unicode_surrogates_and_exponents(self):
+        source = 'let data = json_parse("{\\"rocket\\":\\"\\\\uD83D\\\\uDE80\\",\\"values\\":[0,1.5e-3],\\"empty\\":[]}"); print data["rocket"]; print data["values"]; print data["empty"]'
+        self.assertEqual(self.run_program(source), ["🚀", [0, 0.0015], []])
+
+    def test_json_stringify_preserves_unicode_utf8(self):
+        self.assertEqual(
+            self.run_program('print json_stringify({"rocket": "🚀", "values": [0, 0.0015], "empty": []})'),
+            ['{"rocket":"🚀","values":[0,0.0015],"empty":[]}'],
+        )
+
     def test_json_parse_requires_string(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "one string argument"):
             self.run_program("json_parse(12)")
