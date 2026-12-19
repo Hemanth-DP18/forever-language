@@ -274,6 +274,7 @@ class Interpreter:
         return hidden, output
 
     def _nn_predict_many(self, model, samples):
+        self._nn_validate_model(model)
         if not isinstance(samples, list):
             raise ForeverRuntimeError("nn_predict_many inputs must be a list of rows")
         predictions = []
