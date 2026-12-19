@@ -176,14 +176,14 @@ class NeuralNetworkTests(unittest.TestCase):
 
     def test_deep_network_predicts_trains_and_evaluates(self):
         output = self.run_program(
-            'let model = nn_create_deep([1, 4, 3, 1], 7, "tanh")\\n'
-            'let initial = nn_predict(model, [1.0])\\n'
-            'let trained = nn_train(model, [[0], [1], [2]], [[1], [3], [5]], 400, 0.02)\\n'
-            'let metrics = nn_evaluate(trained, [[0], [1], [2]], [[1], [3], [5]])\\n'
-            'print initial\\n'
-            'print nn_predict(trained, [1.5])\\n'
-            'print trained["loss_history"][0]\\n'
-            'print trained["loss_history"][399]\\n'
+            'let model = nn_create_deep([1, 4, 3, 1], 7, "tanh")\n'
+            'let initial = nn_predict(model, [1.0])\n'
+            'let trained = nn_train(model, [[0], [1], [2]], [[1], [3], [5]], 400, 0.02)\n'
+            'let metrics = nn_evaluate(trained, [[0], [1], [2]], [[1], [3], [5]])\n'
+            'print initial\n'
+            'print nn_predict(trained, [1.5])\n'
+            'print trained["loss_history"][0]\n'
+            'print trained["loss_history"][399]\n'
             'print metrics["samples"]'
         )
         self.assertEqual(output[0].__len__(), 1)
@@ -196,9 +196,9 @@ class NeuralNetworkTests(unittest.TestCase):
         with TemporaryDirectory() as folder:
             output = []
             run_source(
-                'let model = nn_create_deep([2, 5, 4, 1], 12, "relu")\\n'
-                'save_model("deep.json", model)\\n'
-                'let restored = load_model("deep.json")\\n'
+                'let model = nn_create_deep([2, 5, 4, 1], 12, "relu")\n'
+                'save_model("deep.json", model)\n'
+                'let restored = load_model("deep.json")\n'
                 'print nn_predict_many(restored, [[0.1, 0.2], [0.8, 0.4]])',
                 output=output.append, base_dir=folder
             )
@@ -214,7 +214,7 @@ class NeuralNetworkTests(unittest.TestCase):
     def test_deep_network_reports_invalid_batch_row(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "row 1:.*wrong size"):
             self.run_program(
-                "let model = nn_create_deep([2, 4, 3, 1])\\n"
+                "let model = nn_create_deep([2, 4, 3, 1])\n"
                 "nn_predict_many(model, [[1, 2], [1]])"
             )
 
