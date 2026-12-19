@@ -114,7 +114,7 @@ assert_csv_rejected 'name,age\nAda\n'
 assert_csv_rejected '"unterminated,field\n'
 assert_csv_rejected '"Ada"x,1\n'
 actual_json="$(./build/forever-native examples/native_json_smoke.fr)"
-expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\nquote\\""}
+expected_json='{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\nquote\""}
 false
 12
 {"items":[1,true,null],"ok":false}'
