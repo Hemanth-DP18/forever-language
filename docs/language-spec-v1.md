@@ -46,7 +46,7 @@ block         = "{", { separator | statement, { separator } }, "}" ;
 
 statement     = import_stmt | let_stmt | assign_stmt | print_stmt
               | if_stmt | while_stmt | function_stmt | return_stmt
-              | try_stmt | expression ;
+              | try_stmt | for_stmt | break_stmt | continue_stmt | expression ;
 
 import_stmt   = "import", string ;
 let_stmt      = "let", identifier, "=", expression ;
@@ -54,11 +54,16 @@ assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", block ] ;
 while_stmt    = "while", expression, block ;
+for_stmt      = "for", "(", identifier, "in", expression, ")", block ;
+break_stmt    = "break" ;
+continue_stmt = "continue" ;
 function_stmt = ("fn" | "function"), identifier, "(", [ identifier, { ",", identifier } ], ")", block ;
 return_stmt   = "return", [ expression ] ;
 try_stmt      = "try", block, "catch", identifier, block ;
 
-expression    = comparison ;
+expression    = logical_or ;
+logical_or    = logical_and, { "or", logical_and } ;
+logical_and   = comparison, { "and", comparison } ;
 comparison    = additive, { ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), additive } ;
 additive      = multiplicative, { ( "+" | "-" ), multiplicative } ;
 multiplicative= unary, { ( "*" | "/" | "%" ), unary } ;
@@ -85,7 +90,7 @@ Variables declared inside a function belong to that function call. A function ca
 
 ### Conditions and loops
 
-`if condition { ... } else { ... }` runs one branch. The `else` branch is optional. `while condition { ... }` repeats while the condition evaluates to a truthy value. Conditions currently use the host runtime's truth-value rules; Boolean expressions are recommended for portable code.
+`if condition { ... } else { ... }` runs one branch. The `else` branch is optional. `while condition { ... }` repeats while the condition evaluates to a truthy value. `for (item in values) { ... }` iterates over a list, string, or dictionary keys. `break` exits the nearest loop and `continue` skips to its next iteration. Both are errors outside loops. `and` and `or` short-circuit and return one of their operand values; `not` returns a Boolean. Conditions currently use the host runtime's truth-value rules; Boolean expressions are recommended for portable code.
 
 ### Functions
 
