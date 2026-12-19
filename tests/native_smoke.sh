@@ -152,6 +152,12 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime accepted invalid UTF-8 model JSON" >&2
   exit 1
 fi
+printf '\342\202' > "$invalid_model"
+printf 'print load_model("build/native-invalid-model.json")\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted truncated UTF-8 model JSON" >&2
+  exit 1
+fi
 printf 'save_model("../outside-model.json", {"value": 1})\n' > "$invalid_program"
 if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime allowed model writes outside the project root" >&2
