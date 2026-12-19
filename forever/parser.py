@@ -73,11 +73,30 @@ class Parser:
             return ("continue",)
         if self.match("FOR"):
             self.expect("PUNCT", "(")
+            if self.current().kind == "LET":
+                self.advance()
+                name = self.expect("IDENT").value
+                self.expect("OP", "=")
+                initial = ("let", name, self.expression())
+                self.expect("NEWLINE")
+                condition = self.expression()
+                self.expect("NEWLINE")
+                increment = self._for_increment()
+                self.expect("PUNCT", ")")
+                return ("for_c", initial, condition, increment, self.block())
             name = self.expect("IDENT").value
-            self.expect("IN")
-            iterable = self.expression()
+            if self.match("IN"):
+                iterable = self.expression()
+                self.expect("PUNCT", ")")
+                return ("for", name, iterable, self.block())
+            self.expect("OP", "=")
+            initial = ("let", name, self.expression())
+            self.expect("NEWLINE")
+            condition = self.expression()
+            self.expect("NEWLINE")
+            increment = self._for_increment()
             self.expect("PUNCT", ")")
-            return ("for", name, iterable, self.block())
+            return ("for_c", initial, condition, increment, self.block())
         if self.match("RETURN"):
             if self.current().kind in ("NEWLINE", "EOF") or (
                 self.current().kind == "PUNCT" and self.current().value == "}"
@@ -128,6 +147,12 @@ class Parser:
                 self.pos = after_block
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
+
+
+    def _for_increment(self):
+        name = self.expect("IDENT").value
+        self.expect("OP", "=")
+        return ("assign", name, self.expression())
 
     def block(self):
         self.expect("PUNCT", "{")
