@@ -347,7 +347,7 @@ print(person.greet())
 
 ## 14. Single inheritance (1.19.0)
 
-A class may declare one parent using `class Child extends Parent`. The parent must already be declared. A child inherits parent methods and its constructor when no child method named `init` is declared. A child method with the same name overrides the inherited method. Each instance retains its own fields. Multiple inheritance and explicit parent-method calls are not supported in this release.
+A class may declare one parent using `class Child extends Parent`. The parent must already be declared. A child inherits parent methods and its constructor when no child method named `init` is declared. A child method with the same name overrides the inherited method. Each instance retains its own fields. Multiple inheritance is not supported. An overriding method may call `+"`super.method()`"+` to invoke the nearest inherited implementation. The lookup starts at the parent of the class that declared the currently executing method, including when that method was itself inherited.
 
 ```forever
 class Animal {
@@ -364,5 +364,25 @@ class Dog extends Animal {
     }
 }
 let pet = new Dog("Milo")
+print(pet.speak())
+```
+
+
+## 15. Parent method calls (1.20.0)
+
+Inside a class method, `super.method(arguments)` invokes the nearest inherited implementation of `method`. Lookup begins at the parent of the class that declared the currently executing method. The same instance is used as `this` in the parent method. If no inherited implementation exists, a runtime error is raised. `super` is only meaningful as the receiver of a method call.
+
+```forever
+class Animal {
+    fn speak() {
+        return "animal"
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return super.speak() + " woof"
+    }
+}
+let pet = new Dog()
 print(pet.speak())
 ```
