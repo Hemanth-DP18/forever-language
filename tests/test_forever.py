@@ -228,5 +228,79 @@ print module_value"""
             run_source(source, output=output.append, base_dir=root)
             self.assertEqual(output, [42])
 
+
+    def test_type_of_structured_values(self):
+        source = 'print type_of(12)\nprint type_of("hi")\nprint type_of([1])\nprint type_of({x: 1})\nprint type_of(true)'
+        self.assertEqual(self.run_program(source),
+                         ["number", "string", "list", "dictionary", "boolean"])
+
+    def test_type_of_null_return(self):
+        self.assertEqual(self.run_program("fn empty() {\n return\n}\nprint type_of(empty())"),
+                         ["null"])
+
+    def test_try_catch_handles_runtime_error(self):
+        source = 'try {\n print missing_value\n} catch problem {\n print problem\n}'
+        output = self.run_program(source)
+        self.assertEqual(len(output), 1)
+        self.assertIn("Undefined variable: missing_value", output[0])
+
+    def test_try_catch_does_not_run_when_no_error(self):
+        source = 'try {\n print "ok"\n} catch problem {\n print "bad"\n}'
+        self.assertEqual(self.run_program(source), ["ok"])
+
+    def test_try_catch_inside_function(self):
+        source = 'fn check() {\n try {\n print missing_value\n} catch problem {\n return type_of(problem)\n}\n}\nprint check()'
+        self.assertEqual(self.run_program(source), ["string"])
+
+    def test_read_and_write_text_inside_project(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = """write_text("notes.txt", "Forever\\\\nAI")
+print read_text("notes.txt")
+print file_exists("notes.txt")"""
+            output = []
+            run_source(source, output=output.append, base_dir=folder)
+            self.assertEqual(output, ["Forever\\nAI", True])
+            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\\nAI")
+
+    def test_read_text_missing_file_is_catchable(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = 'try {\n read_text("missing.txt")\n} catch problem {\n print problem\n}'
+            output = []
+            run_source(source, output=output.append, base_dir=folder)
+            self.assertIn("File not found", output[0])
+
+    def test_file_access_rejects_parent_directory_escape(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = 'write_text("../outside.txt", "blocked")'
+            with self.assertRaisesRegex(ForeverRuntimeError, "inside the project"):
+                run_source(source, base_dir=folder)
+
+    def test_file_access_rejects_absolute_path_escape(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            source = 'read_text("/etc/passwd")'
+            with self.assertRaisesRegex(ForeverRuntimeError, "inside the project"):
+                run_source(source, base_dir=folder)
+
+    def test_write_text_requires_string_content(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "content must be a string"):
+                run_source('write_text("bad.txt", 123)', base_dir=folder)
+
+    def test_file_exists_false_for_missing_file(self):
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as folder:
+            self.assertEqual(self.run_program_with_dir('print file_exists("missing.txt")', folder), [False])
+
+    def run_program_with_dir(self, source, folder):
+        output = []
+        run_source(source, output=output.append, base_dir=folder)
+        return output
+
 if __name__ == "__main__":
     unittest.main()

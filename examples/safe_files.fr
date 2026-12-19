@@ -1,0 +1,15 @@
+# Structured data, safe file access, and error handling.
+
+let profile = {name: "Forever", version: 0.6}
+print type_of(profile)
+
+write_text("agent_notes.txt", "Agent memory starts here.")
+if file_exists("agent_notes.txt") {
+    print read_text("agent_notes.txt")
+}
+
+try {
+    print read_text("missing.txt")
+} catch problem {
+    print problem
+}

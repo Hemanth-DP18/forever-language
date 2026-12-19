@@ -2,57 +2,40 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to provide a readable foundation for software development, automation, AI agents, and AI/ML workflows.
 
-**Current version: 0.5.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
+**Current version: 0.6.0 (early development).** This is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.5
+## Features in v0.6
 
-- Variables, numbers, strings, and Boolean values
+- Variables, numbers, strings, Booleans, lists, and dictionaries
 - Arithmetic, comparisons, conditions, and while loops
-- Lists and dictionaries
 - Functions, parameters, return values, and recursion
 - Reusable source modules with `import "file.fr"`
-- Relative imports from the importing file's directory
-- Import caching and circular-import detection
-- Project-bound imports: modules must remain inside the entry program's directory tree
+- Runtime type inspection with `type_of(value)`
+- `try { ... } catch error_name { ... }` error handling
+- Project-contained `read_text(path)`, `write_text(path, content)`, and `file_exists(path)`
+- File operations reject paths that resolve outside the program's project directory
 
 ## Example
 
-Project layout:
-
-```text
-my_project/
-├── main.fr
-└── math_tools.fr
-```
-
-`math_tools.fr`:
+`examples/safe_files.fr`:
 
 ```forever
-fn add(a, b) {
-    return a + b
+let profile = {name: "Forever", version: 0.6}
+print type_of(profile)
+
+write_text("agent_notes.txt", "Agent memory starts here.")
+if file_exists("agent_notes.txt") {
+    print read_text("agent_notes.txt")
+}
+
+try {
+    print read_text("missing.txt")
+} catch problem {
+    print problem
 }
 ```
 
-`main.fr`:
-
-```forever
-import "math_tools.fr"
-print add(10, 20)
-```
-
-Run it from the project directory:
-
-```bash
-python -m forever.cli main.fr
-```
-
-Expected output:
-
-```text
-30
-```
-
-An imported module is evaluated once per program run. Its functions and variables are made available to the same program environment. Imports must use the `.fr` extension and cannot escape the entry program's directory tree.
+File paths are relative to the entry program's directory. The runtime blocks parent-directory and absolute-path escapes, including paths that resolve through symlinks outside the project. This is a useful boundary, not a substitute for operating-system sandboxing when running untrusted programs.
 
 ## Run on Python
 
@@ -61,6 +44,7 @@ Python 3.10 or newer is required.
 ```bash
 python -m forever.cli examples/hello.fr
 python -m forever.cli examples/functions.fr
+python -m forever.cli examples/safe_files.fr
 python -m forever.cli --version
 ```
 
@@ -85,7 +69,7 @@ Forever is intended to grow toward three major capabilities:
 2. **Agent development:** provide structured tools, task state, memory interfaces, permissions, and controlled coordination so developers can build AI agents.
 3. **AI/ML development:** provide numerical computing, datasets, model interfaces, training/evaluation workflows, and inference integrations.
 
-These are goals, not features of v0.5. The detailed architecture and safety principles are in [docs/vision.md](docs/vision.md).
+These are goals, not features of v0.6. The detailed architecture and safety principles are in [docs/vision.md](docs/vision.md).
 
 ## Roadmap
 
@@ -93,10 +77,10 @@ These are goals, not features of v0.5. The detailed architecture and safety prin
 | --- | --- |
 | 0.1–0.4 | Core language, collections, functions |
 | 0.5 | Modules and imports |
-| 0.6 | Structured types, error handling, and safe file APIs |
+| 0.6 | Type inspection, error handling, safe file APIs |
 | 0.7 | Numerical computing and AI/ML foundations |
 | 0.8 | Agent tools, task state, and controlled execution |
-| 0.9 | Self-improvement workflow and compiler/bytecode research |
+| 0.9 | Reviewable self-improvement and compiler/bytecode research |
 | 1.0 | Stable language specification and release |
 
 Future roadmap items are goals, not implemented features.
