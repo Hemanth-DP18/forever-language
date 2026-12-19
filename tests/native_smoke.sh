@@ -16,7 +16,7 @@ true
 [name, version]
 dark
 3
-{\"nested\": {\"ready\": true}}'
+{"nested": {"ready": true}}'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
