@@ -144,6 +144,11 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native runtime serialized a cyclic dictionary as JSON" >&2
   exit 1
 fi
+printf 'let cyclic = dict()\ndict_set(cyclic, "self", cyclic)\nsave_model("build/cyclic-model.json", cyclic)\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime saved a cyclic model as JSON" >&2
+  exit 1
+fi
 
 assert_json_rejected 'print json_parse("\"\\uD800\"")'
 deep_json=""
