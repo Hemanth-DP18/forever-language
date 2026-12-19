@@ -97,4 +97,20 @@ if ./build/forever-native "$tmp_out" >/dev/null 2>&1; then
   echo "native runtime allowed file access outside the project root" >&2
   exit 1
 fi
+# Reject malformed CSV input rather than silently accepting partial data.
+invalid_csv="build/native-invalid.csv"
+invalid_program="build/native-invalid.fr"
+trap 'rm -f "$tmp_out" "$invalid_csv" "$invalid_program"' EXIT
+assert_csv_rejected() {
+  printf '%s' "$1" > "$invalid_csv"
+  printf 'print load_csv("build/native-invalid.csv")\n' > "$invalid_program"
+  if "$binary" "$invalid_program" >/dev/null 2>&1; then
+    echo "native runtime accepted malformed CSV input" >&2
+    exit 1
+  fi
+}
+assert_csv_rejected 'name,name\nAda,1\n'
+assert_csv_rejected 'name,age\nAda\n'
+assert_csv_rejected '"unterminated,field\n'
+assert_csv_rejected '"Ada"x,1\n'
 echo "native runtime smoke tests passed"
