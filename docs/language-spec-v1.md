@@ -1,7 +1,7 @@
 # Forever Language Specification 1.0
 
-Status: initial reference specification for the Forever 1.0 interpreter.
-Implementation target: Python package `forever-language` 1.10.0.
+Status: normative compatibility specification for Forever 1.x.
+Current reference implementation: Python package `forever-language` 1.17.0. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
@@ -135,8 +135,13 @@ Operands must be compatible with the requested operation. Unsupported combinatio
 | `task_create(agent, input)` | Creates a pending task |
 | `task_update(task, status, result?)` | Moves a task through allowed status transitions |
 | `agent_call(agent, tool_name, args)` | Calls an explicitly registered and allowlisted host tool |
+| `agent_remember(agent, key, value)` | Stores a value in the agent's own memory |
+| `agent_recall(agent, key, default?)` | Reads a stored value or returns the optional default |
+| `agent_memory(agent)` | Returns a copy of the agent memory dictionary |
+| `task_run(agent, task, tool_name, arguments)` | Runs one pending task through an approved host tool and records its outcome |
+| `task_run_steps(agent, task, steps)` | Runs sequential approved tool steps and records each result |
 
-The agent functions do not provide an AI model, network access, or shell access. Host tools are Python callbacks supplied by the embedding application. The host is responsible for callback permissions and side effects. Each interpreter run has a configurable host tool-call limit (default 100).
+Agent memory is stored on the agent value, not in hidden global state. JSON-compatible memory values can be persisted using `save_model` and `load_model`. Agent tool calls do not provide an AI model, network access, or shell access by themselves. In the current Python reference runtime, host tools are callbacks supplied by the embedding application. The host is responsible for callback permissions and side effects. Each interpreter run has a configurable host tool-call limit (default 100).
 
 ### AI data and evaluation helpers (1.1–1.7)
 
@@ -166,6 +171,7 @@ When precision or recall has a zero denominator, the result is `0.0`. These metr
 | `nn_predict_many(model, rows)` | Returns one output list per numeric input row; an empty input list returns an empty list. Errors identify the invalid row index. |
 | `nn_evaluate(model, features, targets)` | Evaluates regression predictions and returns `samples`, `outputs`, `mse`, `mae`, and `rmse`. Requires non-empty matching datasets and target width equal to the model output size. |
 | `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` | Returns a trained copy using full-batch gradient descent. Linear-output regression uses mean squared error; softmax classifiers use cross-entropy. Epochs must be 1–100000; learning rate must be greater than 0 and at most 1. |
+| `nn_train_adam(model, features, targets, epochs=100, learning_rate=0.001, batch_size=32, seed=42, shuffle=true)` | Trains a deep network using mini-batch Adam with persistent first/second moment estimates and bias correction. Supports deep regression and softmax classification. |
 | `nn_train_batches(model, features, targets, epochs=100, learning_rate=0.01, batch_size=32, seed=42, shuffle=true)` | Trains using mini-batch gradient descent. Batch size must be 1–100000; seed must be an integer; shuffle must be Boolean. A fixed seed gives reproducible batch order. Loss history records each batch update. Supports legacy regression models and deep regression/classification models. |
 | `nn_train_early_stop(model, features, targets, validation_features, validation_targets, epochs=100, learning_rate=0.01, patience=10, min_delta=0.0, batch_size=32, seed=42, shuffle=true)` | Trains with mini-batches and monitors validation MSE. Stops after `patience` epochs without an improvement greater than `min_delta`, then returns the best model with training/validation histories and stopping metadata. For classifiers, validation MSE is computed over the softmax probability outputs. |
 
@@ -216,7 +222,7 @@ Errors include source line and column for lexer/parser failures where available.
 - File APIs and imports are intended to stay inside the configured project root. This is not an operating-system sandbox for hostile code.
 - Registered host tools are trusted code and can perform side effects beyond Forever's own file restrictions.
 - The update manager is a separate host-side API. It requires host approval and is not a built-in language feature.
-- Forever 1.8 still does not include classes, object methods, asynchronous execution, logical operators, network access, shell execution, GPU acceleration, automatic differentiation, or an autonomous LLM agent. Version 1.3 supports tanh, ReLU, and sigmoid hidden activations; version 1.4 adds batch inference with `nn_predict_many`; version 1.5 adds `nn_evaluate`; version 1.6 adds multi-hidden-layer training with `nn_create_deep`; version 1.7 adds deterministic mini-batch training with `nn_train_batches`; version 1.8 adds validation-based early stopping with `nn_train_early_stop`; version 1.9 adds softmax classifiers and cross-entropy training; version 1.10 adds classification evaluation metrics and confusion matrices.
+- Forever 1.x does not include classes, object methods, asynchronous execution, logical operators, built-in network access, shell execution, GPU acceleration, automatic differentiation, or a built-in autonomous LLM agent. Host-provided tools remain explicit and permission-checked. The 1.x neural-network API includes selectable hidden activations, deep networks, batch inference, evaluation metrics, softmax classifiers, mini-batch training, early stopping, and Adam optimization.
 - Future language changes should preserve this specification or introduce a documented breaking-version change.
 
 ## 10. Conformance
@@ -260,3 +266,19 @@ Hosts may persist the JSON-compatible value returned by `UpdateManager.export_re
 ### Passing results between workflow steps
 
 An argument exactly shaped as `{"result_of": N}` is replaced by the output of the earlier step at zero-based index `N`. References must point to an earlier step; self and forward references are invalid. Other argument values are passed unchanged. Forever copies referenced results before passing them to the next host tool.
+
+## 11. Independent implementation and bootstrap
+
+Forever is a language, not a Python dialect. The syntax, values, operators, grammar, scope rules, error behaviour, module rules, and standard built-in contracts in this document define the language independently of the current implementation language.
+
+The current 1.17.0 reference interpreter is implemented in Python. Therefore, the current distribution still requires Python and is not yet a standalone native or self-hosted toolchain. The Python implementation is currently the executable reference, not a permanent language requirement.
+
+A future independent implementation must:
+- implement this specification without embedding or invoking the Python interpreter;
+- pass the same implementation-neutral conformance fixtures and regression tests;
+- preserve `.fr` source compatibility and documented model/file formats;
+- provide a native executable and documented build process;
+- keep host capabilities such as file access and tools behind explicit runtime interfaces;
+- define a reproducible bootstrap chain before claiming self-hosting.
+
+Forever may only be called **self-hosting** after a Forever-written compiler can compile itself and the resulting compiler can reproduce a verified build. Until then, self-hosting describes a goal, not a current capability.
