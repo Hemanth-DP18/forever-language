@@ -3,6 +3,7 @@
 #include <errno.h>
 #include <math.h>
 #include <limits.h>
+#include <sys/stat.h>
 #include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -230,6 +231,62 @@ static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
     return result;
 }
 static Value expression(Parser *p, int min_prec);
+static int safe_project_file_path(Parser *p, const char *relative, char out[PATH_MAX], int allow_missing) {
+    if (!relative || !relative[0]) { error_at(p, "file path must be a non-empty string"); return -1; }
+    if (relative[0] == '/') { error_at(p, "file access must stay inside the project directory"); return -1; }
+    char candidate[PATH_MAX], resolved[PATH_MAX];
+    if (snprintf(candidate, sizeof(candidate), "%s/%s", p->root_dir, relative) >= (int)sizeof(candidate)) {
+        error_at(p, "file path is too long"); return -1;
+    }
+    if (realpath(candidate, resolved)) {
+        if (!path_is_inside_root(p->root_dir, resolved)) { error_at(p, "file access must stay inside the project directory"); return -1; }
+        snprintf(out, PATH_MAX, "%s", resolved); return 1;
+    }
+    if (!allow_missing) { error_at(p, "file does not exist or cannot be resolved"); return -1; }
+    char parent[PATH_MAX], *base;
+    snprintf(parent, sizeof(parent), "%s", candidate);
+    char *slash = strrchr(parent, '/');
+    if (!slash || !slash[1]) { error_at(p, "invalid file path"); return -1; }
+    base = slash + 1; *slash = '\0';
+    if (!realpath(parent, resolved) || !path_is_inside_root(p->root_dir, resolved)) {
+        error_at(p, "file access must stay inside the project directory"); return -1;
+    }
+    if (!strcmp(base, ".") || !strcmp(base, "..")) { error_at(p, "invalid file path"); return -1; }
+    if (snprintf(out, PATH_MAX, "%s/%s", resolved, base) >= PATH_MAX) {
+        error_at(p, "file path is too long"); return -1;
+    }
+    return 0;
+}
+static Value file_builtin(Parser *p, const char *name, Value *args, size_t argc) {
+    if (!strcmp(name, "read_text")) {
+        if (argc != 1 || args[0].kind != V_STR) { error_at(p, "read_text expects one string path"); return nil_value(); }
+        char path[PATH_MAX]; int found = safe_project_file_path(p, args[0].string, path, 0);
+        if (found < 0) return nil_value();
+        char *data = read_file(path);
+        if (!data) { error_at(p, "cannot read text file"); return nil_value(); }
+        Value result = string_value(data); free(data); return result;
+    }
+    if (!strcmp(name, "write_text")) {
+        if (argc != 2 || args[0].kind != V_STR || args[1].kind != V_STR) {
+            error_at(p, "write_text expects a string path and string content"); return nil_value();
+        }
+        char path[PATH_MAX]; if (safe_project_file_path(p, args[0].string, path, 1) < 0) return nil_value();
+        FILE *file = fopen(path, "wb");
+        if (!file) { error_at(p, "cannot write text file"); return nil_value(); }
+        size_t length = strlen(args[1].string);
+        int ok = fwrite(args[1].string, 1, length, file) == length && fclose(file) == 0;
+        if (!ok) error_at(p, "cannot finish writing text file");
+        return nil_value();
+    }
+    if (!strcmp(name, "file_exists")) {
+        if (argc != 1 || args[0].kind != V_STR) { error_at(p, "file_exists expects one string path"); return nil_value(); }
+        char path[PATH_MAX]; int found = safe_project_file_path(p, args[0].string, path, 1);
+        if (found < 0) return nil_value();
+        struct stat info;
+        return bool_value(found == 1 && stat(path, &info) == 0 && S_ISREG(info.st_mode));
+    }
+    return nil_value();
+}
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -282,7 +339,10 @@ static Value primary(Parser *p) {
             }
             Value builtin_result = nil_value();
             int is_builtin = 1;
-            if (!strcmp(name, "dict")) {
+            if (!strcmp(name, "read_text") || !strcmp(name, "write_text") || !strcmp(name, "file_exists")) {
+                Value result = file_builtin(p, name, args, argc);
+                free(name); return result;
+            } else if (!strcmp(name, "dict")) {
                 if (argc != 0) error_at(p, "dict expects no arguments");
                 else builtin_result = dict_value();
             } else if (!strcmp(name, "dict_set")) {
