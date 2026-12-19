@@ -232,5 +232,22 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   echo "native neural inference accepted an unsupported activation" >&2
   exit 1
 fi
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_predict_many(model, [[2, 4], [1, 1]])\n' > "$invalid_program"
+actual_batch="$("$binary" "$invalid_program")"
+if [ "$actual_batch" != '[[17], [6]]' ]; then
+  printf 'native batch inference mismatch: expected [[17], [6]], got %s\n' "$actual_batch" >&2
+  exit 1
+fi
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,2],"hidden_activation":"tanh","output_activation":"softmax","weights":[[[0.5]],[[1],[-1]]],"biases":[[0],[0,0]],"loss_history":[]}' > build/native-nn-model.json
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_classify(model, [1])\nprint nn_classify_many(model, [[1], [-1]])\n' > "$invalid_program"
+actual_classes="$("$binary" "$invalid_program")"
+expected_classes='0
+1
+[0, 1]'
+if [ "$actual_classes" != "$expected_classes" ]; then
+  printf 'native classifier output mismatch: expected %s, got %s\n' "$expected_classes" "$actual_classes" >&2
+  exit 1
+fi
+printf 'let model = load_model("build/native-nn-model.json")\nprint nn_classify(model, [1])\n' > "$invalid_program"
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
