@@ -46,4 +46,11 @@ if [ "$actual_import" != "$expected_import" ]; then
   printf 'native import output mismatch\\nExpected:\\n%s\\nActual:\\n%s\\n' "$expected_import" "$actual_import" >&2
   exit 1
 fi
+tmp_out="$(mktemp)"
+trap 'rm -f "$tmp_out"' EXIT
+printf 'print file_exists("../outside.txt")\n' > "$tmp_out"
+if ./build/forever-native "$tmp_out" >/dev/null 2>&1; then
+  echo "native runtime allowed file access outside the project root" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"
