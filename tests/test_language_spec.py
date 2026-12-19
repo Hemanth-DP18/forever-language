@@ -8,7 +8,7 @@ from forever.interpreter import run_source
 
 class LanguageSpecTests(unittest.TestCase):
     def test_version_is_one(self):
-        self.assertEqual(__version__, "1.17.0")
+        self.assertEqual(__version__, "1.17.1")
 
     def test_semicolon_and_comment(self):
         output = []
@@ -213,6 +213,33 @@ if (value == 3) {
 }"""
         run_source(source, output=output.append)
         self.assertEqual(output, ["three"])
+
+    def test_elif_keyword_chain(self):
+        output = []
+        source = """let value = 3
+if (value == 1) {
+    print("one")
+} elif (value == 2) {
+    print("two")
+} elif (value == 3) {
+    print("three")
+} else {
+    print("other")
+}"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, ["three"])
+
+    def test_elif_keyword_with_newline_before_branch(self):
+        output = []
+        source = """let value = 2
+if (value == 1) {
+    print("one")
+}
+elif (value == 2) {
+    print("two")
+}"""
+        run_source(source, output=output.append)
+        self.assertEqual(output, ["two"])
 
     def test_logical_operators_short_circuit(self):
         output = []
