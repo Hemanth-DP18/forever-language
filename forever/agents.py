@@ -1,4 +1,5 @@
 """Agent and task runtime operations for Forever."""
+import copy
 from .errors import RuntimeError as ForeverRuntimeError
 
 
@@ -44,6 +45,42 @@ class AgentRuntimeMixin:
             if len(arguments) == 3:
                 task["result"] = arguments[2]
             return task
+
+        if name == "agent_remember":
+            if len(arguments) != 3:
+                raise ForeverRuntimeError("agent_remember expects agent, key, and value")
+            agent, key, value = arguments
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("agent_remember expects an agent definition")
+            if not isinstance(key, str) or not key:
+                raise ForeverRuntimeError("agent memory key must be a non-empty string")
+            memory = agent.setdefault("memory", {})
+            if not isinstance(memory, dict):
+                raise ForeverRuntimeError("agent memory must be a dictionary")
+            memory[key] = value
+            return value
+        if name == "agent_recall":
+            if len(arguments) not in (2, 3):
+                raise ForeverRuntimeError("agent_recall expects agent, key, and optional default")
+            agent, key = arguments[:2]
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("agent_recall expects an agent definition")
+            if not isinstance(key, str) or not key:
+                raise ForeverRuntimeError("agent memory key must be a non-empty string")
+            memory = agent.get("memory", {})
+            if not isinstance(memory, dict):
+                raise ForeverRuntimeError("agent memory must be a dictionary")
+            return copy.deepcopy(memory.get(key, arguments[2] if len(arguments) == 3 else None))
+        if name == "agent_memory":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("agent_memory expects one agent")
+            agent = arguments[0]
+            if not isinstance(agent, dict) or agent.get("kind") != "agent":
+                raise ForeverRuntimeError("agent_memory expects an agent definition")
+            memory = agent.get("memory", {})
+            if not isinstance(memory, dict):
+                raise ForeverRuntimeError("agent memory must be a dictionary")
+            return copy.deepcopy(memory)
         if name == "agent_call":
             if len(arguments) != 3:
                 raise ForeverRuntimeError("agent_call expects agent, tool name, and argument list")

@@ -240,3 +240,8 @@ Agent and task runtime operations are implemented in `forever/agents.py` and are
 ### Persistent update receipts
 
 Hosts may persist the JSON-compatible value returned by `UpdateManager.export_receipt(receipt)` and restore it with `restore_receipt(data)` after restarting. A restored receipt can only roll back a file whose current digest still matches the recorded applied digest. Receipt storage and explicit approval remain host responsibilities; Forever does not execute proposed code during the update workflow.
+
+
+### Agent memory
+
+`agent_remember(agent, key, value)` stores a value under a non-empty string key on the agent definition and returns the value. `agent_recall(agent, key, default)` returns a stored value or the optional default (otherwise null). `agent_memory(agent)` returns a copy of the agent's memory dictionary. Each agent has independent memory. JSON-compatible memory values can be persisted by saving and loading the agent object with the generic persistence functions.
