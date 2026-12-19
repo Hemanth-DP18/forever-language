@@ -126,6 +126,52 @@ print(dog.speak())"""
         with self.assertRaisesRegex(ParseError, "cannot extend itself"):
             self.run_program("class Loop extends Loop {}")
 
+    def test_super_calls_overridden_parent_method(self):
+        source = """class Animal {
+    fn speak() {
+        return "animal"
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return super.speak() + " woof"
+    }
+}
+let dog = new Dog()
+print(dog.speak())"""
+        self.assertEqual(self.run_program(source), ["animal woof"])
+
+    def test_super_uses_parent_of_declaring_class(self):
+        source = """class Base {
+    fn label() {
+        return "base"
+    }
+}
+class Middle extends Base {
+    fn label() {
+        return super.label() + " middle"
+    }
+}
+class Leaf extends Middle {
+    fn label() {
+        return super.label() + " leaf"
+    }
+}
+let item = new Leaf()
+print(item.label())"""
+        self.assertEqual(self.run_program(source), ["base middle leaf"])
+
+    def test_super_missing_parent_method_is_rejected(self):
+        source = """class Animal {
+    fn speak() {
+        return super.speak()
+    }
+}
+let animal = new Animal()
+animal.speak()"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "has no method 'speak'"):
+            self.run_program(source)
+
     def test_print_string(self):
         self.assertEqual(self.run_program('print "Hello"'), ["Hello"])
 
