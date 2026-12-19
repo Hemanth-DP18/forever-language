@@ -100,7 +100,8 @@ fi
 # Reject malformed CSV input rather than silently accepting partial data.
 invalid_csv="build/native-invalid.csv"
 invalid_program="build/native-invalid.fr"
-trap 'rm -f "$tmp_out" "$invalid_csv" "$invalid_program"' EXIT
+invalid_model="build/native-invalid-model.json"
+trap 'rm -f "$tmp_out" "$invalid_csv" "$invalid_program" "$invalid_model"' EXIT
 assert_csv_rejected() {
   printf '%b' "$1" > "$invalid_csv"
   printf 'print load_csv("build/native-invalid.csv")\n' > "$invalid_program"
@@ -136,4 +137,15 @@ assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
 assert_json_rejected 'print json_parse("NaN")'
 assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
 assert_json_rejected 'print json_parse("[1,]")'
+printf '{"duplicate":1,"duplicate":2}' > "$invalid_model"
+printf 'print load_model("build/native-invalid-model.json")\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime accepted malformed model JSON" >&2
+  exit 1
+fi
+printf 'save_model("../outside-model.json", {"value": 1})\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime allowed model writes outside the project root" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"
