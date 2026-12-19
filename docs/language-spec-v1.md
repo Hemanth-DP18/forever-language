@@ -36,7 +36,7 @@ The runtime supports these value types:
 Numbers are Python integers or finite floating-point values produced by numeric literals and operations. The language does not currently define a separate integer type. Strings use either quote style. Supported escapes are `\
 `, `\\t`, `\\r`, `\\\\`, and the active quote character.
 
-List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested. Typed declarations include `int`, `float`, `string`, `bool`, primitive typed lists such as `list<int>`, and primitive typed dictionaries such as `dict<string,int>`. Typed dictionaries validate every key and value at declaration and reassignment; supported key and value types are `int`, `float`, `string`, and `bool`.
+List indexes must be integers (Booleans are not accepted as indexes). Dictionaries accept string, number, or identifier keys in literals; runtime dictionary lookup uses the evaluated key. Lists and dictionaries can be nested. Typed declarations include `int`, `float`, `string`, `bool`, typed lists and dictionaries may be nested recursively, for example `list<list<int>>` and `dict<string,list<int>>`. Dictionary keys must be primitive types (`int`, `float`, `string`, or `bool`); dictionary values and list items may use any supported type, including nested collections. Typed dictionaries validate every key and value, and typed lists validate every item, at declaration and reassignment.
 
 ## 3. Grammar
 
@@ -57,6 +57,7 @@ typed_let_stmt = ( "int" | "float" | "string" | "bool" ), identifier, "=", expre
               | "list", "<", ( "int" | "float" | "string" | "bool" ), ">", identifier, "=", expression
               | "dict", "<", primitive_type, ",", primitive_type, ">", identifier, "=", expression ;
 primitive_type = "int" | "float" | "string" | "bool" ;
+type_name = primitive_type | "list", "<", type_name, ">" | "dict", "<", primitive_type, ",", type_name, ">" ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
