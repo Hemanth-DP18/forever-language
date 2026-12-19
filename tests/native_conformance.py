@@ -45,10 +45,10 @@ def main():
         raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
 
     native_cases = [
-        ("typed-dictionary-int", 'dict<string,int> scores = {"math": 90, "science": 95}\\nprint scores["math"]\\nprint scores["science"]', "90\\n95", None),
-        ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\\nprint labels["status"]', "ready", None),
+        ("typed-dictionary-int", 'dict<string,int> scores = {"math": 90, "science": 95}\nprint scores["math"]\nprint scores["science"]', "90\n95", None),
+        ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\nprint labels["status"]', "ready", None),
         ("typed-dictionary-rejects-wrong-value", 'dict<string,int> scores = {"math": "high"}', None, "value does not match declared variable type"),
-        ("typed-dictionary-rejects-wrong-reassignment", 'dict<string,int> scores = {"math": 90}\\nscores = {"math": "high"}', None, "value does not match declared variable type"),
+        ("typed-dictionary-rejects-wrong-reassignment", 'dict<string,int> scores = {"math": 90}\nscores = {"math": "high"}', None, "value does not match declared variable type"),
     ]
 
     failures = []
