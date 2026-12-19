@@ -836,7 +836,7 @@ int main(int argc, char **argv) {
     parser.count = list.count;
     statements(&parser, list.count - 1);
     if (parser.failed)
-        fprintf(stderr, "Forever native error at line %d: %s\\n",
+        fprintf(stderr, "Forever native error at line %d: %s\n",
                 parser.error_line, parser.error_message[0] ? parser.error_message : "runtime error");
     for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
     free(list.items); free(source);
