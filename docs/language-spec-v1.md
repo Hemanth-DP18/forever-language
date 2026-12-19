@@ -227,7 +227,7 @@ Errors include source line and column for lexer/parser failures where available.
 
 ## 10. Conformance
 
-An implementation claiming Forever Language Specification 1.0 conformance must pass the repository test suite and the examples documented in the README. Tests are the executable reference for edge cases not fully expressed by this document.
+An implementation claiming Forever Language Specification 1.0 conformance must pass the repository test suite, the implementation-neutral fixtures in `tests/conformance/core.json`, and the examples documented in the README. The fixtures use the `forever-conformance-v1` JSON format and contain named source programs with either expected output arrays or expected error-message fragments. Tests are the executable reference for edge cases not fully expressed by this document.
 
 
 ### Saved neural-network model versions
