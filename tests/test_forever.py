@@ -426,6 +426,17 @@ print file_exists("notes.txt")"""
                 run_source('let helper = agent("helper", "test", ["unsupported"]); save_model("model.json", agent_call(helper, "unsupported", []))',
                            base_dir=folder, tools={"unsupported": lambda: object()})
 
+    def test_save_model_rejects_cyclic_values(self):
+        def cyclic_value():
+            value = {}
+            value["self"] = value
+            return value
+
+        source = 'let helper = agent("helper", "test", ["cyclic"]); save_model("cyclic.json", agent_call(helper, "cyclic", []))'
+        with TemporaryDirectory() as folder:
+            with self.assertRaisesRegex(ForeverRuntimeError, "cyclic values"):
+                run_source(source, base_dir=folder, tools={"cyclic": cyclic_value})
+
     def test_model_persistence_rejects_project_path_escape(self):
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
