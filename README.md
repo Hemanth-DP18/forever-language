@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.18.0 (classes, constructors, objects, and methods).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.19.0 (classes, objects, methods, and single inheritance).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -268,4 +268,27 @@ class Person {
 }
 let person = new Person("Forever")
 print(person.greet())
+```
+
+
+## Inheritance (v1.19.0)
+
+A class may extend one previously declared class. It inherits the parent's methods and constructor; a child method with the same name overrides the inherited method.
+
+```forever
+class Animal {
+    fn init(name) {
+        this.name = name
+    }
+    fn speak() {
+        return "..."
+    }
+}
+class Dog extends Animal {
+    fn speak() {
+        return this.name + " says woof"
+    }
+}
+let pet = new Dog("Milo")
+print(pet.speak())
 ```
