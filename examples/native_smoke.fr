@@ -1,4 +1,4 @@
-# First standalone native Forever program.
+# Native Forever control flow and recursive function example.
 let count = 0
 while count < 3 {
     print count
@@ -9,3 +9,15 @@ if count == 3 {
 } else {
     print "unexpected result"
 }
+fn factorial(n) {
+    if n <= 1 {
+        return 1
+    }
+    return n * factorial(n - 1)
+}
+print factorial(5)
+fn add_one(value) {
+    let local_value = value + 1
+    return local_value
+}
+print add_one(4)

@@ -5,7 +5,9 @@ actual="$("$binary" examples/native_smoke.fr)"
 expected='0
 1
 2
-native runtime works'
+native runtime works
+120
+5'
 if [ "$actual" != "$expected" ]; then
   printf 'native smoke output mismatch\nExpected:\n%s\nActual:\n%s\n' "$expected" "$actual" >&2
   exit 1
@@ -15,6 +17,16 @@ trap 'rm -f "$tmp"' EXIT
 printf 'print missing_name\n' > "$tmp"
 if "$binary" "$tmp" >/dev/null 2>&1; then
   echo "native runtime accepted an undefined variable" >&2
+  exit 1
+fi
+cat > "$tmp" <<'EOF'
+fn add(a, b) {
+  return a + b
+}
+print add(1)
+EOF
+if "$binary" "$tmp" >/dev/null 2>&1; then
+  echo "native runtime accepted the wrong function argument count" >&2
   exit 1
 fi
 echo "native runtime smoke tests passed"

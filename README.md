@@ -229,3 +229,8 @@ Agents can store and retrieve their own key/value memory with `agent_remember(ag
 
 
 Multi-step workflows can pass an earlier step's output to a later step using an argument object such as `{"result_of": 0}`. The index is zero-based and must refer to an earlier step; forward references are rejected before the workflow starts.
+
+
+### Standalone native runtime preview
+
+A first C11 native runtime is now available for a growing subset of Forever. It can be built with `make native` and run with `./build/forever-native program.fr`. The supported subset and current limitations are documented in [native/README.md](native/README.md). This preview does not yet implement the complete 1.x language or replace the Python reference runtime.
