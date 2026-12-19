@@ -590,6 +590,7 @@ static Value primary(Parser *p) {
         char *name = copy_text(t->text, strlen(t->text)); p->pos++;
         if (!strcmp(name, "true")) { free(name); return bool_value(1); }
         if (!strcmp(name, "false")) { free(name); return bool_value(0); }
+        if (!strcmp(name, "null")) { free(name); return nil_value(); }
         if (accept_sym(p, "(")) {
             Value args[32]; size_t argc = 0;
             if (!accept_sym(p, ")")) {
