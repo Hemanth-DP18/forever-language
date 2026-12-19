@@ -1,0 +1,10 @@
+# Declare a variable, update it, and use its previous value.
+let score = 10
+score = score + 5
+print score
+
+if score >= 15 {
+    print "You passed the check!"
+} else {
+    print "Try again"
+}
