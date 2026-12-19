@@ -423,5 +423,22 @@ print work["history"]"""
         with self.assertRaisesRegex(ForeverRuntimeError, "argument list"):
             run_source(source, tools={"add": lambda value: value})
 
+    def test_task_run_calls_approved_tool_and_completes_task(self):
+        output = []
+        source = 'let bot = agent("helper", "Add values", ["add"])\nlet job = task_create(bot, [4, 5])\nlet done = task_run(bot, job, "add", [4, 5])\nprint done["status"]\nprint done["result"]\nprint done["history"]'
+        run_source(source, output=output.append, tools={"add": lambda a, b: a + b})
+        self.assertEqual(output, ["completed", 9, ["pending", "running", "completed"]])
+
+    def test_task_run_records_failure_and_rejects_unapproved_tool(self):
+        source = 'let bot = agent("helper", "Only add", [])\nlet job = task_create(bot, "task")\ntask_run(bot, job, "add", [1, 2])'
+        with self.assertRaisesRegex(ForeverRuntimeError, "not allowed"):
+            run_source(source, tools={"add": lambda a, b: a + b})
+
+    def test_task_run_rejects_task_owned_by_another_agent(self):
+        source = 'let a = agent("a", "first", ["add"])\nlet b = agent("b", "second", ["add"])\nlet job = task_create(a, "task")\ntask_run(b, job, "add", [1, 2])'
+        with self.assertRaisesRegex(ForeverRuntimeError, "different agent"):
+            run_source(source, tools={"add": lambda a, b: a + b})
+
+
 if __name__ == "__main__":
     unittest.main()

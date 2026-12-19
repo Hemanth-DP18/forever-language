@@ -245,3 +245,8 @@ Hosts may persist the JSON-compatible value returned by `UpdateManager.export_re
 ### Agent memory
 
 `agent_remember(agent, key, value)` stores a value under a non-empty string key on the agent definition and returns the value. `agent_recall(agent, key, default)` returns a stored value or the optional default (otherwise null). `agent_memory(agent)` returns a copy of the agent's memory dictionary. Each agent has independent memory. JSON-compatible memory values can be persisted by saving and loading the agent object with the generic persistence functions.
+
+
+### Agent task execution
+
+`task_run(agent, task, tool_name, arguments)` requires a pending task owned by the supplied agent. It transitions the task to running, invokes the existing permission-checked `agent_call` path, and records the result and completed status. If the host tool fails or permission checks reject the call, the task is marked failed with an error result and the runtime error is re-raised. The tool must be explicitly allowed by the agent and registered by the host.
