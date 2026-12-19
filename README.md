@@ -30,7 +30,7 @@ We will not call Forever self-hosted or independent of Python until the native t
 - Runtime type inspection and `try/catch` error handling
 - Project-contained text file APIs
 - Numerical vector and matrix helpers: `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`
-- Basic linear regression with `linear_fit` and `predict`; JSON model persistence
+- Basic linear regression with `linear_fit` and `predict`; JSON model persistence and compact `json_stringify` serialization
 - Agent definitions with explicit tool allowlists
 - Task creation and controlled task status transitions
 - Host-registered tool calls with a configurable call limit
