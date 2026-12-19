@@ -375,7 +375,7 @@ print file_exists("notes.txt")"""
     def test_json_stringify_rejects_unpaired_surrogates_and_non_string_keys(self):
         cases = [
             ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
-             {"value": lambda: "\\ud800"}),
+             {"value": lambda: chr(0xd800)}),
             ('let helper = agent("helper", "test", ["value"]); json_stringify(agent_call(helper, "value", []))',
              {"value": lambda: {1: "one"}}),
         ]
