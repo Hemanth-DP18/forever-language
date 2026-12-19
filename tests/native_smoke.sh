@@ -243,7 +243,6 @@ printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,2],
 printf 'let model = load_model("build/native-nn-model.json")\nprint nn_classify(model, [1])\nprint nn_classify_many(model, [[1], [-1]])\n' > "$invalid_program"
 actual_classes="$("$binary" "$invalid_program")"
 expected_classes='0
-1
 [0, 1]'
 if [ "$actual_classes" != "$expected_classes" ]; then
   printf 'native classifier output mismatch: expected %s, got %s\n' "$expected_classes" "$actual_classes" >&2
