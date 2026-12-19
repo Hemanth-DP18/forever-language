@@ -69,6 +69,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return path.read_text(encoding="utf-8")
         except OSError as exc:
             raise ForeverRuntimeError(f"Cannot read file {relative_path!r}: {exc}") from exc
+        except UnicodeDecodeError as exc:
+            raise ForeverRuntimeError(f"Text file is not valid UTF-8: {relative_path!r}") from exc
 
     def _write_text(self, relative_path, content):
         if not isinstance(content, str):
