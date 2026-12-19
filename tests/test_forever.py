@@ -440,5 +440,25 @@ print work["history"]"""
             run_source(source, tools={"add": lambda a, b: a + b})
 
 
+    def test_task_run_steps_executes_tools_in_order(self):
+        output = []
+        source = 'let bot = agent("helper", "Multi-step", ["double", "add"])\nlet job = task_create(bot, "workflow")\nlet done = task_run_steps(bot, job, [{"tool": "double", "args": [4]}, {"tool": "add", "args": [8, 3]}])\nprint done["status"]\nprint done["result"]\nprint done["steps"]'
+        tools = {"double": lambda value: value * 2, "add": lambda a, b: a + b}
+        run_source(source, output=output.append, tools=tools)
+        self.assertEqual(output[0], "completed")
+        self.assertEqual(output[1], [8, 11])
+        self.assertEqual([item["tool"] for item in output[2]], ["double", "add"])
+
+    def test_task_run_steps_stops_and_records_failure(self):
+        source = 'let bot = agent("helper", "Multi-step", ["ok", "blocked"])\nlet job = task_create(bot, "workflow")\ntask_run_steps(bot, job, [{"tool": "ok", "args": []}, {"tool": "blocked", "args": []}])'
+        with self.assertRaisesRegex(ForeverRuntimeError, "not allowed"):
+            run_source(source, tools={"ok": lambda: "done", "blocked": lambda: "no"})
+
+    def test_task_run_steps_validates_step_shapes_before_running(self):
+        source = 'let bot = agent("helper", "Multi-step", ["ok"])\nlet job = task_create(bot, "workflow")\ntask_run_steps(bot, job, [{"tool": "ok"}])'
+        with self.assertRaisesRegex(ForeverRuntimeError, "exactly tool and args"):
+            run_source(source, tools={"ok": lambda: "done"})
+
+
 if __name__ == "__main__":
     unittest.main()
