@@ -388,3 +388,50 @@ class NeuralNetworkTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_adam_training_reduces_deep_regression_loss(self):
+        output = self.run_program(
+            'let model = nn_create_deep([1, 5, 1], 7)\n'
+            'let trained = nn_train_adam(model, [[0], [1], [2]], [[1], [3], [5]], 300, 0.03, 3)\n'
+            'print model["loss_history"]\n'
+            'print trained["loss_history"][0]\n'
+            'print trained["loss_history"][299]\n'
+            'print trained["optimizer"]\n'
+            'print nn_predict(trained, [1.5])'
+        )
+        self.assertEqual(output[0], [])
+        self.assertLess(output[2], output[1])
+        self.assertEqual(output[3], "adam")
+        self.assertAlmostEqual(output[4][0], 4.0, delta=0.8)
+
+    def test_adam_training_supports_softmax_classifiers(self):
+        output = self.run_program(
+            'let model = nn_create_classifier([2, 5, 2], 9)\n'
+            'let trained = nn_train_adam(model, [[0, 0], [0, 1], [1, 0], [1, 1]], [[1, 0], [1, 0], [0, 1], [0, 1]], 120, 0.02, 4)\n'
+            'print trained["loss_history"][0]\n'
+            'print trained["loss_history"][119]\n'
+            'print nn_classify_many(trained, [[0, 0], [1, 1]])'
+        )
+        self.assertLess(output[1], output[0])
+        self.assertEqual(output[2], [0, 1])
+
+    def test_adam_training_is_deterministic_and_does_not_mutate_input(self):
+        output = self.run_program(
+            'let a = nn_create_deep([1, 3, 1], 11)\n'
+            'let b = nn_create_deep([1, 3, 1], 11)\n'
+            'let ta = nn_train_adam(a, [[0], [1]], [[0], [1]], 8, 0.01, 1, 5)\n'
+            'let tb = nn_train_adam(b, [[0], [1]], [[0], [1]], 8, 0.01, 1, 5)\n'
+            'print a["weights"]\n'
+            'print ta["weights"]\n'
+            'print ta["weights"] == tb["weights"]'
+        )
+        self.assertNotEqual(output[0], output[1])
+        self.assertTrue(output[2])
+
+    def test_adam_rejects_invalid_settings_and_legacy_models(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "batch_size must be"):
+            self.run_program('let m = nn_create_deep([1, 2, 1])\nnn_train_adam(m, [[1]], [[1]], 2, 0.01, 0)')
+        with self.assertRaisesRegex(ForeverRuntimeError, "dimensions do not match"):
+            self.run_program('let m = nn_create_deep([2, 2, 1])\nnn_train_adam(m, [[1]], [[1]])')
+        with self.assertRaisesRegex(ForeverRuntimeError, "deep model"):
+            self.run_program('let m = nn_create(1, 2, 1)\nnn_train_adam(m, [[1]], [[1]])')

@@ -440,6 +440,108 @@ class Interpreter:
         trained["loss_history"] = history
         return trained
 
+    def _nn_train_adam(self, model, features, targets, epochs=100, learning_rate=0.001,
+                       batch_size=32, seed=42, shuffle=True):
+        sizes, weights, biases = self._nn_deep_validate(model)
+        if not isinstance(features, list) or not features:
+            raise ForeverRuntimeError("nn_train_adam features must be a non-empty list of rows")
+        if not isinstance(targets, list) or len(targets) != len(features):
+            raise ForeverRuntimeError("nn_train_adam targets must match the feature row count")
+        if not isinstance(epochs, int) or isinstance(epochs, bool) or not 1 <= epochs <= 100000:
+            raise ForeverRuntimeError("nn_train_adam epochs must be an integer from 1 to 100000")
+        rate = self._number(learning_rate, "learning rate")
+        if not 0 < rate <= 1:
+            raise ForeverRuntimeError("nn_train_adam learning rate must be greater than 0 and at most 1")
+        if not isinstance(batch_size, int) or isinstance(batch_size, bool) or not 1 <= batch_size <= 100000:
+            raise ForeverRuntimeError("nn_train_adam batch_size must be an integer from 1 to 100000")
+        if not isinstance(seed, int) or isinstance(seed, bool):
+            raise ForeverRuntimeError("nn_train_adam seed must be an integer")
+        if not isinstance(shuffle, bool):
+            raise ForeverRuntimeError("nn_train_adam shuffle must be a Boolean")
+        x_rows, x_width = self._matrix(features, "training features")
+        y_rows, y_width = self._matrix(targets, "training targets")
+        if x_width != sizes[0] or y_width != sizes[-1]:
+            raise ForeverRuntimeError("training data dimensions do not match the neural network")
+        if len(x_rows) != len(y_rows):
+            raise ForeverRuntimeError("training feature and target rows must match")
+        classifier = model.get("output_activation", "linear") == "softmax"
+        if classifier:
+            for row_index, row in enumerate(y_rows):
+                if any(value < 0 or value > 1 for value in row) or abs(sum(row) - 1.0) > 1e-6:
+                    raise ForeverRuntimeError(
+                        f"classification target row {row_index} must contain probabilities that sum to 1")
+        trained = dict(model)
+        trained["weights"] = [[row[:] for row in matrix] for matrix in weights]
+        trained["biases"] = [row[:] for row in biases]
+        first_w = [[[0.0 for _ in row] for row in matrix] for matrix in weights]
+        second_w = [[[0.0 for _ in row] for row in matrix] for matrix in weights]
+        first_b = [[0.0 for _ in row] for row in biases]
+        second_b = [[0.0 for _ in row] for row in biases]
+        beta1, beta2, epsilon = 0.9, 0.999, 1e-8
+        step = 0
+        history = list(model.get("loss_history", []))
+        rng = random.Random(seed)
+        indexes = list(range(len(x_rows)))
+        activation_name = model.get("hidden_activation", "tanh")
+        for _ in range(epochs):
+            if shuffle:
+                rng.shuffle(indexes)
+            else:
+                indexes = list(range(len(x_rows)))
+            epoch_loss = 0.0
+            for start in range(0, len(indexes), batch_size):
+                batch = indexes[start:start + batch_size]
+                count = len(batch)
+                grad_w = [[[0.0 for _ in range(sizes[layer])] for _ in range(sizes[layer + 1])]
+                          for layer in range(len(sizes) - 1)]
+                grad_b = [[0.0 for _ in range(sizes[layer + 1])] for layer in range(len(sizes) - 1)]
+                for sample_index in batch:
+                    _, acts = self._nn_deep_forward(trained, x_rows[sample_index], cache=True)
+                    expected = y_rows[sample_index]
+                    if classifier:
+                        delta = [predicted - actual for predicted, actual in zip(acts[-1], expected)]
+                        epoch_loss -= sum(actual * math.log(max(predicted, 1e-15))
+                                          for predicted, actual in zip(acts[-1], expected)) / len(x_rows)
+                    else:
+                        delta = [2 * (predicted - actual) / sizes[-1]
+                                 for predicted, actual in zip(acts[-1], expected)]
+                        epoch_loss += sum((predicted - actual) ** 2
+                                          for predicted, actual in zip(acts[-1], expected)) / (len(x_rows) * sizes[-1])
+                    deltas = [None] * (len(sizes) - 1)
+                    deltas[-1] = delta
+                    for layer in range(len(sizes) - 3, -1, -1):
+                        next_delta = deltas[layer + 1]
+                        next_weights = trained["weights"][layer + 1]
+                        hidden = acts[layer + 1]
+                        deltas[layer] = [
+                            sum(next_weights[out][unit] * next_delta[out] for out in range(sizes[layer + 2])) *
+                            self._nn_activation_derivative(hidden[unit], activation_name)
+                            for unit in range(sizes[layer + 1])]
+                    for layer, layer_delta in enumerate(deltas):
+                        for unit, value in enumerate(layer_delta):
+                            grad_b[layer][unit] += value / count
+                            for prev, activation_value in enumerate(acts[layer]):
+                                grad_w[layer][unit][prev] += value * activation_value / count
+                step += 1
+                correction1 = 1.0 - beta1 ** step
+                correction2 = 1.0 - beta2 ** step
+                for layer in range(len(sizes) - 1):
+                    for unit in range(sizes[layer + 1]):
+                        gradient = grad_b[layer][unit]
+                        first_b[layer][unit] = beta1 * first_b[layer][unit] + (1 - beta1) * gradient
+                        second_b[layer][unit] = beta2 * second_b[layer][unit] + (1 - beta2) * gradient * gradient
+                        trained["biases"][layer][unit] -= (rate * (first_b[layer][unit] / correction1) /
+                                                          (math.sqrt(second_b[layer][unit] / correction2) + epsilon))
+                        for prev in range(sizes[layer]):
+                            gradient = grad_w[layer][unit][prev]
+                            first_w[layer][unit][prev] = beta1 * first_w[layer][unit][prev] + (1 - beta1) * gradient
+                            second_w[layer][unit][prev] = beta2 * second_w[layer][unit][prev] + (1 - beta2) * gradient * gradient
+                            trained["weights"][layer][unit][prev] -= (rate * (first_w[layer][unit][prev] / correction1) /
+                                                                      (math.sqrt(second_w[layer][unit][prev] / correction2) + epsilon))
+            history.append(epoch_loss)
+        trained["loss_history"] = history
+        trained["optimizer"] = "adam"
+        return trained
     def _nn_validate_model(self, model):
         if not isinstance(model, dict) or model.get("kind") != "dense_nn":
             raise ForeverRuntimeError("expected a model returned by nn_create")
@@ -896,6 +998,12 @@ class Interpreter:
             defaults = [100, 0.01, 32, 42, True]
             values = list(arguments) + defaults[len(arguments) - 3:]
             return self._nn_train_batches(*values)
+        if name == "nn_train_adam":
+            if len(arguments) not in (3, 4, 5, 6, 7, 8):
+                raise ForeverRuntimeError("nn_train_adam expects model, features, targets, and optional epochs, learning rate, batch size, seed, and shuffle")
+            defaults = [100, 0.001, 32, 42, True]
+            values = list(arguments) + defaults[len(arguments) - 3:]
+            return self._nn_train_adam(*values)
         if name == "nn_train":
             if len(arguments) not in (3, 4, 5):
                 raise ForeverRuntimeError("nn_train expects model, features, targets, optional epochs, and optional learning rate")
