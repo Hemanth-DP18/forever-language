@@ -10,19 +10,19 @@ class ParserDiagnosticTests(unittest.TestCase):
     def test_unexpected_closing_bracket_reports_expected_and_found_tokens(self):
         with self.assertRaisesRegex(
             ParseError,
-            r"Expected '\)' at line 1, column 12; found '\]'.",
+            r"Expected '\\)' at line 1, column 12; found '\\]'.",
         ):
             run_source("print(1 + 2]")
 
     def test_missing_block_closer_reports_end_of_input(self):
         with self.assertRaisesRegex(
             ParseError,
-            r"Expected '\}' at line 3, column 1; found end of input.",
+            r"Expected '\\}' at line 3, column 1; found end of input.",
         ):
-            run_source("if true {\n    print 1\n")
+            run_source("if true {\\n    print 1\\n")
 
     def test_unexpected_token_in_function_call_is_identified(self):
-        with self.assertRaisesRegex(ParseError, r"Expected '\)' .* found ';'."):
+        with self.assertRaisesRegex(ParseError, r"Expected '\\)' .* found 2\\."):
             run_source("print add(1 2)")
 
 
