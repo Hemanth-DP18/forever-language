@@ -43,7 +43,7 @@ class AIFoundationTests(unittest.TestCase):
 
     def test_train_test_split_is_reproducible_and_keeps_rows(self):
         output = self.run_program('let parts = train_test_split([1, 2, 3, 4, 5], 0.4, 7)\nprint parts["train"]\nprint parts["test"]')
-        self.assertEqual(output[0] + output[1], [1, 2, 3, 4, 5])
+        self.assertEqual(sorted(output[0] + output[1]), [1, 2, 3, 4, 5])
         self.assertEqual(len(output[0]), 3)
         self.assertEqual(len(output[1]), 2)
         self.assertEqual(output, self.run_program('let parts = train_test_split([1, 2, 3, 4, 5], 0.4, 7)\nprint parts["train"]\nprint parts["test"]'))
