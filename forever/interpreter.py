@@ -40,6 +40,17 @@ class Interpreter:
             if node[1] not in self.variables:
                 raise ForeverRuntimeError(f"Undefined variable: {node[1]}")
             return self.variables[node[1]]
+        if kind == "list":
+            return [self.evaluate(item) for item in node[1]]
+        if kind == "index":
+            value = self.evaluate(node[1])
+            index = self.evaluate(node[2])
+            try:
+                if not isinstance(index, int):
+                    raise TypeError("list index must be an integer")
+                return value[index]
+            except (TypeError, IndexError) as exc:
+                raise ForeverRuntimeError(f"Cannot access list item: {exc}") from exc
         if kind == "unary":
             value = self.evaluate(node[2])
             return -value if node[1] == "-" else +value
