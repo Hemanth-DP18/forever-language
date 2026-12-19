@@ -96,6 +96,13 @@ append(alias, "bad")"""
         with self.assertRaisesRegex(Exception, "must be int"):
             run_source(source)
 
+    def test_typed_list_reassignment_keeps_item_checks(self):
+        source = """list<int> scores = [1, 2]
+scores = [3, 4]
+append(scores, "bad")"""
+        with self.assertRaisesRegex(Exception, "must be int"):
+            run_source(source)
+
     def test_c_style_for_loop(self):
         output = []
         source = """for (var i = 0; i < 5; i = i + 1) {
