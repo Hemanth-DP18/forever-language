@@ -230,6 +230,9 @@ class Interpreter:
         activation = model.get("hidden_activation", "tanh")
         if activation not in ("tanh", "relu", "sigmoid"):
             raise ForeverRuntimeError("neural network model has an unsupported hidden activation")
+        output_activation = model.get("output_activation", "linear")
+        if output_activation not in ("linear", "softmax"):
+            raise ForeverRuntimeError("neural network model has an unsupported output activation")
         weights, biases = model.get("weights"), model.get("biases")
         if not isinstance(weights, list) or not isinstance(biases, list) or len(weights) != len(sizes) - 1 or len(biases) != len(weights):
             raise ForeverRuntimeError("deep network parameter layer count is invalid")
@@ -266,7 +269,27 @@ class Interpreter:
         return {"kind": "dense_nn", "architecture": list(layer_sizes),
                 "input_size": layer_sizes[0], "hidden_size": layer_sizes[1],
                 "output_size": layer_sizes[-1], "hidden_activation": hidden_activation,
+                "output_activation": "linear",
                 "weights": weights, "biases": biases, "loss_history": []}
+
+    def _nn_create_classifier(self, layer_sizes, seed=42, hidden_activation="tanh"):
+        if not isinstance(layer_sizes, list) or len(layer_sizes) < 3 or layer_sizes[-1] < 2:
+            raise ForeverRuntimeError("nn_create_classifier requires at least 2 output classes")
+        model = self._nn_create_deep(layer_sizes, seed, hidden_activation)
+        model["output_activation"] = "softmax"
+        return model
+
+    def _nn_classify(self, model, sample):
+        if not isinstance(model, dict) or model.get("output_activation") != "softmax":
+            raise ForeverRuntimeError("nn_classify expects a classifier returned by nn_create_classifier")
+        _, probabilities = self._nn_deep_forward(model, sample)
+        return max(range(len(probabilities)), key=lambda index: probabilities[index])
+
+    def _nn_classify_many(self, model, samples):
+        if not isinstance(model, dict) or model.get("output_activation") != "softmax":
+            raise ForeverRuntimeError("nn_classify_many expects a classifier returned by nn_create_classifier")
+        predictions = self._nn_predict_many(model, samples)
+        return [max(range(len(row)), key=lambda index: row[index]) for row in predictions]
 
     def _nn_deep_forward(self, model, sample, cache=False):
         sizes, weights, biases = self._nn_deep_validate(model)
@@ -279,7 +302,13 @@ class Interpreter:
             raw = [sum(w * x for w, x in zip(row, activations[-1])) + b
                    for row, b in zip(matrix, bias)]
             if layer == len(weights) - 1:
-                current = raw
+                if model.get("output_activation", "linear") == "softmax":
+                    peak = max(raw)
+                    exponentials = [math.exp(value - peak) for value in raw]
+                    total = sum(exponentials)
+                    current = [value / total for value in exponentials]
+                else:
+                    current = raw
             else:
                 current = [self._nn_activation(value, activation_name) for value in raw]
             activations.append(current)
@@ -302,6 +331,13 @@ class Interpreter:
             raise ForeverRuntimeError("training data dimensions do not match the neural network")
         if len(x_rows) != len(y_rows):
             raise ForeverRuntimeError("training feature and target rows must match")
+        is_classifier = model.get("output_activation", "linear") == "softmax"
+        if is_classifier:
+            for row_index, row in enumerate(y_rows):
+                if any(value < 0 or value > 1 for value in row) or abs(sum(row) - 1.0) > 1e-6:
+                    raise ForeverRuntimeError(
+                        f"classification target row {row_index} must contain probabilities that sum to 1"
+                    )
         trained = dict(model)
         trained["weights"] = [[row[:] for row in matrix] for matrix in weights]
         trained["biases"] = [row[:] for row in biases]
@@ -315,9 +351,16 @@ class Interpreter:
             loss = 0.0
             for sample, expected in zip(x_rows, y_rows):
                 _, acts = self._nn_deep_forward(trained, sample, cache=True)
-                delta = [2 * (predicted - actual) / (count * outputs)
-                         for predicted, actual in zip(acts[-1], expected)]
-                loss += sum((predicted - actual) ** 2 for predicted, actual in zip(acts[-1], expected)) / (count * outputs)
+                if is_classifier:
+                    delta = [(predicted - actual) / count
+                             for predicted, actual in zip(acts[-1], expected)]
+                    loss -= sum(actual * math.log(max(predicted, 1e-15))
+                                for predicted, actual in zip(acts[-1], expected)) / count
+                else:
+                    delta = [2 * (predicted - actual) / (count * outputs)
+                             for predicted, actual in zip(acts[-1], expected)]
+                    loss += sum((predicted - actual) ** 2
+                                for predicted, actual in zip(acts[-1], expected)) / (count * outputs)
                 deltas = [None] * (len(sizes) - 1)
                 deltas[-1] = delta
                 for layer in range(len(sizes) - 3, -1, -1):
@@ -749,6 +792,18 @@ class Interpreter:
                 raise ForeverRuntimeError("matmul inner dimensions must match")
             return [[sum(left[i][k] * right[k][j] for k in range(left_width))
                      for j in range(right_width)] for i in range(len(left))]
+        if name == "nn_create_classifier":
+            if len(arguments) not in (1, 2, 3):
+                raise ForeverRuntimeError("nn_create_classifier expects layer sizes, optional seed, and optional hidden activation")
+            return self._nn_create_classifier(*arguments)
+        if name == "nn_classify":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("nn_classify expects a classifier and one input row")
+            return self._nn_classify(*arguments)
+        if name == "nn_classify_many":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("nn_classify_many expects a classifier and a list of input rows")
+            return self._nn_classify_many(*arguments)
         if name == "nn_create_deep":
             if len(arguments) not in (1, 2, 3):
                 raise ForeverRuntimeError("nn_create_deep expects layer sizes, optional seed, and optional hidden activation")
@@ -885,7 +940,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
