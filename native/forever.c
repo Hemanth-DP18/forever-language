@@ -28,6 +28,8 @@ typedef struct {
     char root_dir[PATH_MAX];
     char current_file[PATH_MAX];
     char *imported[256]; size_t imported_count;
+    TokenList imported_token_lists[256];
+    char *imported_sources[256];
     char *importing[128]; size_t importing_count;
 } Parser;
 
@@ -434,9 +436,15 @@ static int import_module(Parser *p, const char *relative_path) {
     p->tokens = previous_tokens; p->count = previous_count; p->pos = previous_pos;
     snprintf(p->current_file, sizeof(p->current_file), "%s", previous_file);
     free(p->importing[--p->importing_count]); p->importing[p->importing_count] = NULL;
-    if (!p->failed) p->imported[p->imported_count++] = copy_text(resolved, strlen(resolved));
-    for (size_t i = 0; i < module.count; i++) free(module.items[i].text);
-    free(module.items); free(source);
+    if (!p->failed) {
+        size_t slot = p->imported_count++;
+        p->imported[slot] = copy_text(resolved, strlen(resolved));
+        p->imported_token_lists[slot] = module;
+        p->imported_sources[slot] = source;
+    } else {
+        for (size_t i = 0; i < module.count; i++) free(module.items[i].text);
+        free(module.items); free(source);
+    }
     return !p->failed;
 }
 static void statement(Parser *p) {
