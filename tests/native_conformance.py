@@ -1,0 +1,82 @@
+"""Run the native C runtime against shared Forever conformance fixtures."""
+import json
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SUPPORTED_CASES = {
+    "arithmetic-precedence",
+    "left-associative-division",
+    "variables-and-reassignment",
+    "conditional-branches",
+    "while-loop",
+    "function-and-recursion",
+    "lists-and-indexing",
+    "dictionary-lookup",
+    "string-escapes",
+    "boolean-comparison",
+    "undefined-variable-error",
+}
+
+
+def render(value):
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value is None:
+        return "null"
+    return str(value)
+
+
+def main():
+    binary = Path(sys.argv[1] if len(sys.argv) > 1 else "build/forever-native")
+    if not binary.is_absolute():
+        binary = (ROOT / binary).resolve()
+    fixture_path = ROOT / "tests" / "conformance" / "core.json"
+    fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
+    cases = {case["name"]: case for case in fixture["cases"]}
+    missing = SUPPORTED_CASES - cases.keys()
+    if missing:
+        raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
+
+    failures = []
+    with tempfile.TemporaryDirectory(prefix="forever-native-conformance-") as temp:
+        work = Path(temp)
+        for name in sorted(SUPPORTED_CASES):
+            case = cases[name]
+            source = work / (name + ".fr")
+            source.write_text(case["source"], encoding="utf-8")
+            result = subprocess.run(
+                [str(binary), str(source)], cwd=work, text=True,
+                capture_output=True, check=False,
+            )
+            combined = result.stdout + result.stderr
+            if "error_contains" in case:
+                if result.returncode == 0 or case["error_contains"] not in combined:
+                    failures.append(
+                        f"{name}: expected error containing {case['error_contains']!r}; "
+                        f"exit={result.returncode}, output={combined!r}"
+                    )
+                continue
+            expected = "\n".join(render(item) for item in case["output"])
+            actual = result.stdout.rstrip("\n")
+            if result.returncode != 0 or actual != expected:
+                failures.append(
+                    f"{name}: expected {expected!r}; got {actual!r}; "
+                    f"exit={result.returncode}; stderr={result.stderr!r}"
+                )
+
+    if failures:
+        print("Native conformance failures:", file=sys.stderr)
+        for failure in failures:
+            print(" - " + failure, file=sys.stderr)
+        return 1
+    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
