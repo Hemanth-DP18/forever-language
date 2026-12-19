@@ -395,7 +395,7 @@ print file_exists("notes.txt")"""
             with self.assertRaisesRegex(ForeverRuntimeError, "load_model expects 1 argument"):
                 run_source("load_model()", base_dir=folder)
             with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
-                run_source('save_model("model.json", unsupported())',
+                run_source('let helper = agent("helper", "test", ["unsupported"]); save_model("model.json", agent_call(helper, "unsupported", []))',
                            base_dir=folder, tools={"unsupported": lambda: object()})
 
     def test_model_persistence_rejects_project_path_escape(self):
