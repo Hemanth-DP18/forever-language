@@ -180,8 +180,11 @@ class UpdateManager:
 
     def restore_receipt(self, data):
         """Restore an exported receipt after restart; rollback still checks file digest."""
-        if not isinstance(data, dict) or data.get("format_version") != 1:
+        if (not isinstance(data, dict) or isinstance(data.get("format_version"), bool) or
+                data.get("format_version") != 1):
             raise UpdateError("Unsupported or invalid rollback receipt format")
+        if set(data) != {"format_version", "receipt_id", "path", "applied_digest", "previous_content"}:
+            raise UpdateError("Rollback receipt fields are invalid")
         receipt_id = data.get("receipt_id")
         path = data.get("path")
         applied_digest = data.get("applied_digest")
