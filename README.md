@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.3.0 (trainable neural networks with selectable hidden activations).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.4.0 (trainable neural networks with selectable activations and batch inference).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -21,7 +21,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - CSV dataset loading with optional headers and project-contained file access
 - Reproducible train/test splitting with a configurable seed
 - Regression MSE and classification accuracy, precision, recall, and F1 metrics
-- Small trainable dense neural networks with one hidden layer, tanh activation, and gradient-descent training
+- Small trainable dense neural networks with one hidden layer, selectable tanh/ReLU/sigmoid activation, batch prediction, and gradient-descent training
 
 ## Language specification\n\nThe v1.0 reference specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md). It defines supported syntax, values, operators, scope, modules, built-ins, host API, errors, and security boundaries. The test suite is the executable reference for edge cases.\n\n## Agent example
 
@@ -67,7 +67,7 @@ See `examples/review_updates.py`. The host application must decide whether a pro
 
 ## Neural network example
 
-Forever 1.2 introduced an educational fully connected neural network with one hidden layer. Forever 1.3 adds selectable hidden activations: tanh (default), ReLU, and sigmoid. `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` creates a deterministic model, `nn_predict(model, input_row)` predicts one row, and `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` returns a trained copy. The output layer remains linear. Training uses full-batch gradient descent and mean squared error, so this release is suitable for small educational regression demonstrations—not large datasets or production model training. Models created before v1.3 that do not contain activation metadata continue to use tanh.
+Forever 1.2 introduced an educational fully connected neural network with one hidden layer. Forever 1.3 adds selectable hidden activations: tanh (default), ReLU, and sigmoid. `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` creates a deterministic model, `nn_predict(model, input_row)` predicts one row, `nn_predict_many(model, rows)` predicts a list of rows, and `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` returns a trained copy. The output layer remains linear. Training uses full-batch gradient descent and mean squared error, so this release is suitable for small educational regression demonstrations—not large datasets or production model training. Models created before v1.3 that do not contain activation metadata continue to use tanh.
 
 ```forever
 let model = nn_create(1, 4, 1, 7, "relu")
@@ -145,7 +145,7 @@ python -m unittest discover -s tests -v
 | 1.0 | Initial language and runtime reference specification |
 | 1.1 | CSV datasets, reproducible splits, and evaluation metrics |
 | 1.2 | One-hidden-layer neural network creation, training, and inference |
-| 1.3 | Selectable tanh, ReLU, and sigmoid hidden activations with backward-compatible model loading |
+| 1.3 | Selectable tanh, ReLU, and sigmoid hidden activations with backward-compatible model loading |\n| 1.4 | Batch neural-network inference with row-level validation |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
 
