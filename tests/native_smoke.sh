@@ -248,5 +248,32 @@ if [ "$actual_classes" != "$expected_classes" ]; then
   printf 'native classifier output mismatch: expected %s, got %s\n' "$expected_classes" "$actual_classes" >&2
   exit 1
 fi
+# Verify native softmax probabilities, not only the winning class index.
+printf '%s' '{"kind":"dense_nn","model_format_version":1,"architecture":[1,1,2],"hidden_activation":"tanh","output_activation":"softmax","weights":[[[0]],[[0],[0]]],"biases":[[0],[0,0]]}' > build/native-nn-model.json
+cat > "$invalid_program" <<'EOF'
+let model = load_model("build/native-nn-model.json")
+let probabilities = nn_predict(model, [3])
+print probabilities
+print probabilities[0] + probabilities[1]
+print nn_classify(model, [3])
+print nn_classify_many(model, [[3], [-3]])
+EOF
+actual_softmax="$("$binary" "$invalid_program")"
+expected_softmax='[0.5, 0.5]
+1
+0
+[0, 0]'
+if [ "$actual_softmax" != "$expected_softmax" ]; then
+  printf 'native softmax probability mismatch: expected %s, got %s\\n' "$expected_softmax" "$actual_softmax" >&2
+  exit 1
+fi
+# Legacy version-0 models remain readable by the native inference runtime.
+printf '%s' '{"kind":"dense_nn","architecture":[1,1],"hidden_activation":"sigmoid","weights":[[[0.5]]],"biases":[[0]]}' > build/native-nn-model.json
+printf 'let model = load_model("build/native-nn-model.json")\\nprint nn_predict(model, [0])\\n' > "$invalid_program"
+actual_legacy="$("$binary" "$invalid_program")"
+if [ "$actual_legacy" != '[0.5]' ]; then
+  printf 'native legacy model mismatch: expected [0.5], got %s\\n' "$actual_legacy" >&2
+  exit 1
+fi
 rm -f build/native-nn-model.json
 echo "native runtime smoke tests passed"
