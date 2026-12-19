@@ -5,9 +5,16 @@ import json
 import math
 import random
 from pathlib import Path
+from dataclasses import dataclass, field
 from .errors import ForeverError, RuntimeError as ForeverRuntimeError
 from .neural import NeuralNetworkMixin
 from .agents import AgentRuntimeMixin
+
+@dataclass
+class ForeverObject:
+    class_name: str
+    fields: dict = field(default_factory=dict)
+
 
 def _validate_json_value(value, depth=0, active=None):
     if depth > 64:
@@ -82,6 +89,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.typed_lists = {}
         self.scopes = []
         self.functions = {}
+        self.classes = {}
         self.output = output
         self.project_root = Path(project_root or Path.cwd()).resolve()
         self.module_stack = []
@@ -707,6 +715,42 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return path.is_file()
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
+    def _invoke_method(self, instance, method_name, arguments):
+        methods = self.classes[instance.class_name]
+        if method_name not in methods:
+            raise ForeverRuntimeError(
+                f"Class {instance.class_name!r} has no method {method_name!r}"
+            )
+        parameters, body = methods[method_name]
+        if len(arguments) != len(parameters):
+            raise ForeverRuntimeError(
+                f"Method {method_name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
+            )
+        local_scope = {"this": instance, **dict(zip(parameters, arguments))}
+        self.scopes.append(local_scope)
+        try:
+            try:
+                self.run(body)
+            except _ReturnSignal as signal:
+                return signal.value
+            return None
+        finally:
+            self.scopes.pop()
+            self.scope_types.pop(id(local_scope), None)
+
+    def _instantiate(self, class_name, arguments):
+        if class_name not in self.classes:
+            raise ForeverRuntimeError(f"Undefined class: {class_name}")
+        instance = ForeverObject(class_name)
+        methods = self.classes[class_name]
+        if "init" in methods:
+            self._invoke_method(instance, "init", arguments)
+        elif arguments:
+            raise ForeverRuntimeError(
+                f"Class {class_name!r} has no constructor and accepts no arguments"
+            )
+        return instance
+
     def _call_function(self, name, arguments):
         builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
         if name in builtins:
@@ -739,6 +783,24 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if kind == "call":
             arguments = [self.evaluate(argument) for argument in node[2]]
             return self._call_function(node[1], arguments)
+        if kind == "new":
+            arguments = [self.evaluate(argument) for argument in node[2]]
+            return self._instantiate(node[1], arguments)
+        if kind == "member":
+            target = self.evaluate(node[1])
+            if not isinstance(target, ForeverObject):
+                raise ForeverRuntimeError("Only Forever objects have fields")
+            if node[2] not in target.fields:
+                raise ForeverRuntimeError(
+                    f"Object of class {target.class_name!r} has no field {node[2]!r}"
+                )
+            return target.fields[node[2]]
+        if kind == "method_call":
+            target = self.evaluate(node[1])
+            if not isinstance(target, ForeverObject):
+                raise ForeverRuntimeError("Methods can only be called on Forever objects")
+            arguments = [self.evaluate(argument) for argument in node[3]]
+            return self._invoke_method(target, node[2], arguments)
         if kind == "list":
             return [self.evaluate(item) for item in node[1]]
         if kind == "dict":
