@@ -217,7 +217,8 @@ class ForeverTests(unittest.TestCase):
         from forever.interpreter import run_source
         with TemporaryDirectory() as folder:
             root = Path(folder)
-            (root / "settings.fr").write_text("let module_value = 42\n", encoding="utf-8")
+            (root / "settings.fr").write_text("""let module_value = 42
+""", encoding="utf-8")
             source = """fn load_settings() {
     import "settings.fr"
 }
