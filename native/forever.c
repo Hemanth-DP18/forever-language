@@ -1154,6 +1154,23 @@ static Value nn_classification_evaluate_builtin(Parser *p, Value model, Value fe
 }
 
 
+
+static int nn_clone_list_depth(Value source, int depth, Value *copy) {
+    if (source.kind != V_LIST || !source.list || depth < 1) return 0;
+    List *items = (List *)calloc(1, sizeof(List));
+    if (!items) return 0;
+    for (size_t i = 0; i < source.list->length; i++) {
+        Value item = source.list->items[i];
+        if (depth > 1) {
+            Value nested = nil_value();
+            if (!nn_clone_list_depth(item, depth - 1, &nested) || !list_append(items, nested)) return 0;
+            item = nested;
+        } else if (!list_append(items, item)) return 0;
+    }
+    *copy = (Value){.kind=V_LIST, .list=items};
+    return 1;
+}
+
 static Value nn_train_builtin(Parser *p, Value model, Value features, Value targets,
                               Value epochs_arg, Value rate_arg) {
     if (model.kind != V_DICT || !model.dict || features.kind != V_LIST || !features.list ||
@@ -1255,21 +1272,16 @@ static Value nn_train_builtin(Parser *p, Value model, Value features, Value targ
     if (!trained.dict) { error_at(p, "out of memory copying neural model"); return nil_value(); }
     for (size_t i = 0; i < model.dict->length; i++) {
         Value value = model.dict->items[i].value;
-        if (!strcmp(model.dict->items[i].key, "weights") || !strcmp(model.dict->items[i].key, "biases") ||
+        if (!strcmp(model.dict->items[i].key, "weights") ||
+            !strcmp(model.dict->items[i].key, "biases") ||
             !strcmp(model.dict->items[i].key, "loss_history")) {
-            List *outer = (List *)calloc(1, sizeof(List));
-            if (!outer) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
-            if (value.kind == V_LIST && value.list) for (size_t j = 0; j < value.list->length; j++) {
-                Value inner = value.list->items[j];
-                if (inner.kind == V_LIST && inner.list) {
-                    List *copy = (List *)calloc(1, sizeof(List));
-                    if (!copy) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
-                    for (size_t k = 0; k < inner.list->length; k++)
-                        if (!list_append(copy, inner.list->items[k])) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
-                    if (!list_append(outer, (Value){.kind=V_LIST,.list=copy})) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
-                } else if (!list_append(outer, inner)) { error_at(p, "out of memory copying neural history"); return nil_value(); }
+            int depth = !strcmp(model.dict->items[i].key, "weights") ? 3 :
+                !strcmp(model.dict->items[i].key, "biases") ? 2 : 1;
+            Value copied = nil_value();
+            if (!nn_clone_list_depth(value, depth, &copied)) {
+                error_at(p, "could not deep-copy neural model data"); return nil_value();
             }
-            value = (Value){.kind=V_LIST,.list=outer};
+            value = copied;
         }
         if (!dict_set(trained.dict, model.dict->items[i].key, value)) {
             error_at(p, "out of memory copying neural model"); return nil_value();
