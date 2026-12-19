@@ -1,4 +1,4 @@
-"""Tokenizer for Forever v0.5."""
+"""Tokenizer for Forever v0.6."""
 from dataclasses import dataclass
 from .errors import LexerError
 
@@ -11,7 +11,8 @@ class Token:
 
 KEYWORDS = {"let": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE",
             "if": "IF", "else": "ELSE", "while": "WHILE",
-            "fn": "FN", "return": "RETURN", "import": "IMPORT"}
+            "fn": "FN", "return": "RETURN", "import": "IMPORT",
+            "try": "TRY", "catch": "CATCH"}
 
 class Lexer:
     def __init__(self, source: str):
