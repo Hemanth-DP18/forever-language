@@ -363,6 +363,10 @@ print file_exists("notes.txt")"""
             "12",
         ])
 
+    def test_json_stringify_rejects_non_finite_numbers(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
+            self.run_program("json_stringify(1.7976931348623157 * 1.7976931348623157)")
+
     def test_json_stringify_rejects_wrong_argument_count(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "expects 1 argument"):
             self.run_program("json_stringify()")
