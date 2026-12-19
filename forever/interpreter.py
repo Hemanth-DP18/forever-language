@@ -240,7 +240,7 @@ class Interpreter:
             if tool_name not in self.tools:
                 raise ForeverRuntimeError(f"Host tool is not registered: {tool_name}")
             if not isinstance(tool_args, list):
-                raise ForeverRuntimeError("tool arguments must be a list")
+                raise ForeverRuntimeError("tool argument list must be a list")
             if self.tool_call_count >= self.max_tool_calls:
                 raise ForeverRuntimeError("agent tool-call limit reached")
             self.tool_call_count += 1
