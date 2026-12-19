@@ -1189,6 +1189,19 @@ static Value nn_train_builtin(Parser *p, Value model, Value features, Value targ
         error_at(p, "nn_train learning rate must be greater than 0 and at most 1");
         return nil_value();
     }
+    int kind_i = dict_find(model.dict, "kind");
+    if (kind_i < 0 || model.dict->items[kind_i].value.kind != V_STR ||
+        strcmp(model.dict->items[kind_i].value.string, "dense_nn")) {
+        error_at(p, "nn_train expects a dense_nn model"); return nil_value();
+    }
+    int version_i = dict_find(model.dict, "model_format_version");
+    if (version_i >= 0) {
+        Value version = model.dict->items[version_i].value;
+        if (version.kind != V_NUM || version.number < 0 ||
+            floor(version.number) != version.number || version.number > 1) {
+            error_at(p, "nn_train does not support this model format version"); return nil_value();
+        }
+    }
     int arch_i = dict_find(model.dict, "architecture");
     int weights_i = dict_find(model.dict, "weights");
     int biases_i = dict_find(model.dict, "biases");
