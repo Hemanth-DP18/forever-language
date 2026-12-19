@@ -2,9 +2,9 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 0.8.0 (early development).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 0.9.0 (early development).** Forever is a small interpreter, not yet a complete general-purpose language.
 
-## Features in v0.8
+## Features in v0.9
 
 - Variables, numbers, strings, Booleans, lists, and dictionaries
 - Arithmetic, comparisons, conditions, and while loops
@@ -17,6 +17,7 @@ Forever is an experimental general-purpose programming language. Its long-term g
 - Agent definitions with explicit tool allowlists
 - Task creation and controlled task status transitions
 - Host-registered tool calls with a configurable call limit
+- Reviewable project update proposals with diffs, explicit host approval, and rollback receipts
 
 ## Agent example
 
@@ -53,6 +54,12 @@ run_source(source, tools={"add": add_numbers}, max_tool_calls=10)
 ```
 
 The tool-call limit applies to each interpreter run. Host tools are trusted Python callbacks supplied by the embedding application; their permissions and side effects must be reviewed by that application. Forever does not provide network, shell, or autonomous model access by default.
+
+## Reviewable update example
+
+Forever v0.9 adds a Python host API for proposing text-file updates, reviewing a unified diff, applying a change only after explicit host approval, and rolling it back if the file has not changed since. The workflow does not execute generated code and does not let a Forever program approve its own changes.
+
+See `examples/review_updates.py`. The host application must decide whether a proposal is safe and whether tests have passed before calling `apply(..., approved=True)`. This is a controlled update foundation, not autonomous self-upgrading.
 
 ## Numerical / ML example
 
@@ -101,7 +108,7 @@ python -m unittest discover -s tests -v
 | 0.6 | Type inspection, error handling, safe file APIs |
 | 0.7 | Numerical operations, linear regression, model data persistence |
 | 0.8 | Agent definitions, tasks, tool permissions and host integration |
-| 0.9 | Reviewable self-improvement and update/rollback workflow |
+| 0.9 | Reviewable update proposals, host approval, and rollback receipts |
 | 1.0 | Stable language and runtime specification |
 
 Future capabilities are goals, not implemented features. Forever's long-term self-improvement design requires proposed changes, tests, review, approval, and rollback—not silent self-modification. See [docs/vision.md](docs/vision.md).
