@@ -219,6 +219,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                     expected = self.scope_types.get(id(scope), {}).get(name)
                     if expected:
                         self._check_declared_type(name, value, expected)
+                        if expected.startswith("list<"):
+                            self.typed_lists[id(value)] = (value, expected[5:-1])
                     scope[name] = value
                     return
             if name not in self.variables:
@@ -226,6 +228,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             expected = self.variable_types.get(name)
             if expected:
                 self._check_declared_type(name, value, expected)
+                if expected.startswith("list<"):
+                    self.typed_lists[id(value)] = (value, expected[5:-1])
         self.variables[name] = value
 
     def _declare_typed_variable(self, declared_type, name, value):
