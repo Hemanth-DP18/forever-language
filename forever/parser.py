@@ -55,11 +55,17 @@ class Parser:
         if self.match("IF"):
             condition = self.expression()
             then_body = self.block()
+
+            # Newlines may separate the closing brace from ELSE. Only consume
+            # them when ELSE follows; otherwise leave them for the outer parser.
+            after_block = self.pos
             while self.match("NEWLINE"):
                 pass
             else_body = None
             if self.match("ELSE"):
                 else_body = self.block()
+            else:
+                self.pos = after_block
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
 
