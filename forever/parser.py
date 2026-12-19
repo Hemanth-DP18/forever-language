@@ -1,4 +1,4 @@
-"""Parser for Forever v0.3."""
+"""Parser for Forever v0.4."""
 from .errors import ParseError
 
 PRECEDENCE = {"==": 1, "!=": 1, "<": 1, "<=": 1, ">": 1, ">=": 1,
@@ -46,6 +46,24 @@ class Parser:
         return statements
 
     def statement(self):
+        if self.match("FN"):
+            name = self.expect("IDENT").value
+            self.expect("PUNCT", "(")
+            parameters = []
+            if not self.match("PUNCT", ")"):
+                parameters.append(self.expect("IDENT").value)
+                while self.match("PUNCT", ","):
+                    parameters.append(self.expect("IDENT").value)
+                self.expect("PUNCT", ")")
+            if len(parameters) != len(set(parameters)):
+                raise ParseError(f"Function {name!r} has duplicate parameter names.")
+            return ("function", name, parameters, self.block())
+        if self.match("RETURN"):
+            if self.current().kind in ("NEWLINE", "EOF") or (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                return ("return", ("literal", None))
+            return ("return", self.expression())
         if self.match("LET"):
             name = self.expect("IDENT").value
             self.expect("OP", "=")
@@ -59,8 +77,7 @@ class Parser:
         if self.match("PRINT"):
             return ("print", self.expression())
         if self.match("WHILE"):
-            condition = self.expression()
-            return ("while", condition, self.block())
+            return ("while", self.expression(), self.block())
         if self.match("IF"):
             condition = self.expression()
             then_body = self.block()
@@ -150,6 +167,17 @@ class Parser:
             raise ParseError(f"Expected an expression at line {token.line}, column {token.column}.")
 
         while True:
+            if self.match("PUNCT", "("):
+                if left[0] != "variable":
+                    raise ParseError("Only named functions can be called.")
+                arguments = []
+                if not self.match("PUNCT", ")"):
+                    arguments.append(self.expression())
+                    while self.match("PUNCT", ","):
+                        arguments.append(self.expression())
+                    self.expect("PUNCT", ")")
+                left = ("call", left[1], arguments)
+                continue
             if self.match("PUNCT", "["):
                 index = self.expression()
                 self.expect("PUNCT", "]")
