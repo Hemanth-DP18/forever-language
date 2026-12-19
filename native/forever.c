@@ -292,6 +292,127 @@ static Value file_builtin(Parser *p, const char *name, Value *args, size_t argc)
     }
     return nil_value();
 }
+
+static int csv_append_field(List *row, const char *data, size_t length) {
+    char *field = copy_text(data, length);
+    if (!field) return 0;
+    Value value = string_value(field);
+    free(field);
+    return list_append(row, value);
+}
+static Value csv_builtin(Parser *p, Value *args, size_t argc) {
+    if ((argc != 1 && argc != 2) || args[0].kind != V_STR ||
+        (argc == 2 && args[1].kind != V_BOOL)) {
+        error_at(p, "load_csv expects a string path and optional Boolean has_header");
+        return nil_value();
+    }
+    int has_header = argc == 1 ? 1 : args[1].boolean;
+    char path[PATH_MAX];
+    if (safe_project_file_path(p, args[0].string, path, 0) < 0) return nil_value();
+    char *source = read_file(path);
+    if (!source) { error_at(p, "cannot read CSV file"); return nil_value(); }
+    List *rows = (List *)calloc(1, sizeof(List));
+    if (!rows) { free(source); error_at(p, "out of memory loading CSV"); return nil_value(); }
+    size_t length = strlen(source), pos = 0;
+    while (pos < length && !p->failed) {
+        if (source[pos] == '\n' || source[pos] == '\r') {
+            if (source[pos] == '\r' && pos + 1 < length && source[pos + 1] == '\n') pos += 2;
+            else pos++;
+            continue;
+        }
+        List *row = (List *)calloc(1, sizeof(List));
+        if (!row) { error_at(p, "out of memory loading CSV row"); break; }
+        int record_done = 0;
+        while (!record_done && !p->failed) {
+            size_t capacity = 64, used = 0;
+            char *field = (char *)malloc(capacity);
+            if (!field) { error_at(p, "out of memory loading CSV field"); break; }
+            int quoted = pos < length && source[pos] == '"';
+            int closed_quote = 0;
+            if (quoted) pos++;
+            while (pos < length) {
+                char ch = source[pos];
+                if (quoted) {
+                    if (ch == '"') {
+                        if (pos + 1 < length && source[pos + 1] == '"') {
+                            ch = '"'; pos += 2;
+                        } else {
+                            pos++; closed_quote = 1; break;
+                        }
+                    } else pos++;
+                } else {
+                    if (ch == ',' || ch == '\n' || ch == '\r') break;
+                    pos++;
+                }
+                if (used + 2 > capacity) {
+                    capacity *= 2;
+                    char *grown = (char *)realloc(field, capacity);
+                    if (!grown) { free(field); error_at(p, "out of memory loading CSV field"); field = NULL; break; }
+                    field = grown;
+                }
+                field[used++] = ch;
+            }
+            if (!field) break;
+            if (quoted && !closed_quote) {
+                free(field); error_at(p, "unterminated quoted CSV field"); break;
+            }
+            field[used] = '\0';
+            if (quoted && pos < length && source[pos] != ',' && source[pos] != '\n' && source[pos] != '\r') {
+                free(field); error_at(p, "unexpected character after quoted CSV field"); break;
+            }
+            if (!csv_append_field(row, field, used)) error_at(p, "out of memory storing CSV field");
+            free(field);
+            if (p->failed) break;
+            if (pos >= length) record_done = 1;
+            else if (source[pos] == ',') pos++;
+            else {
+                if (source[pos] == '\r' && pos + 1 < length && source[pos + 1] == '\n') pos += 2;
+                else pos++;
+                record_done = 1;
+            }
+        }
+        if (p->failed) break;
+        if (row->length && !list_append(rows, (Value){.kind=V_LIST, .list=row}))
+            error_at(p, "out of memory storing CSV row");
+        if (!row->length) free(row);
+    }
+    free(source);
+    if (p->failed) return nil_value();
+    if (!has_header || rows->length == 0) return (Value){.kind=V_LIST, .list=rows};
+    Value header = rows->items[0];
+    if (header.kind != V_LIST || !header.list || header.list->length == 0) {
+        error_at(p, "CSV headers must be non-empty"); return nil_value();
+    }
+    for (size_t i = 0; i < header.list->length; i++) {
+        Value key = header.list->items[i];
+        if (key.kind != V_STR || !key.string || !key.string[0]) {
+            error_at(p, "CSV headers must be non-empty"); return nil_value();
+        }
+        for (size_t j = 0; j < i; j++)
+            if (!strcmp(key.string, header.list->items[j].string)) {
+                error_at(p, "CSV headers must be unique"); return nil_value();
+            }
+    }
+    List *objects = (List *)calloc(1, sizeof(List));
+    if (!objects) { error_at(p, "out of memory converting CSV rows"); return nil_value(); }
+    for (size_t i = 1; i < rows->length && !p->failed; i++) {
+        Value data_row = rows->items[i];
+        if (data_row.kind != V_LIST || !data_row.list || data_row.list->length != header.list->length) {
+            error_at(p, "CSV rows must match the header width"); break;
+        }
+        Value object = dict_value();
+        if (!object.dict) { error_at(p, "out of memory converting CSV row"); break; }
+        for (size_t j = 0; j < header.list->length; j++)
+            if (!dict_set(object.dict, header.list->items[j].string, data_row.list->items[j])) {
+                error_at(p, "out of memory converting CSV row"); break;
+            }
+        if (!p->failed && !list_append(objects, object))
+            error_at(p, "out of memory storing converted CSV rows");
+    }
+    if (p->failed) return nil_value();
+    return (Value){.kind=V_LIST, .list=objects};
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -347,6 +468,8 @@ static Value primary(Parser *p) {
             if (!strcmp(name, "read_text") || !strcmp(name, "write_text") || !strcmp(name, "file_exists")) {
                 Value result = file_builtin(p, name, args, argc);
                 free(name); return result;
+            } else if (!strcmp(name, "load_csv")) {
+                builtin_result = csv_builtin(p, args, argc);
             } else if (!strcmp(name, "type_of")) {
                 if (argc != 1) error_at(p, "type_of expects one argument");
                 else {
