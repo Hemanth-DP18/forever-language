@@ -139,6 +139,11 @@ assert_json_rejected 'print json_parse("{\"x\":1,\"x\":2}")'
 assert_json_rejected 'print json_parse("NaN")'
 assert_json_rejected 'print json_parse("\\\"bad\\q\\\"")'
 assert_json_rejected 'print json_parse("[1,]")'
+printf 'print json_stringify(1.7976931348623157 * 1.7976931348623157)\n' > "$invalid_program"
+if "$binary" "$invalid_program" >/dev/null 2>&1; then
+  echo "native runtime serialized a non-finite number as JSON" >&2
+  exit 1
+fi
 printf '{"duplicate":1,"duplicate":2}' > "$invalid_model"
 printf 'print load_model("build/native-invalid-model.json")\n' > "$invalid_program"
 if "$binary" "$invalid_program" >/dev/null 2>&1; then
