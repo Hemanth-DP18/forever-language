@@ -52,7 +52,7 @@ import_stmt   = "import", string ;
 let_stmt      = "let", identifier, "=", expression ;
 assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
-if_stmt       = "if", expression, block, [ "else", block ] ;
+if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
 while_stmt    = "while", expression, block ;
 for_stmt      = "for", "(", identifier, "in", expression, ")", block ;
 break_stmt    = "break" ;
@@ -80,7 +80,10 @@ entry         = ( string | number | identifier ), ":", expression ;
 
 A call suffix can only be applied to a named function. Chained indexing is supported. Comparisons have lower precedence than addition/subtraction; multiplication/division/remainder have higher precedence. Unary plus and minus bind more tightly than binary operators. Binary operators are evaluated left-to-right at each precedence level.
 
-## 4. Statements and scope
+## 4. Statements
+
+- `if` supports chained `else if` branches and a final optional `else` block.
+ and scope
 
 ### Variables
 
