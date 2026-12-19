@@ -741,8 +741,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return path.is_file()
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
-    def _find_method(self, class_name, method_name, start_class=None):
-        current = class_name if start_class is None else start_class
+    def _find_method(self, class_name, method_name, start_class=...):
+        current = class_name if start_class is ... else start_class
         while current is not None:
             class_info = self.classes[current]
             if method_name in class_info["methods"]:
@@ -750,7 +750,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             current = class_info["parent"]
         return None
 
-    def _invoke_method(self, instance, method_name, arguments, start_class=None):
+    def _invoke_method(self, instance, method_name, arguments, start_class=...):
         found = self._find_method(instance.class_name, method_name, start_class)
         if found is None:
             raise ForeverRuntimeError(
