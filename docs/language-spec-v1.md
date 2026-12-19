@@ -54,7 +54,11 @@ assign_stmt   = identifier, "=", expression ;
 print_stmt    = "print", expression ;
 if_stmt       = "if", expression, block, [ "else", ( if_stmt | block ) ] ;
 while_stmt    = "while", expression, block ;
-for_stmt      = "for", "(", identifier, "in", expression, ")", block ;
+for_stmt      = "for", "(", ( identifier, "in", expression
+                             | ( "let" | "var" ), identifier, "=", expression,
+                               ";", expression, ";", identifier, "=", expression
+                             | identifier, "=", expression, ";", expression,
+                               ";", identifier, "=", expression ), ")", block ;
 break_stmt    = "break" ;
 continue_stmt = "continue" ;
 function_stmt = ("fn" | "function"), identifier, "(", [ identifier, { ",", identifier } ], ")", block ;
