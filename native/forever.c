@@ -1,6 +1,9 @@
+#define _XOPEN_SOURCE 700
 #include <ctype.h>
 #include <errno.h>
 #include <math.h>
+#include <limits.h>
+#include <unistd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -22,6 +25,10 @@ typedef struct {
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
     int failed; int call_depth; int returning; Value return_value;
+    char root_dir[PATH_MAX];
+    char current_file[PATH_MAX];
+    char *imported[256]; size_t imported_count;
+    char *importing[128]; size_t importing_count;
 } Parser;
 
 static void error_at(Parser *p, const char *message) {
@@ -376,8 +383,71 @@ static size_t matching_brace(Parser *p, size_t open) {
     return p->count;
 }
 static void statements(Parser *p, size_t stop);
+static char *read_file(const char *path);
+static int path_is_inside_root(const char *root, const char *path) {
+    size_t n = strlen(root);
+    return !strncmp(root, path, n) && (path[n] == '/' || path[n] == '\0');
+}
+static int import_module(Parser *p, const char *relative_path) {
+    size_t length = strlen(relative_path);
+    if (length < 3 || strcmp(relative_path + length - 3, ".fr")) {
+        error_at(p, "imported modules must use the .fr extension"); return 0;
+    }
+    char joined[PATH_MAX], resolved[PATH_MAX], base[PATH_MAX];
+    if (relative_path[0] == '/') {
+        if (snprintf(joined, sizeof(joined), "%s", relative_path) >= (int)sizeof(joined)) {
+            error_at(p, "module path is too long"); return 0;
+        }
+    } else {
+        snprintf(base, sizeof(base), "%s", p->current_file[0] ? p->current_file : p->root_dir);
+        char *slash = strrchr(base, '/');
+        if (slash) *slash = '\0'; else snprintf(base, sizeof(base), "%s", p->root_dir);
+        if (snprintf(joined, sizeof(joined), "%s/%s", base, relative_path) >= (int)sizeof(joined)) {
+            error_at(p, "module path is too long"); return 0;
+        }
+    }
+    if (!realpath(joined, resolved) || !path_is_inside_root(p->root_dir, resolved)) {
+        error_at(p, "module not found or import escapes the project root"); return 0;
+    }
+    for (size_t i = 0; i < p->imported_count; i++)
+        if (!strcmp(p->imported[i], resolved)) return 1;
+    for (size_t i = 0; i < p->importing_count; i++)
+        if (!strcmp(p->importing[i], resolved)) {
+            error_at(p, "circular module import"); return 0;
+        }
+    if (p->importing_count >= 128 || p->imported_count >= 256) {
+        error_at(p, "too many imported modules"); return 0;
+    }
+    char *source = read_file(resolved);
+    if (!source) { error_at(p, "cannot read imported module"); return 0; }
+    TokenList module = {0};
+    if (!tokenize(source, &module)) {
+        free(source); error_at(p, "lexical error in imported module"); return 0;
+    }
+    char previous_file[PATH_MAX];
+    snprintf(previous_file, sizeof(previous_file), "%s", p->current_file);
+    snprintf(p->current_file, sizeof(p->current_file), "%s", resolved);
+    p->importing[p->importing_count++] = copy_text(resolved, strlen(resolved));
+    Token *previous_tokens = p->tokens; size_t previous_count = p->count, previous_pos = p->pos;
+    p->tokens = module.items; p->count = module.count; p->pos = 0;
+    statements(p, module.count - 1);
+    p->tokens = previous_tokens; p->count = previous_count; p->pos = previous_pos;
+    snprintf(p->current_file, sizeof(p->current_file), "%s", previous_file);
+    free(p->importing[--p->importing_count]); p->importing[p->importing_count] = NULL;
+    if (!p->failed) p->imported[p->imported_count++] = copy_text(resolved, strlen(resolved));
+    for (size_t i = 0; i < module.count; i++) free(module.items[i].text);
+    free(module.items); free(source);
+    return !p->failed;
+}
 static void statement(Parser *p) {
     skip_lines(p);
+    if (is_word(p, "import")) {
+        p->pos++;
+        Token *path = current(p);
+        if (path->kind != T_STR) { error_at(p, "expected a string module path after import"); return; }
+        char *module_path = copy_text(path->text, strlen(path->text)); p->pos++;
+        import_module(p, module_path); free(module_path); return;
+    }
     if (is_word(p, "fn")) {
         p->pos++;
         Token *name = current(p);
@@ -480,6 +550,8 @@ int main(int argc, char **argv) {
     TokenList list = {0};
     if (!tokenize(source, &list)) { fprintf(stderr, "Forever native: lexical error\n"); free(source); return 1; }
     Parser parser = {0};
+    if (!getcwd(parser.root_dir, sizeof(parser.root_dir))) { fprintf(stderr, "Forever native: cannot determine project root\n"); return 2; }
+    if (!realpath(argv[1], parser.current_file) || !path_is_inside_root(parser.root_dir, parser.current_file)) { fprintf(stderr, "Forever native: entry file must be inside the project root\n"); return 2; }
     parser.tokens = list.items;
     parser.count = list.count;
     statements(&parser, list.count - 1);
