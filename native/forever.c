@@ -176,7 +176,7 @@ static void print_value(Value value) {
         putchar('{');
         if (value.dict) for (size_t i = 0; i < value.dict->length; i++) {
             if (i) fputs(", ", stdout);
-            printf("\\"%s\\": ", value.dict->items[i].key);
+            printf("\"%s\": ", value.dict->items[i].key);
             print_value(value.dict->items[i].value);
         }
         putchar('}');
