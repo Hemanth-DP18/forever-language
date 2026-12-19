@@ -1,0 +1,5 @@
+let first = 12
+let second = 4
+print first + second
+print first * second
+print first / second
