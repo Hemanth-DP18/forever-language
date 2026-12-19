@@ -1153,6 +1153,203 @@ static Value nn_classification_evaluate_builtin(Parser *p, Value model, Value fe
     return result;
 }
 
+
+static Value nn_train_builtin(Parser *p, Value model, Value features, Value targets,
+                              Value epochs_arg, Value rate_arg) {
+    if (model.kind != V_DICT || !model.dict || features.kind != V_LIST || !features.list ||
+        !features.list->length || targets.kind != V_LIST || !targets.list ||
+        targets.list->length != features.list->length) {
+        error_at(p, "nn_train needs a dense model and non-empty matching feature and target rows");
+        return nil_value();
+    }
+    if (epochs_arg.kind != V_NUM || epochs_arg.number < 1 || epochs_arg.number > 100000 ||
+        floor(epochs_arg.number) != epochs_arg.number) {
+        error_at(p, "nn_train epochs must be an integer from 1 to 100000");
+        return nil_value();
+    }
+    if (rate_arg.kind != V_NUM || !isfinite(rate_arg.number) ||
+        rate_arg.number <= 0 || rate_arg.number > 1) {
+        error_at(p, "nn_train learning rate must be greater than 0 and at most 1");
+        return nil_value();
+    }
+    int arch_i = dict_find(model.dict, "architecture");
+    int weights_i = dict_find(model.dict, "weights");
+    int biases_i = dict_find(model.dict, "biases");
+    int hidden_i = dict_find(model.dict, "hidden_activation");
+    int output_i = dict_find(model.dict, "output_activation");
+    Value arch = arch_i >= 0 ? model.dict->items[arch_i].value : nil_value();
+    Value weights = weights_i >= 0 ? model.dict->items[weights_i].value : nil_value();
+    Value biases = biases_i >= 0 ? model.dict->items[biases_i].value : nil_value();
+    const char *hidden_name = hidden_i >= 0 && model.dict->items[hidden_i].value.kind == V_STR
+        ? model.dict->items[hidden_i].value.string : "tanh";
+    const char *output_name = output_i >= 0 && model.dict->items[output_i].value.kind == V_STR
+        ? model.dict->items[output_i].value.string : "linear";
+    if (arch.kind != V_LIST || !arch.list || arch.list->length != 3 ||
+        weights.kind != V_LIST || !weights.list || biases.kind != V_LIST || !biases.list ||
+        weights.list->length != 2 || biases.list->length != 2 ||
+        (strcmp(hidden_name, "tanh") && strcmp(hidden_name, "relu") && strcmp(hidden_name, "sigmoid")) ||
+        strcmp(output_name, "linear")) {
+        error_at(p, "native nn_train currently supports one hidden layer and linear outputs");
+        return nil_value();
+    }
+    size_t in = (size_t)arch.list->items[0].number;
+    size_t mid = (size_t)arch.list->items[1].number;
+    size_t out = (size_t)arch.list->items[2].number;
+    if (!in || !mid || !out || in > 512 || mid > 512 || out > 512 ||
+        in * mid > 1000000 || mid * out > 1000000) {
+        error_at(p, "nn_train model dimensions are invalid");
+        return nil_value();
+    }
+    Value first_matrix = weights.list->items[0], second_matrix = weights.list->items[1];
+    Value first_bias = biases.list->items[0], second_bias = biases.list->items[1];
+    if (first_matrix.kind != V_LIST || !first_matrix.list || first_matrix.list->length != mid ||
+        second_matrix.kind != V_LIST || !second_matrix.list || second_matrix.list->length != out ||
+        first_bias.kind != V_LIST || !first_bias.list || first_bias.list->length != mid ||
+        second_bias.kind != V_LIST || !second_bias.list || second_bias.list->length != out) {
+        error_at(p, "nn_train model parameter shapes are invalid"); return nil_value();
+    }
+    size_t count = features.list->length;
+    for (size_t r = 0; r < count; r++) {
+        Value x = features.list->items[r], y = targets.list->items[r];
+        if (x.kind != V_LIST || !x.list || x.list->length != in ||
+            y.kind != V_LIST || !y.list || y.list->length != out) {
+            error_at(p, "nn_train feature or target row has the wrong width"); return nil_value();
+        }
+        for (size_t j = 0; j < in; j++)
+            if (x.list->items[j].kind != V_NUM || !isfinite(x.list->items[j].number)) {
+                error_at(p, "nn_train features must contain finite numbers"); return nil_value();
+            }
+        for (size_t j = 0; j < out; j++)
+            if (y.list->items[j].kind != V_NUM || !isfinite(y.list->items[j].number)) {
+                error_at(p, "nn_train targets must contain finite numbers"); return nil_value();
+            }
+    }
+    for (size_t l = 0; l < 2; l++) {
+        Value matrix = weights.list->items[l], bias = biases.list->items[l];
+        size_t rows = l ? out : mid, cols = l ? mid : in;
+        if (matrix.kind != V_LIST || !matrix.list || matrix.list->length != rows ||
+            bias.kind != V_LIST || !bias.list || bias.list->length != rows) {
+            error_at(p, "nn_train model parameter shapes are invalid"); return nil_value();
+        }
+        for (size_t j = 0; j < rows; j++) {
+            Value row = matrix.list->items[j], b = bias.list->items[j];
+            if (row.kind != V_LIST || !row.list || row.list->length != cols ||
+                b.kind != V_NUM || !isfinite(b.number)) {
+                error_at(p, "nn_train model parameters must be finite numeric matrices"); return nil_value();
+            }
+            for (size_t k = 0; k < cols; k++)
+                if (row.list->items[k].kind != V_NUM || !isfinite(row.list->items[k].number)) {
+                    error_at(p, "nn_train model weights must be finite numbers"); return nil_value();
+                }
+        }
+    }
+    Value trained = dict_value();
+    if (!trained.dict) { error_at(p, "out of memory copying neural model"); return nil_value(); }
+    for (size_t i = 0; i < model.dict->length; i++) {
+        Value value = model.dict->items[i].value;
+        if (!strcmp(model.dict->items[i].key, "weights") || !strcmp(model.dict->items[i].key, "biases") ||
+            !strcmp(model.dict->items[i].key, "loss_history")) {
+            List *outer = (List *)calloc(1, sizeof(List));
+            if (!outer) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
+            if (value.kind == V_LIST && value.list) for (size_t j = 0; j < value.list->length; j++) {
+                Value inner = value.list->items[j];
+                if (inner.kind == V_LIST && inner.list) {
+                    List *copy = (List *)calloc(1, sizeof(List));
+                    if (!copy) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
+                    for (size_t k = 0; k < inner.list->length; k++)
+                        if (!list_append(copy, inner.list->items[k])) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
+                    if (!list_append(outer, (Value){.kind=V_LIST,.list=copy})) { error_at(p, "out of memory copying neural parameters"); return nil_value(); }
+                } else if (!list_append(outer, inner)) { error_at(p, "out of memory copying neural history"); return nil_value(); }
+            }
+            value = (Value){.kind=V_LIST,.list=outer};
+        }
+        if (!dict_set(trained.dict, model.dict->items[i].key, value)) {
+            error_at(p, "out of memory copying neural model"); return nil_value();
+        }
+    }
+    Value tw = trained.dict->items[dict_find(trained.dict, "weights")].value;
+    Value tb = trained.dict->items[dict_find(trained.dict, "biases")].value;
+    List *history = (List *)calloc(1, sizeof(List));
+    if (!history) { error_at(p, "out of memory creating training history"); return nil_value(); }
+    int old_history_i = dict_find(model.dict, "loss_history");
+    if (old_history_i >= 0 && model.dict->items[old_history_i].value.kind == V_LIST &&
+        model.dict->items[old_history_i].value.list)
+        for (size_t i = 0; i < model.dict->items[old_history_i].value.list->length; i++)
+            if (!list_append(history, model.dict->items[old_history_i].value.list->items[i])) {
+                error_at(p, "out of memory copying training history"); return nil_value();
+            }
+    for (size_t epoch = 0; epoch < (size_t)epochs_arg.number; epoch++) {
+        double *gw0 = (double *)calloc(mid * in, sizeof(double));
+        double *gb0 = (double *)calloc(mid, sizeof(double));
+        double *gw1 = (double *)calloc(out * mid, sizeof(double));
+        double *gb1 = (double *)calloc(out, sizeof(double));
+        double *h = (double *)calloc(mid, sizeof(double));
+        double *delta_h = (double *)calloc(mid, sizeof(double));
+        double *delta_o = (double *)calloc(out, sizeof(double));
+        if (!gw0 || !gb0 || !gw1 || !gb1 || !h || !delta_h || !delta_o) {
+            free(gw0); free(gb0); free(gw1); free(gb1); free(h); free(delta_h); free(delta_o);
+            error_at(p, "out of memory training neural network"); return nil_value();
+        }
+        double loss = 0.0;
+        Value w0 = tw.list->items[0], w1 = tw.list->items[1];
+        Value b0 = tb.list->items[0], b1 = tb.list->items[1];
+        for (size_t r = 0; r < count; r++) {
+            Value x = features.list->items[r], y = targets.list->items[r];
+            for (size_t j = 0; j < mid; j++) {
+                Value row = w0.list->items[j]; double z = b0.list->items[j].number;
+                for (size_t k = 0; k < in; k++) z += row.list->items[k].number * x.list->items[k].number;
+                h[j] = !strcmp(hidden_name, "relu") ? (z > 0 ? z : 0) :
+                    !strcmp(hidden_name, "sigmoid") ? (z >= 0 ? 1.0/(1.0+exp(-z)) : exp(z)/(1.0+exp(z))) : tanh(z);
+            }
+            for (size_t j = 0; j < out; j++) {
+                Value row = w1.list->items[j]; double pred = b1.list->items[j].number;
+                for (size_t k = 0; k < mid; k++) pred += row.list->items[k].number * h[k];
+                double d = pred - y.list->items[j].number;
+                loss += d * d / (double)(count * out);
+                delta_o[j] = 2.0 * d / (double)(count * out);
+            }
+            for (size_t j = 0; j < mid; j++) {
+                double back = 0.0;
+                for (size_t k = 0; k < out; k++) back += w1.list->items[k].list->items[j].number * delta_o[k];
+                double derivative = !strcmp(hidden_name, "relu") ? (h[j] > 0 ? 1.0 : 0.0) :
+                    !strcmp(hidden_name, "sigmoid") ? h[j] * (1.0-h[j]) : 1.0-h[j]*h[j];
+                delta_h[j] = back * derivative;
+                gb0[j] += delta_h[j];
+                for (size_t k = 0; k < in; k++) gw0[j*in+k] += delta_h[j] * x.list->items[k].number;
+            }
+            for (size_t j = 0; j < out; j++) {
+                gb1[j] += delta_o[j];
+                for (size_t k = 0; k < mid; k++) gw1[j*mid+k] += delta_o[j] * h[k];
+            }
+        }
+        if (!isfinite(loss)) {
+            free(gw0); free(gb0); free(gw1); free(gb1); free(h); free(delta_h); free(delta_o);
+            error_at(p, "nn_train encountered non-finite loss"); return nil_value();
+        }
+        if (!list_append(history, number_value(loss))) {
+            free(gw0); free(gb0); free(gw1); free(gb1); free(h); free(delta_h); free(delta_o);
+            error_at(p, "out of memory storing training history"); return nil_value();
+        }
+        for (size_t j = 0; j < mid; j++) {
+            b0.list->items[j] = number_value(b0.list->items[j].number - rate_arg.number * gb0[j]);
+            Value row = w0.list->items[j];
+            for (size_t k = 0; k < in; k++)
+                row.list->items[k] = number_value(row.list->items[k].number - rate_arg.number * gw0[j*in+k]);
+        }
+        for (size_t j = 0; j < out; j++) {
+            b1.list->items[j] = number_value(b1.list->items[j].number - rate_arg.number * gb1[j]);
+            Value row = w1.list->items[j];
+            for (size_t k = 0; k < mid; k++)
+                row.list->items[k] = number_value(row.list->items[k].number - rate_arg.number * gw1[j*mid+k]);
+        }
+        free(gw0); free(gb0); free(gw1); free(gb1); free(h); free(delta_h); free(delta_o);
+    }
+    if (!dict_set(trained.dict, "loss_history", (Value){.kind=V_LIST,.list=history})) {
+        error_at(p, "could not store neural training history"); return nil_value();
+    }
+    return trained;
+}
+
 static Value primary(Parser *p) {
     Token *t = current(p);
     if (accept_sym(p, "{")) {
@@ -1278,7 +1475,9 @@ static Value primary(Parser *p) {
                         if (!p->failed) builtin_result = model;
                     }
                 }
-            } else if (!strcmp(name, "nn_predict")) {
+            } else if (!strcmp(name, "nn_train")) {
+                if (argc != 5) error_at(p, "nn_train expects model, features, targets, epochs, and learning rate");
+                else builtin_result = nn_train_builtin(p, args[0], args[1], args[2], args[3], args[4]);            } else if (!strcmp(name, "nn_predict")) {
                 if (argc != 2) error_at(p, "nn_predict expects a model and input list");
                 else builtin_result = nn_predict_builtin(p, args[0], args[1]);
             } else if (!strcmp(name, "nn_evaluate")) {
