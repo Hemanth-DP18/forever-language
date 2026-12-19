@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.5.0 (trainable neural networks with selectable activations, batch inference, and regression evaluation).** Forever is a small interpreter, not yet a complete general-purpose language.
+**Current version: 1.6.0 (multi-hidden-layer neural networks with training, inference, and evaluation).** Forever is a small interpreter, not yet a complete general-purpose language.
 
 ## Features in v1.0
 
@@ -67,7 +67,7 @@ See `examples/review_updates.py`. The host application must decide whether a pro
 
 ## Neural network example
 
-Forever 1.2 introduced an educational fully connected neural network with one hidden layer. Forever 1.3 adds selectable hidden activations: tanh (default), ReLU, and sigmoid. `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` creates a deterministic model, `nn_predict(model, input_row)` predicts one row, `nn_predict_many(model, rows)` predicts a list of rows, `nn_evaluate(model, features, targets)` reports sample count, output count, MSE, MAE, and RMSE, and `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` returns a trained copy. The output layer remains linear. Training uses full-batch gradient descent and mean squared error, so this release is suitable for small educational regression demonstrations—not large datasets or production model training. Use `nn_evaluate` on held-out data to measure prediction error; it does not train or modify the model. Models created before v1.3 that do not contain activation metadata continue to use tanh.
+Forever 1.2 introduced an educational fully connected neural network with one hidden layer. Forever 1.3 added selectable hidden activations; Forever 1.6 adds deep networks with multiple hidden layers. `nn_create(input_size, hidden_size, output_size, seed=42, hidden_activation="tanh")` creates a deterministic model, `nn_predict(model, input_row)` predicts one row, `nn_predict_many(model, rows)` predicts a list of rows, `nn_evaluate(model, features, targets)` reports sample count, output count, MSE, MAE, and RMSE, and `nn_train(model, features, targets, epochs=100, learning_rate=0.01)` returns a trained copy. The output layer remains linear. Training uses full-batch gradient descent and mean squared error, so this release is suitable for small educational regression demonstrations—not large datasets or production model training. Use `nn_evaluate` on held-out data to measure prediction error; it does not train or modify the model. Models created before v1.3 that do not contain activation metadata continue to use tanh.
 
 ```forever
 let model = nn_create(1, 4, 1, 7, "relu")
@@ -77,7 +77,7 @@ print trained["loss_history"]
 save_model("my_network.json", trained)
 ```
 
-The model is ordinary JSON-compatible data and can be saved with `save_model` and restored with `load_model`. Layer sizes are limited to 512 each and training epochs to 100000.
+For multiple hidden layers, use `nn_create_deep([input, hidden1, ..., output], seed=42, hidden_activation="tanh")`. It uses the same `nn_train`, `nn_predict`, `nn_predict_many`, and `nn_evaluate` functions. Deep models are JSON-compatible and can be saved with `save_model` and restored with `load_model`. Each layer is limited to 512 units, architectures to 10 layers, total weights to 1,000,000, and training epochs to 100000. Existing one-hidden-layer model files and `nn_create` programs remain supported.
 
 ## Dataset and evaluation example
 
