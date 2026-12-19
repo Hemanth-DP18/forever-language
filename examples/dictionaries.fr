@@ -1,0 +1,4 @@
+let player = {"name": "Forever", "level": 3}
+print player
+print player["name"]
+print player["level"]
