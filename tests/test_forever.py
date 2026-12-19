@@ -427,6 +427,8 @@ print file_exists("notes.txt")"""
                            base_dir=folder, tools={"unsupported": lambda: object()})
 
     def test_save_model_rejects_cyclic_values(self):
+        from tempfile import TemporaryDirectory
+
         def cyclic_value():
             value = {}
             value["self"] = value
