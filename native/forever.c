@@ -1391,7 +1391,7 @@ static Value primary(Parser *p) {
         if (!accept_sym(p, "}")) {
             do {
                 Token *key = current(p);
-                if (key->kind != T_STR) { error_at(p, "dictionary keys must be strings"); return nil_value(); }
+                if (key->kind != T_STR && key->kind != T_ID) { error_at(p, "dictionary keys must be strings or identifiers"); return nil_value(); }
                 char *key_text = copy_text(key->text, strlen(key->text)); p->pos++;
                 if (!accept_sym(p, ":")) { free(key_text); error_at(p, "expected ':' after dictionary key"); return nil_value(); }
                 Value item = expression(p, 0);
@@ -1737,7 +1737,7 @@ static Value primary(Parser *p) {
             Value result = call_function(p, fn, args, argc); free(name); return result;
         }
         int i = find_var(p, name);
-        if (i < 0) { error_at(p, "read of undefined variable"); free(name); return number_value(0); }
+        if (i < 0) { error_at(p, "Undefined variable"); free(name); return number_value(0); }
         Value result = p->vars[i].value; free(name); return result;
     }
     if (accept_sym(p, "(")) { Value v = expression(p, 0); if (!accept_sym(p, ")")) error_at(p, "expected ')'"); return v; }
