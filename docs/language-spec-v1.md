@@ -60,7 +60,7 @@ expression    = comparison ;
 comparison    = additive, { ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), additive } ;
 additive      = multiplicative, { ( "+" | "-" ), multiplicative } ;
 multiplicative= unary, { ( "*" | "/" | "%" ), unary } ;
-unary         = [ "+" | "-" ], postfix ;
+unary         = ( "+" | "-" ), unary | postfix ;
 postfix       = primary, { call_suffix | index_suffix } ;
 call_suffix   = "(", [ expression, { ",", expression } ], ")" ;
 index_suffix  = "[", expression, "]" ;
