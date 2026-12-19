@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.17.0 (multi-step workflow result passing).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.17.1 (direct `elif` conditional syntax).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -235,3 +235,19 @@ Multi-step workflows can pass an earlier step's output to a later step using an 
 ### Standalone native runtime preview
 
 A first C11 native runtime is now available for a growing subset of Forever. It can be built with `make native` and run with `./build/forever-native program.fr`. The supported subset and current limitations are documented in [native/README.md](native/README.md). This preview does not yet implement the complete 1.x language or replace the Python reference runtime.
+
+
+### Direct `elif` syntax (v1.17.1)
+
+Forever supports `elif` as a direct keyword for readable multi-branch conditions. Existing `else if` syntax remains compatible.
+
+```forever
+let score = 82
+if (score >= 90) {
+    print("A")
+} elif (score >= 80) {
+    print("B")
+} else {
+    print("C")
+}
+```
