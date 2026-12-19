@@ -20,7 +20,7 @@ typedef struct { ValueKind kind; double number; char *string; int boolean; List 
 struct List { Value *items; size_t length, capacity; };
 typedef struct { char *key; Value value; } DictEntry;
 struct Dict { DictEntry *items; size_t length, capacity; };
-typedef struct { char *name; Value value; } Variable;
+typedef struct { char *name; Value value; char *type_name; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
 typedef struct {
     Token *tokens; size_t count, pos;
@@ -489,6 +489,30 @@ static int find_var(Parser *p, const char *name) {
         if (p->vars[i - 1].name && !strcmp(p->vars[i - 1].name, name)) return (int)(i - 1);
     return -1;
 }
+static int primitive_type_matches(const char *type, Value value) {
+    if (!strcmp(type, "int")) return value.kind == V_NUM && isfinite(value.number) && floor(value.number) == value.number;
+    if (!strcmp(type, "float")) return value.kind == V_NUM;
+    if (!strcmp(type, "string")) return value.kind == V_STR;
+    if (!strcmp(type, "bool")) return value.kind == V_BOOL;
+    return 0;
+}
+static int typed_value_matches(const char *type, Value value) {
+    if (!type || !type[0]) return 1;
+    if (strncmp(type, "dict<string,", 12) == 0) {
+        size_t length = strlen(type);
+        if (length < 14 || type[length - 1] != '>') return 0;
+        char item_type[16];
+        size_t item_length = length - 13;
+        if (item_length == 0 || item_length >= sizeof(item_type)) return 0;
+        memcpy(item_type, type + 12, item_length);
+        item_type[item_length] = '\\0';
+        if (value.kind != V_DICT || !value.dict) return 0;
+        for (size_t i = 0; i < value.dict->length; i++)
+            if (!primitive_type_matches(item_type, value.dict->items[i].value)) return 0;
+        return 1;
+    }
+    return primitive_type_matches(type, value);
+}
 static int set_var(Parser *p, const char *name, Value v, int declare) {
     int i = declare ? -1 : find_var(p, name);
     if (i < 0 && !declare) { error_at(p, "assignment to undefined variable"); return 0; }
@@ -496,8 +520,23 @@ static int set_var(Parser *p, const char *name, Value v, int declare) {
         if (p->var_count >= 1024) { error_at(p, "too many variables"); return 0; }
         i = (int)p->var_count++;
         p->vars[i].name = copy_text(name, strlen(name));
+        p->vars[i].type_name = NULL;
+    }
+    if (p->vars[i].type_name && !typed_value_matches(p->vars[i].type_name, v)) {
+        error_at(p, "value does not match declared variable type"); return 0;
     }
     p->vars[i].value = v; return 1;
+}
+static int set_typed_var(Parser *p, const char *name, const char *type, Value value) {
+    if (!typed_value_matches(type, value)) {
+        error_at(p, "value does not match declared variable type"); return 0;
+    }
+    if (!set_var(p, name, value, 1)) return 0;
+    int index = find_var(p, name);
+    if (index < 0) return 0;
+    p->vars[index].type_name = copy_text(type, strlen(type));
+    if (!p->vars[index].type_name) { error_at(p, "out of memory storing variable type"); return 0; }
+    return 1;
 }
 static Function *find_function(Parser *p, const char *name) {
     for (size_t i = 0; i < p->function_count; i++)
@@ -1944,6 +1983,33 @@ static void statement(Parser *p) {
             p->return_value = nil_value();
         else p->return_value = expression(p, 0);
         p->returning = 1; return;
+    }
+    if (is_word(p, "dict") && p->pos + 1 < p->count &&
+        p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "<")) {
+        p->pos += 2;
+        Token *key_type = current(p);
+        if (key_type->kind != T_IDENT || strcmp(key_type->text, "string")) {
+            error_at(p, "native typed dictionaries currently require string keys"); return;
+        }
+        p->pos++;
+        if (!accept_sym(p, ",")) { error_at(p, "expected ',' in dictionary type"); return; }
+        Token *value_type = current(p);
+        if (value_type->kind != T_IDENT ||
+            (strcmp(value_type->text, "int") && strcmp(value_type->text, "float") &&
+             strcmp(value_type->text, "string") && strcmp(value_type->text, "bool"))) {
+            error_at(p, "expected a primitive dictionary value type"); return;
+        }
+        char type_name[32];
+        snprintf(type_name, sizeof(type_name), "dict<string,%s>", value_type->text);
+        p->pos++;
+        if (!accept_sym(p, ">")) { error_at(p, "expected '>' after dictionary type"); return; }
+        Token *name = current(p);
+        if (name->kind != T_IDENT) { error_at(p, "expected variable name after dictionary type"); return; }
+        char *id = copy_text(name->text, strlen(name->text)); p->pos++;
+        if (!accept_sym(p, "=")) { free(id); error_at(p, "expected '=' after typed variable name"); return; }
+        Value value = expression(p, 0);
+        if (!p->failed) set_typed_var(p, id, type_name, value);
+        free(id); return;
     }
     if (is_word(p, "let")) {
         p->pos++; Token *name = current(p); if (name->kind != T_IDENT) { error_at(p, "expected variable name"); return; }
