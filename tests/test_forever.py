@@ -364,8 +364,9 @@ print file_exists("notes.txt")"""
         ])
 
     def test_json_stringify_rejects_non_finite_numbers(self):
+        source = 'let helper = agent("helper", "return a non-finite number", ["infinity"]); json_stringify(agent_call(helper, "infinity", []))'
         with self.assertRaisesRegex(ForeverRuntimeError, "JSON-compatible values"):
-            self.run_program("json_stringify(1.7976931348623157 * 1.7976931348623157)")
+            run_source(source, tools={"infinity": lambda: float("inf")})
 
     def test_json_stringify_rejects_wrong_argument_count(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "expects 1 argument"):
