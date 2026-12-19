@@ -11,6 +11,7 @@ Current supported subset:
 - named functions, positional parameters, return values, local variables and recursion;
 - list literals, nested list values, printing and integer indexing;
 - dictionary literals with string keys, nested dictionaries, keyed indexing, and `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
+- project-contained `read_text`, `write_text` and `file_exists` operations;
 - a native command-line executable that runs supported `.fr` files without Python.
 
 Not yet supported: exceptions, file APIs, neural-network/model APIs, agent APIs, and the host embedding API. Native imports are currently limited to local `.fr` modules under the project root. Unsupported syntax returns an error instead of being silently ignored.
