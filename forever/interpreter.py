@@ -1066,7 +1066,7 @@ class Interpreter:
             if isinstance(model, dict) and model.get("kind") == "dense_nn":
                 model = dict(model)
                 version = model.get("model_format_version", 1)
-                if not isinstance(version, int) or isinstance(version, bool) or version != 1:
+                if not isinstance(version, int) or isinstance(version, bool) or version not in (0, 1):
                     raise ForeverRuntimeError("Unsupported neural network model format version")
                 model["model_format_version"] = 1
             try:
