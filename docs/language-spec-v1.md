@@ -133,7 +133,7 @@ Operands must be compatible with the requested operation. Unsupported combinatio
 | `save_model(path, model)` | Saves JSON-compatible model data inside the project |
 | `load_model(path)` | Loads JSON model data from inside the project |
 | `json_parse(text)` | Parses strict JSON text into Forever values; rejects malformed JSON, duplicate object keys, and non-standard constants. |
-| `json_stringify(value)` | Returns compact JSON text for a JSON-compatible value; rejects non-finite numbers and unsupported host values. |
+| `json_stringify(value)` | Returns compact UTF-8 JSON text for a JSON-compatible value; rejects non-finite numbers and unsupported host values. |
 | `agent(name, purpose, allowed_tools)` | Creates an agent descriptor |
 | `task_create(agent, input)` | Creates a pending task |
 | `task_update(task, status, result?)` | Moves a task through allowed status transitions |
