@@ -101,7 +101,7 @@ static int tokenize(const char *source, TokenList *out) {
         }
         size_t start = i; char two[3] = {source[i], source[i + 1], 0};
         if (!strcmp(two, "==") || !strcmp(two, "!=") || !strcmp(two, "<=") || !strcmp(two, ">=")) i += 2;
-        else if (strchr("+-*/%<>=(){}[],", ch)) i++;
+        else if (strchr("+-*/%<>=(){}[],:", ch)) i++;
         else return 0;
         Token t = {T_SYM, copy_text(source + start, i - start), 0, line};
         if (!add_token(out, t)) return 0;
@@ -221,6 +221,25 @@ static Value call_function(Parser *p, Function *fn, Value *args, size_t argc) {
 static Value expression(Parser *p, int min_prec);
 static Value primary(Parser *p) {
     Token *t = current(p);
+    if (accept_sym(p, "{")) {
+        Value dictionary = dict_value();
+        if (!dictionary.dict) { error_at(p, "out of memory creating dictionary"); return nil_value(); }
+        if (!accept_sym(p, "}")) {
+            do {
+                Token *key = current(p);
+                if (key->kind != T_STR) { error_at(p, "dictionary keys must be strings"); return nil_value(); }
+                char *key_text = copy_text(key->text, strlen(key->text)); p->pos++;
+                if (!accept_sym(p, ":")) { free(key_text); error_at(p, "expected ':' after dictionary key"); return nil_value(); }
+                Value item = expression(p, 0);
+                if (!dict_set(dictionary.dict, key_text, item)) error_at(p, "could not store dictionary entry");
+                free(key_text);
+                if (!accept_sym(p, ",")) break;
+                if (is_sym(p, "}")) break;
+            } while (1);
+            if (!accept_sym(p, "}")) error_at(p, "expected '}' after dictionary entries");
+        }
+        return dictionary;
+    }
     if (accept_sym(p, "[")) {
         List *list = (List *)calloc(1, sizeof(List));
         if (!list) { error_at(p, "out of memory creating list"); return nil_value(); }
@@ -309,10 +328,16 @@ static Value expression(Parser *p, int min_prec) {
         if (accept_sym(p, "[")) {
             Value index = expression(p, 0);
             if (!accept_sym(p, "]")) { error_at(p, "expected ']' after list index"); break; }
-            if (left.kind != V_LIST || !left.list) { error_at(p, "indexing requires a list"); break; }
-            if (index.kind != V_NUM || index.number < 0 || floor(index.number) != index.number) { error_at(p, "list index must be a non-negative integer"); break; }
-            if (index.number >= (double)left.list->length) { error_at(p, "list index out of range"); break; }
-            left = left.list->items[(size_t)index.number];
+            if (left.kind == V_LIST && left.list) {
+                if (index.kind != V_NUM || index.number < 0 || floor(index.number) != index.number) { error_at(p, "list index must be a non-negative integer"); break; }
+                if (index.number >= (double)left.list->length) { error_at(p, "list index out of range"); break; }
+                left = left.list->items[(size_t)index.number];
+            } else if (left.kind == V_DICT && left.dict) {
+                if (index.kind != V_STR) { error_at(p, "dictionary index must be a string"); break; }
+                int found = dict_find(left.dict, index.string);
+                if (found < 0) { error_at(p, "dictionary key not found"); break; }
+                left = left.dict->items[found].value;
+            } else { error_at(p, "indexing requires a list or dictionary"); break; }
             continue;
         }
         const char *op = current(p)->text; int prec = precedence(op);
