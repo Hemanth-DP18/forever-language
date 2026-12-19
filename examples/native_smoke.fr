@@ -21,3 +21,6 @@ fn add_one(value) {
     return local_value
 }
 print add_one(4)
+let values = [4, 7, 9]
+print values
+print values[1]
