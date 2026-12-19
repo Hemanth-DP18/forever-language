@@ -273,6 +273,18 @@ class Interpreter:
                   for row, bias in zip(weights_ho, bias_o)]
         return hidden, output
 
+    def _nn_predict_many(self, model, samples):
+        if not isinstance(samples, list):
+            raise ForeverRuntimeError("nn_predict_many inputs must be a list of rows")
+        predictions = []
+        for index, sample in enumerate(samples):
+            try:
+                _, predicted = self._nn_forward(model, sample)
+            except ForeverRuntimeError as exc:
+                raise ForeverRuntimeError(f"nn_predict_many row {index}: {exc}") from exc
+            predictions.append(predicted)
+        return predictions
+
     def _nn_create(self, input_size, hidden_size, output_size, seed=42, hidden_activation="tanh"):
         sizes = (input_size, hidden_size, output_size)
         if any(not isinstance(size, int) or isinstance(size, bool) or size < 1 or size > 512 for size in sizes):
@@ -511,6 +523,10 @@ class Interpreter:
                 raise ForeverRuntimeError("nn_predict expects model and one input row")
             _, predicted = self._nn_forward(arguments[0], arguments[1])
             return predicted
+        if name == "nn_predict_many":
+            if len(arguments) != 2:
+                raise ForeverRuntimeError("nn_predict_many expects model and a list of input rows")
+            return self._nn_predict_many(arguments[0], arguments[1])
         if name == "nn_train":
             if len(arguments) not in (3, 4, 5):
                 raise ForeverRuntimeError("nn_train expects model, features, targets, optional epochs, and optional learning rate")
@@ -614,7 +630,7 @@ class Interpreter:
         raise ForeverRuntimeError(f"Undefined function: {name}")
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create", "nn_predict", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
+        builtins = {"nn_create", "nn_predict", "nn_predict_many", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "save_model", "load_model", "agent", "task_create", "task_update", "agent_call"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
