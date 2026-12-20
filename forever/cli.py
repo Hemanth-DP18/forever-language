@@ -129,6 +129,7 @@ def package_main(argv=None):
 def compile_main(argv=None):
     """Compile the supported numeric subset to WebAssembly Text format."""
     from .wasm import WasmCompileError, compile_wat
+    from .errors import ForeverError
 
     parser = argparse.ArgumentParser(prog="forever compile")
     parser.add_argument("source", help="Forever source file")
@@ -142,7 +143,7 @@ def compile_main(argv=None):
             Path(arguments.output).write_text(output, encoding="utf-8")
         else:
             print(output, end="")
-    except (OSError, WasmCompileError, Exception) as exc:
+    except (OSError, WasmCompileError, ForeverError) as exc:
         print(f"Forever compile error: {exc}", file=sys.stderr)
         return 1
     return 0
