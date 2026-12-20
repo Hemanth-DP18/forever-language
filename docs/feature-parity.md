@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** repository main at Forever 1.22.0 documentation audit
+**Baseline:** Python development branch v1.42; main remains at 1.22.0
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -17,12 +17,18 @@
 | C-style three-part for | Implemented | Implemented | Shared; initializer, condition and increment are evaluated in order |
 | break / continue | Implemented | Implemented for nearest active loop | Shared |
 | Literal match statement | Implemented for primitive literal cases | Implemented for primitive literal cases | Shared; first match wins, one optional default, no fallthrough |
+| Structural list/wildcard/binding match patterns | Implemented | Not implemented | Python-only |
+| Fixed-length list destructuring | Implemented | Not implemented | Python-only |
+| Collection iterators and lazy generators | Implemented in Python reference runtime | Not implemented | Python-only; generator creation is not bytecode-compiler supported |
+| Function annotations and inferred generics | Implemented by optional static checker | Not implemented | Python-only
 | Named functions and recursion | Implemented | Implemented | Shared subset |
 | Function values, lambdas, closures | Not implemented | Not implemented | Missing |
 | Classes, inheritance, super, interfaces | Implemented | Not listed as supported | Python-only |
 | Object construction/member/method access | Implemented | Not listed as supported | Python-only |
 | try/catch | Implemented | Implemented subset | Partial |
-| Imports | Implemented with project-root containment and cycle checks | Local project-contained .fr modules | Partial |
+| Legacy path imports | Implemented with project-root containment and cycle checks | Local project-contained .fr modules | Shared subset |
+| Namespaced modules and explicit exports | Implemented for functions and variables | Not implemented | Python-only |
+| Offline package manager and lockfile | Implemented with local registry, SemVer subset and SHA-256 verification | Not implemented | Python-only |
 | UTF-8 string indexing | Implemented | Implemented with strict UTF-8 validation | Shared |
 | String slicing/interpolation | Not implemented | Not implemented | Missing |
 | JSON parse/stringify | Implemented | Implemented | Shared subset |
@@ -33,7 +39,7 @@
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |
-| Package manager | Not implemented | Not implemented | Missing |
+| Remote package registry and publishing | Not implemented | Not implemented | Missing |
 | Hardware module | Not implemented | Not implemented | Missing |
 
 ## Existing automated compatibility coverage
