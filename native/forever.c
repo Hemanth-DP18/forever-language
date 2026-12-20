@@ -90,6 +90,7 @@ typedef struct {
 static HeapObject *heap_objects = NULL;
 static size_t heap_object_count = 0;
 static size_t heap_collected_count = 0;
+static int heap_mark_overflow = 0;
 
 static void *heap_allocate(size_t size, HeapKind kind) {
     if (size > SIZE_MAX - sizeof(HeapObject)) return NULL;
@@ -121,7 +122,8 @@ static HeapObject *heap_object_from_string(const char *text) {
 }
 static void heap_mark_value(Value value, unsigned depth);
 static void heap_mark_object(HeapObject *object, unsigned depth) {
-    if (!object || object->marked || depth > 4096) return;
+    if (!object || object->marked) return;
+    if (depth > 4096) { heap_mark_overflow = 1; return; }
     object->marked = 1;
     if (object->kind == H_LIST) {
         List *list = (List *)object;
@@ -132,7 +134,7 @@ static void heap_mark_object(HeapObject *object, unsigned depth) {
     }
 }
 static void heap_mark_value(Value value, unsigned depth) {
-    if (depth > 4096) return;
+    if (depth > 4096) { heap_mark_overflow = 1; return; }
     if (value.kind == V_STR) heap_mark_object(heap_object_from_string(value.string), depth + 1);
     else if (value.kind == V_LIST) heap_mark_object(value.list ? &value.list->heap : NULL, depth + 1);
     else if (value.kind == V_DICT) heap_mark_object(value.dict ? &value.dict->heap : NULL, depth + 1);
@@ -141,6 +143,14 @@ static void heap_collect(Parser *parser) {
     if (!parser) return;
     for (size_t i = 0; i < parser->var_count; i++) heap_mark_value(parser->vars[i].value, 0);
     heap_mark_value(parser->return_value, 0);
+    /* If marking exceeded the recursion guard, retain the entire heap for this
+     * cycle. A conservative missed collection is safe; a partial sweep is not. */
+    if (heap_mark_overflow) {
+        for (HeapObject *object = heap_objects; object; object = object->next)
+            object->marked = 0;
+        heap_mark_overflow = 0;
+        return;
+    }
     HeapObject **link = &heap_objects;
     while (*link) {
         HeapObject *object = *link;
@@ -2048,16 +2058,15 @@ static Value expression(Parser *p, int min_prec) {
         p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
         if (!strcmp(op, "+") && left.kind == V_STR && right.kind == V_STR) {
             size_t left_length = strlen(left.string), right_length = strlen(right.string);
-            if (right_length <= SIZE_MAX - left_length)
-                result = (Value){.kind=V_STR,.string=heap_string("", 0)};
             if (left_length <= SIZE_MAX - right_length - 1) {
                 size_t total = left_length + right_length;
-                result.string = heap_string("", total);
-                if (result.string) {
-                    memcpy(result.string, left.string, left_length);
-                    memcpy(result.string + left_length, right.string, right_length + 1);
-                }
-            }
+                char *joined = heap_string("", total);
+                if (joined) {
+                    memcpy(joined, left.string, left_length);
+                    memcpy(joined + left_length, right.string, right_length + 1);
+                    result = (Value){.kind=V_STR,.string=joined};
+                } else error_at(p, "out of memory concatenating strings");
+            } else error_at(p, "string concatenation is too large");
         } else if (left.kind == V_NUM && right.kind == V_NUM) {
             double a = left.number, b = right.number;
             if (!strcmp(op, "+")) result = number_value(a + b);
