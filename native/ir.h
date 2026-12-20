@@ -151,7 +151,7 @@ int forever_ir_compile_boolean_program(const char *source,
  * Grammar: or := and ("||" and)*; and := unary ("&&" unary)*;
  * unary := "!" unary | primary; primary := true | false | "(" or ")".
  * The caller owns instruction and type storage. This first Boolean source
- * subset intentionally has no numeric truthiness or variable references.
+ * expression API intentionally has no numeric truthiness or variable references;
  */
 int forever_ir_compile_boolean_expression(const char *source,
                                           ForeverIRInstruction *storage,
