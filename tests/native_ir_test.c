@@ -78,6 +78,13 @@ static int reject_boolean_source(const char *source, const char *name) {
 int main(void) {
 
     int ok = 1;
+    ok &= run_boolean_source("1 < 2", 1, "compile numeric less-than comparison");
+    ok &= run_boolean_source("2 <= 2 && 3 > 2", 1, "compile comparison operators with logical AND");
+    ok &= run_boolean_source("4 >= 5 || 7 != 7", 0, "compile greater-equal and not-equal comparisons");
+    ok &= run_boolean_source("1 + 2 * 3 == 7", 1, "numeric comparison uses arithmetic precedence");
+    ok &= run_boolean_source("!(5 - 2 >= 3)", 0, "negate numeric comparison");
+    ok &= reject_boolean_source("1 + 2", "reject numeric expression without comparison");
+    ok &= reject_boolean_source("true < false", "reject Boolean comparison against numeric operators");
     ok &= run_boolean_source("true", 1, "compile and execute true literal");
     ok &= run_boolean_source("false", 0, "compile and execute false literal");
     ok &= run_boolean_source("!false", 1, "compile unary Boolean NOT");
