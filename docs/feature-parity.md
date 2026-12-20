@@ -14,7 +14,7 @@
 | if/else | Implemented | Implemented | Shared |
 | while | Implemented | Implemented | Shared |
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
-| C-style three-part for | Implemented | Not implemented | Python-only |
+| C-style three-part for | Implemented | Implemented | Shared; initializer, condition and increment are evaluated in order |
 | break / continue | Implemented | Implemented for nearest active loop | Shared |
 | Literal match statement | Implemented for primitive literal cases | Implemented for primitive literal cases | Shared; first match wins, one optional default, no fallthrough |
 | Named functions and recursion | Implemented | Implemented | Shared subset |
@@ -39,7 +39,7 @@
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py explicitly selects 29 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
+- tests/native_conformance.py explicitly selects 31 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's explicit allowlist is intentional: unsupported shared fixtures are not silently treated as passing. As native support expands, add a fixture to its allowlist only after the native implementation passes it.
