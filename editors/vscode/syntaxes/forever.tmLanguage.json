@@ -19,10 +19,10 @@
     },
     "strings": {
       "name": "string.quoted.double.forever",
-      "begin": """,
-      "end": """,
+      "begin": "\"",
+      "end": "\"",
       "patterns": [
-        { "name": "constant.character.escape.forever", "match": "\\." }
+        { "name": "constant.character.escape.forever", "match": "\\\\." }
       ]
     },
     "numbers": {
