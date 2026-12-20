@@ -1086,7 +1086,7 @@ export let value = 2""", encoding="utf-8")
             (root / "tools.fr").write_text("""let bot = agent("helper", "use ping", ["ping"])
 export fn call_ping() { return agent_call(bot, "ping", []) }""", encoding="utf-8")
             interpreter = Interpreter(output=lambda _value: None, project_root=root, tools={"ping": lambda: "pong"}, max_tool_calls=1)
-            statements = Parser(Lexer('import "tools.fr" as tools\\nprint tools.call_ping()\\nprint tools.call_ping()').tokenize()).parse()
+            statements = Parser(Lexer('import "tools.fr" as tools\nprint tools.call_ping()\nprint tools.call_ping()').tokenize()).parse()
             with self.assertRaisesRegex(ForeverRuntimeError, "tool-call limit reached"):
                 interpreter.run(statements)
 
