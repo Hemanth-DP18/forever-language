@@ -118,7 +118,23 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     return 1;
 }
 
-typedef struct { const char *source; size_t position; ForeverIRInstruction *storage; size_t capacity; size_t count; uint32_t registers; size_t nesting_depth; ForeverIRError *error; } IRCompiler;
+typedef struct {
+    char name[64];
+    uint32_t reg;
+} IRVariable;
+
+typedef struct {
+    const char *source;
+    size_t position;
+    ForeverIRInstruction *storage;
+    size_t capacity;
+    size_t count;
+    uint32_t registers;
+    size_t nesting_depth;
+    ForeverIRError *error;
+    IRVariable variables[64];
+    size_t variable_count;
+} IRCompiler;
 
 static void compiler_skip_space(IRCompiler *p) {
     while (p->source[p->position] == ' ' || p->source[p->position] == '\t' || p->source[p->position] == '\r' || p->source[p->position] == '\n') p->position++;
@@ -132,6 +148,31 @@ static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t r
     return 1;
 }
 static int compiler_expression(IRCompiler *p, uint32_t *result);
+static int compiler_identifier_start(char ch) {
+    return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_';
+}
+static int compiler_identifier_part(char ch) {
+    return compiler_identifier_start(ch) || (ch >= '0' && ch <= '9');
+}
+static int compiler_read_identifier(IRCompiler *p, char *name, size_t capacity) {
+    size_t start = p->position, length;
+    if (!compiler_identifier_start(p->source[p->position])) return 0;
+    while (compiler_identifier_part(p->source[p->position])) p->position++;
+    length = p->position - start;
+    if (length >= capacity) return compiler_fail(p, "identifier is too long");
+    memcpy(name, p->source + start, length);
+    name[length] = '\0';
+    return 1;
+}
+static int compiler_find_variable(IRCompiler *p, const char *name, uint32_t *reg) {
+    for (size_t i = 0; i < p->variable_count; i++) {
+        if (strcmp(p->variables[i].name, name) == 0) {
+            *reg = p->variables[i].reg;
+            return 1;
+        }
+    }
+    return 0;
+}
 static int compiler_term(IRCompiler *p, uint32_t *result);
 static int compiler_primary(IRCompiler *p, uint32_t *result) {
     compiler_skip_space(p);
@@ -146,6 +187,13 @@ static int compiler_primary(IRCompiler *p, uint32_t *result) {
             return compiler_fail(p, "expected ')' in numeric expression");
         p->position++;
         p->nesting_depth--;
+        return 1;
+    }
+    if (compiler_identifier_start(p->source[p->position])) {
+        char name[64];
+        if (!compiler_read_identifier(p, name, sizeof(name))) return 0;
+        if (!compiler_find_variable(p, name, result))
+            return compiler_fail(p, "unknown or not-yet-declared variable");
         return 1;
     }
     errno = 0;
@@ -211,7 +259,11 @@ static int compile_numeric_expression_mode(const char *source,
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !out_program)
         return fail(error, 0, "invalid compiler argument");
-    IRCompiler compiler = {source, 0, storage, capacity, 0, 0, 0, error};
+    IRCompiler compiler = {0};
+    compiler.source = source;
+    compiler.storage = storage;
+    compiler.capacity = capacity;
+    compiler.error = error;
     uint32_t result = 0;
     if (!compiler_expression(&compiler, &result)) return 0;
     compiler_skip_space(&compiler);
@@ -231,6 +283,85 @@ static int compile_numeric_expression_mode(const char *source,
     out_program->register_count = compiler.registers;
     out_program->instructions = storage;
     out_program->instruction_count = compiler.count;
+    return 1;
+}
+
+
+static int compiler_match_keyword(IRCompiler *p, const char *keyword) {
+    size_t length = strlen(keyword);
+    if (strncmp(p->source + p->position, keyword, length) != 0) return 0;
+    if (compiler_identifier_part(p->source[p->position + length])) return 0;
+    p->position += length;
+    return 1;
+}
+
+int forever_ir_compile_program(const char *source,
+                               ForeverIRInstruction *storage,
+                               size_t capacity,
+                               ForeverIRProgram *out_program,
+                               ForeverIRError *error) {
+    IRCompiler p = {0};
+    uint32_t last_value = 0;
+    int have_value = 0;
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
+    if (out_program) memset(out_program, 0, sizeof(*out_program));
+    if (!source || !storage || capacity == 0 || !out_program)
+        return fail(error, 0, "invalid compiler argument");
+    p.source = source;
+    p.storage = storage;
+    p.capacity = capacity;
+    p.error = error;
+    for (;;) {
+        char name[64];
+        uint32_t value = 0;
+        compiler_skip_space(&p);
+        if (p.source[p.position] == '\0') break;
+        if (compiler_match_keyword(&p, "let")) {
+            if (p.variable_count >= 64)
+                return compiler_fail(&p, "program variable limit exceeded");
+            compiler_skip_space(&p);
+            if (!compiler_read_identifier(&p, name, sizeof(name)))
+                return compiler_fail(&p, "expected variable name after let");
+            if (compiler_find_variable(&p, name, &value))
+                return compiler_fail(&p, "duplicate variable declaration");
+            compiler_skip_space(&p);
+            if (p.source[p.position] != '=')
+                return compiler_fail(&p, "expected '=' after variable name");
+            p.position++;
+            if (!compiler_expression(&p, &value)) return 0;
+            compiler_skip_space(&p);
+            if (p.source[p.position] != ';')
+                return compiler_fail(&p, "expected ';' after let declaration");
+            p.position++;
+            (void)snprintf(p.variables[p.variable_count].name,
+                           sizeof(p.variables[p.variable_count].name), "%s", name);
+            p.variables[p.variable_count].reg = value;
+            p.variable_count++;
+            last_value = value;
+            have_value = 1;
+        } else if (compiler_match_keyword(&p, "print")) {
+            if (!compiler_expression(&p, &value)) return 0;
+            compiler_skip_space(&p);
+            if (p.source[p.position] != ';')
+                return compiler_fail(&p, "expected ';' after print statement");
+            p.position++;
+            if (p.count >= p.capacity)
+                return compiler_fail(&p, "IR instruction buffer is too small");
+            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_F64, 0, value, 0, 0.0};
+            last_value = value;
+            have_value = 1;
+        } else {
+            return compiler_fail(&p, "expected let or print statement");
+        }
+    }
+    if (!have_value) return compiler_fail(&p, "program must contain at least one statement");
+    if (p.count >= p.capacity)
+        return compiler_fail(&p, "IR instruction buffer is too small");
+    p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_F64, 0, last_value, 0, 0.0};
+    out_program->version = FOREVER_IR_VERSION;
+    out_program->register_count = p.registers;
+    out_program->instructions = storage;
+    out_program->instruction_count = p.count;
     return 1;
 }
 
