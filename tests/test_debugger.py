@@ -67,7 +67,7 @@ let result = add(1, 2)
 print result
 """
         parser, statements = parse(source)
-        commands = iter(["continue", "next", "continue"])
+        commands = iter(["next", "next", "continue"])
         messages = []
         output = []
         debugger = Debugger(source, input_fn=lambda _prompt: next(commands), output_fn=messages.append)
