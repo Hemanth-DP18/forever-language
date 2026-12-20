@@ -68,6 +68,8 @@ def _join_types(types):
 
 
 def _pattern_environment(pattern, expected_type):
+    if not isinstance(pattern, tuple):
+        return {}
     kind = pattern[0]
     if kind == "bind":
         return {pattern[1]: expected_type}
