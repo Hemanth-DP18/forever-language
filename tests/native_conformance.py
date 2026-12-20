@@ -111,6 +111,25 @@ def main():
     ]
     native_cases.append(("loop-safe-point-gc", "\n".join(loop_gc_lines), "alive\n600", None))
 
+    native_cases.append((
+        "heap-stats-report-object-kinds",
+        'let retained = ["text", {"value": 7}]\n'
+        'let stats = heap_stats()\n'
+        'print stats["objects"]\n'
+        'print stats["strings"]\n'
+        'print stats["lists"]\n'
+        'print stats["dictionaries"]\n'
+        'print stats["collection_threshold"]',
+        "3\n1\n1\n1\n128",
+        None,
+    ))
+    native_cases.append((
+        "heap-stats-rejects-arguments",
+        "print heap_stats(1)",
+        "",
+        "heap_stats expects no arguments",
+    ))
+
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
     growth_list_source = "let values = [" + ", ".join(map(str, growth_values)) + "]\nprint values"
