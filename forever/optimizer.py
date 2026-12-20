@@ -65,35 +65,75 @@ def _constant_index(constants, value):
 
 
 def fold_constants(code):
-    """Fold safe adjacent literal operations without folding errors or effects."""
+    """Fold safe literal operations and remap control-flow offsets."""
     constants = []
     output = []
-    for instruction in code.instructions:
-        if instruction.opcode == "CONST":
-            value = code.constants[instruction.operand]
-            output.append(Instruction("CONST", _constant_index(constants, value)))
+    origins = []
+
+    def add_constant(value):
+        return _constant_index(constants, value)
+
+    for index, instruction in enumerate(code.instructions):
+        opcode, operand = instruction.opcode, instruction.operand
+        if opcode == "CONST":
+            output.append(Instruction("CONST", add_constant(code.constants[operand])))
+            origins.append([index])
             continue
-        if instruction.opcode == "BINARY" and len(output) >= 2:
+        if opcode == "MATCH_EQ":
+            output.append(Instruction("MATCH_EQ", add_constant(code.constants[operand])))
+            origins.append([index])
+            continue
+        if opcode == "BINARY" and len(output) >= 2:
             left_instruction, right_instruction = output[-2:]
             if left_instruction.opcode == "CONST" and right_instruction.opcode == "CONST":
                 left = constants[left_instruction.operand]
                 right = constants[right_instruction.operand]
-                folded, value = _fold_binary(instruction.operand, left, right)
+                folded, value = _fold_binary(operand, left, right)
                 if folded:
-                    output[-2:] = [Instruction("CONST", _constant_index(constants, value))]
+                    merged_origins = origins[-2] + origins[-1] + [index]
+                    output[-2:] = [Instruction("CONST", add_constant(value))]
+                    origins[-2:] = [merged_origins]
                     continue
-        if instruction.opcode == "UNARY" and output:
-            previous = output[-1]
-            if previous.opcode == "CONST":
-                folded, value = _fold_unary(
-                    instruction.operand, constants[previous.operand]
-                )
-                if folded:
-                    output[-1] = Instruction("CONST", _constant_index(constants, value))
-                    continue
+        if opcode == "UNARY" and output and output[-1].opcode == "CONST":
+            folded, value = _fold_unary(
+                operand, constants[output[-1].operand]
+            )
+            if folded:
+                merged_origins = origins[-1] + [index]
+                output[-1] = Instruction("CONST", add_constant(value))
+                origins[-1] = merged_origins
+                continue
         output.append(instruction)
-    return CodeObject(code.format_version, code.name, tuple(constants), tuple(output))
+        origins.append([index])
 
+    old_to_new = {}
+    for new_index, old_indexes in enumerate(origins):
+        for old_index in old_indexes:
+            old_to_new[old_index] = new_index
+    old_to_new[len(code.instructions)] = len(output)
+
+    remapped = []
+    for instruction in output:
+        opcode, operand = instruction.opcode, instruction.operand
+        if opcode == "JUMP" or opcode in ("JUMP_IF_FALSE", "JUMP_IF_TRUE"):
+            operand = old_to_new[operand]
+        elif opcode == "ITER_NEXT":
+            operand = (operand[0], old_to_new[operand[1]])
+        remapped.append(Instruction(opcode, operand))
+
+    # Remove constants that were made obsolete by folding.
+    compact_constants = []
+    compacted = []
+    for instruction in remapped:
+        if instruction.opcode in ("CONST", "MATCH_EQ"):
+            value = constants[instruction.operand]
+            operand = _constant_index(compact_constants, value)
+            compacted.append(Instruction(instruction.opcode, operand))
+        else:
+            compacted.append(instruction)
+    return CodeObject(
+        code.format_version, code.name, tuple(compact_constants), tuple(compacted)
+    )
 
 def remove_unreachable(code):
     """Remove unreachable instructions and remap every control-flow target."""
