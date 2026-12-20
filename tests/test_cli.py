@@ -121,7 +121,7 @@ class CLITests(unittest.TestCase):
     def test_fmt_cli_check_and_write_modes(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "main.fr"
-            source.write_text("let answer=40+2\\nprint answer", encoding="utf-8")
+            source.write_text("let answer=40+2\nprint answer", encoding="utf-8")
             check = subprocess.run([sys.executable, "-m", "forever.cli", "fmt", "--check", str(source)], capture_output=True, text=True)
             self.assertEqual(check.returncode, 1)
             write = subprocess.run([sys.executable, "-m", "forever.cli", "fmt", "--write", str(source)], capture_output=True, text=True)
@@ -133,7 +133,7 @@ class CLITests(unittest.TestCase):
     def test_lint_cli_reports_warnings_and_strict_mode(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "main.fr"
-            source.write_text("42\\n", encoding="utf-8")
+            source.write_text("42\n", encoding="utf-8")
             normal = subprocess.run([sys.executable, "-m", "forever.cli", "lint", str(source)], capture_output=True, text=True)
             strict = subprocess.run([sys.executable, "-m", "forever.cli", "lint", "--strict", str(source)], capture_output=True, text=True)
             self.assertEqual(normal.returncode, 0)
