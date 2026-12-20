@@ -73,6 +73,24 @@ int main(void) {
                 strstr(error.message, "result pointer") != NULL,
                 "reject null result pointer");
 
+
+    ForeverIRInstruction compiled_storage[32];
+    ForeverIRProgram compiled;
+    result = -1.0;
+    ok &= check(forever_ir_compile_additive_expression("2.5 + (4.0 + -1.5)",
+                compiled_storage, 32, &compiled, &error), "compile additive Forever expression");
+    ok &= check(forever_ir_verify(&compiled, &error), "verify compiler output");
+    ok &= check(forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                result == 5.0, "execute compiled Forever expression");
+    ok &= check(!forever_ir_compile_additive_expression("2 + unknown",
+                compiled_storage, 32, &compiled, &error) &&
+                strstr(error.message, "unexpected token") != NULL,
+                "reject unsupported source expression token");
+    ok &= check(!forever_ir_compile_additive_expression("1 + 2",
+                compiled_storage, 2, &compiled, &error) &&
+                strstr(error.message, "buffer") != NULL,
+                "reject insufficient compiler output capacity");
+
     const ForeverIRInstruction use_before_def[] = {
         {FOREVER_IR_ADD_F64, 1, 0, 0, 0.0},
         {FOREVER_IR_RETURN_F64, 0, 1, 0, 0.0}
