@@ -143,10 +143,10 @@ class CLITests(unittest.TestCase):
     def test_debug_cli_starts_and_accepts_quit(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "main.fr"
-            source.write_text("print 99\\n", encoding="utf-8")
+            source.write_text("print 99\n", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "forever.cli", "debug", str(source)],
-                input="q\\n", capture_output=True, text=True, check=False,
+                input="q\n", capture_output=True, text=True, check=False,
             )
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("> 1:1", result.stdout)
