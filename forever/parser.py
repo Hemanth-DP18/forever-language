@@ -74,15 +74,12 @@ class Parser:
                             continue
                         if self.current().kind == "IDENT" and self.current().value == "case":
                             self.advance()
-                            pattern = self.expression()
-                            if pattern[0] == "unary" and pattern[1] in ("+", "-") and pattern[2][0] == "literal":
-                                literal = pattern[2][1]
-                                if isinstance(literal, (int, float)) and not isinstance(literal, bool):
-                                    pattern = ("literal", literal if pattern[1] == "+" else -literal)
-                            if pattern[0] != "literal":
-                                token = self.current()
-                                raise ParseError(f"Match cases must use literal values at line {token.line}, column {token.column}.")
-                            cases.append((pattern[1], self.block()))
+                            expression = self.expression()
+                            pattern = self._pattern_from_expression(expression)
+                            names = self._pattern_binding_names(pattern)
+                            if len(names) != len(set(names)):
+                                raise ParseError("A match pattern contains duplicate binding names.")
+                            cases.append((pattern, self.block()))
                         elif self.current().kind == "IDENT" and self.current().value == "default":
                             self.advance()
                             if default_body is not None:
@@ -301,6 +298,35 @@ class Parser:
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
 
+
+    def _pattern_from_expression(self, expression):
+        kind = expression[0]
+        if kind == "literal":
+            return expression
+        if kind == "unary" and expression[1] in ("+", "-") and expression[2][0] == "literal":
+            value = expression[2][1]
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return ("literal", value if expression[1] == "+" else -value)
+        if kind == "variable":
+            return ("wildcard",) if expression[1] == "_" else ("bind", expression[1])
+        if kind == "list":
+            return ("list_pattern", [self._pattern_from_expression(item) for item in expression[1]])
+        token = self.current()
+        raise ParseError(
+            f"Unsupported match pattern at line {token.line}, column {token.column}."
+        )
+
+    @staticmethod
+    def _pattern_binding_names(pattern):
+        if pattern[0] == "bind":
+            return [pattern[1]]
+        if pattern[0] == "list_pattern":
+            return [
+                name
+                for child in pattern[1]
+                for name in Parser._pattern_binding_names(child)
+            ]
+        return []
 
     def _parse_optional_else(self):
         after_block = self.pos
