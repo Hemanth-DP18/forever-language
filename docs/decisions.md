@@ -146,3 +146,14 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Recursive-descent parsing must not allow untrusted source text to exhaust the C call stack.
 - **Compatibility:** Ordinary expressions are unchanged. Only inputs exceeding the documented nesting limit are rejected.
 - **Validation:** A regression test builds a 257-level expression and checks for the nesting-limit diagnostic.
+
+
+## ADR-0017 — Compile numeric print expressions through explicit effects
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add a separate `forever_ir_compile_print_expression` API that lowers a numeric expression and appends `PRINT_F64` before the terminal return. The existing pure expression compiler remains unchanged.
+- **Reason:** Source lowering should represent output as an explicit IR effect, while keeping host I/O under the executor's callback boundary.
+- **Compatibility:** Existing compiler APIs and generated expression IR are unchanged. The new API requires a print callback at execution time.
+- **Validation:** Tests cover compile, verify, execute, callback output, missing callback and insufficient output capacity.
+- **Limitations:** This API compiles one numeric print expression, not a complete multi-statement source file.
