@@ -21,7 +21,7 @@ class CLITests(unittest.TestCase):
     def test_check_command_accepts_valid_annotations(self):
         with tempfile.TemporaryDirectory() as directory:
             source = Path(directory) / "valid.fr"
-            source.write_text("int count = 3\\nlist<int> values = [1, 2]", encoding="utf-8")
+            source.write_text("int count = 3\nlist<int> values = [1, 2]", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "forever.cli", "check", str(source)],
                 capture_output=True, text=True, check=False,
