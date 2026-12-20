@@ -23,7 +23,9 @@ typedef enum {
     FOREVER_IR_ADD_F64 = 2,
     FOREVER_IR_PRINT_F64 = 3,
     FOREVER_IR_RETURN_F64 = 4,
-    FOREVER_IR_SUB_F64 = 5
+    FOREVER_IR_SUB_F64 = 5,
+    FOREVER_IR_MUL_F64 = 6,
+    FOREVER_IR_DIV_F64 = 7
 } ForeverIROp;
 
 typedef struct {
@@ -59,11 +61,19 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
 
 /*
  * Compile a bounded numeric-expression subset of Forever source into IR v1.
- * Grammar: expression := unary ("+" unary)*; unary := ("+" | "-")* primary;
+ * Grammar: expression := term (("+" | "-") term)*;
+ * term := unary (("*" | "/") unary)*; unary := ("+" | "-")* primary;
  * primary := finite_number | "(" expression ")". Whitespace is ignored.
  * The caller owns instruction storage. On success out_program references it.
  * On failure, out_program is zeroed and error identifies the source byte offset.
  */
+int forever_ir_compile_numeric_expression(const char *source,
+                                               ForeverIRInstruction *storage,
+                                               size_t capacity,
+                                               ForeverIRProgram *out_program,
+                                               ForeverIRError *error);
+
+/* Backward-compatible name; accepts the full numeric-expression grammar above. */
 int forever_ir_compile_additive_expression(const char *source,
                                              ForeverIRInstruction *storage,
                                              size_t capacity,
