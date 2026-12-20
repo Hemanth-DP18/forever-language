@@ -119,6 +119,48 @@
       "name": "string-indexing-out-of-range",
       "source": "print \"abc\"[3]",
       "error_contains": "Cannot access item"
+    },
+    {
+      "name": "for-each-list",
+      "source": "let total = 0\nfor (item in [1, 2, 3]) {\n total = total + item\n}\nprint total",
+      "output": [
+        6
+      ]
+    },
+    {
+      "name": "for-each-unicode-string",
+      "source": "for (character in \"café\") {\n print character\n}",
+      "output": [
+        "c",
+        "a",
+        "f",
+        "é"
+      ]
+    },
+    {
+      "name": "for-each-dictionary-keys",
+      "source": "let values = {first: 1, second: 2}\nfor (key in values) {\n print key\n}",
+      "output": [
+        "first",
+        "second"
+      ]
+    },
+    {
+      "name": "for-break-continue",
+      "source": "let total = 0\nfor (item in [1, 2, 3, 4, 5]) {\n if item == 2 { continue }\n if item == 4 { break }\n total = total + item\n}\nprint total",
+      "output": [
+        4
+      ]
+    },
+    {
+      "name": "break-outside-loop",
+      "source": "break",
+      "error_contains": "'break' can only be used inside a loop"
+    },
+    {
+      "name": "continue-outside-loop",
+      "source": "continue",
+      "error_contains": "'continue' can only be used inside a loop"
     }
   ]
 }
