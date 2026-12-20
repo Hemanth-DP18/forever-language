@@ -27,6 +27,7 @@ print add(2,3)
         self.assertIn("# inline comment", formatted)
         self.assertIn('let values = {"x": [1, 2]}', formatted)
         self.assertIn("} else {", formatted)
+        self.assertIn("return -b", formatted)
 
     def test_formatted_program_parses_to_same_ast(self):
         source = """fn identity<T>(value:T)->T{
@@ -37,6 +38,7 @@ print result
 """
         formatted = format_source(source)
         self.assertEqual(self.parse(source), self.parse(formatted))
+        self.assertIn("->", formatted)
 
     def test_formatter_preserves_string_values_and_escapes(self):
         source = 'let text = "line one\\nline two\\tend"\nprint text'
