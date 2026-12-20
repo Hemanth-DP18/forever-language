@@ -409,7 +409,24 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
     def execute(self, statement):
         kind = statement[0]
         if kind == "import":
-            self._import_module(statement[1])
+            alias = statement[2] if len(statement) > 2 else None
+            namespace = self._import_module(statement[1], alias)
+            if alias is not None:
+                self._set_variable(alias, namespace, declare=True)
+        elif kind == "export":
+            if not self.module_stack:
+                raise ForeverRuntimeError("'export' can only be used inside an imported module")
+            declaration = statement[1]
+            declaration_kind = declaration[0]
+            if declaration_kind == "function":
+                self.execute(declaration)
+                self.module_exports[declaration[1]] = ForeverFunction(self, declaration[1])
+            elif declaration_kind in ("let", "typed_let"):
+                self.execute(declaration)
+                name = declaration[1] if declaration_kind == "let" else declaration[2]
+                self.module_exports[name] = self._get_variable(name)
+            else:
+                raise ForeverRuntimeError("Only functions and variables can be exported in this version")
         elif kind == "function":
             self.functions[statement[1]] = (statement[2], statement[3])
         elif kind == "interface":
@@ -1203,8 +1220,12 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return self._instantiate(node[1], arguments)
         if kind == "member":
             target = self.evaluate(node[1])
+            if isinstance(target, dict):
+                if node[2] not in target:
+                    raise ForeverRuntimeError(f"Module or dictionary has no member {node[2]!r}")
+                return target[node[2]]
             if not isinstance(target, ForeverObject):
-                raise ForeverRuntimeError("Only Forever objects have fields")
+                raise ForeverRuntimeError("Only Forever objects and dictionaries have members")
             if node[2] not in target.fields:
                 raise ForeverRuntimeError(
                     f"Object of class {target.class_name!r} has no field {node[2]!r}"
@@ -1213,12 +1234,19 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if kind == "method_call":
             target = self.evaluate(node[1])
             arguments = [self.evaluate(argument) for argument in node[3]]
+            if isinstance(target, dict):
+                if node[2] not in target:
+                    raise ForeverRuntimeError(f"Module or dictionary has no member {node[2]!r}")
+                function = target[node[2]]
+                if isinstance(function, ForeverFunction):
+                    return function.interpreter._call_function(function.name, arguments)
+                raise ForeverRuntimeError(f"Module member {node[2]!r} is not callable")
             if isinstance(target, SuperProxy):
                 return self._invoke_method(
                     target.instance, node[2], arguments, start_class=target.start_class
                 )
             if not isinstance(target, ForeverObject):
-                raise ForeverRuntimeError("Methods can only be called on Forever objects")
+                raise ForeverRuntimeError("Methods can only be called on Forever objects or modules")
             return self._invoke_method(target, node[2], arguments)
         if kind == "list":
             return [self.evaluate(item) for item in node[1]]
