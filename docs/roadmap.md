@@ -57,6 +57,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - Modularize native lexer, parser, value model, evaluator, memory manager and runtime APIs.
 - Use shared fixtures for all portable behavior.
 - [x] Define versioned register-based native IR v1 and a verifier for core register invariants.
+- [x] Execute verified numeric IR v1 with an explicit host print callback.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
