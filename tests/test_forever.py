@@ -1078,5 +1078,17 @@ export let value = 2""", encoding="utf-8")
         with self.assertRaisesRegex(ForeverRuntimeError, "require a namespace alias"):
             self.run_program('import "package:math_tools"')
 
+    def test_module_namespace_shares_host_tool_call_limit(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools.fr").write_text("""let bot = agent("helper", "use ping", ["ping"])
+export fn call_ping() { return agent_call(bot, "ping", []) }""", encoding="utf-8")
+            interpreter = Interpreter(output=lambda _value: None, project_root=root, tools={"ping": lambda: "pong"}, max_tool_calls=1)
+            statements = Parser(Lexer('import "tools.fr" as tools\\nprint tools.call_ping()\\nprint tools.call_ping()').tokenize()).parse()
+            with self.assertRaisesRegex(ForeverRuntimeError, "tool-call limit reached"):
+                interpreter.run(statements)
+
 if __name__ == "__main__":
     unittest.main()
