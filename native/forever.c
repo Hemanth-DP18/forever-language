@@ -2436,62 +2436,119 @@ static void statement(Parser *p) {
     }
     if (is_word(p, "for")) {
         p->pos++;
+        size_t header_open = p->pos;
         if (!accept_sym(p, "(")) { error_at(p, "expected '(' after for"); return; }
+        int explicit_declaration = 0;
+        if (is_word(p, "let") || is_word(p, "var")) { explicit_declaration = 1; p->pos++; }
         Token *name = current(p);
         if (name->kind != T_IDENT) { error_at(p, "expected loop variable after for"); return; }
         char *loop_name = copy_text(name->text, strlen(name->text));
         if (!loop_name) { error_at(p, "out of memory storing loop variable"); return; }
         p->pos++;
-        if (!is_word(p, "in")) { free(loop_name); error_at(p, "expected 'in' after loop variable"); return; }
-        p->pos++;
-        Value iterable = expression(p, 0);
-        if (!accept_sym(p, ")")) { free(loop_name); error_at(p, "expected ')' after for iterable"); return; }
-        size_t open = p->pos;
-        if (!is_sym(p, "{")) { free(loop_name); error_at(p, "expected '{' after for header"); return; }
-        size_t close = matching_brace(p, open);
-        if (close >= p->count) { free(loop_name); error_at(p, "unterminated for block"); return; }
-        if (iterable.kind != V_LIST && iterable.kind != V_STR && iterable.kind != V_DICT) {
-            free(loop_name); error_at(p, "'for' loop requires a list, string, or dictionary"); return;
-        }
-        size_t string_count = 0;
-        if (iterable.kind == V_STR) {
-            string_count = string_character_count(iterable.string);
-            if (string_count == SIZE_MAX) { free(loop_name); error_at(p, "'for' loop string is not valid UTF-8"); return; }
-        }
-        int rooted_iterable = heap_root_push(p, iterable);
-        if (!rooted_iterable) p->gc_defer_depth++;
-        p->loop_depth++;
-        size_t index = 0;
-        for (;;) {
-            if (p->failed || p->returning || p->loop_control) break;
-            Value item = nil_value();
-            if (iterable.kind == V_LIST) {
-                if (!iterable.list || index >= iterable.list->length) break;
-                item = iterable.list->items[index++];
-            } else if (iterable.kind == V_DICT) {
-                if (!iterable.dict || index >= iterable.dict->length) break;
-                item = string_value(iterable.dict->items[index++].key);
-            } else {
-                if (index >= string_count) break;
-                if (!string_character_at(iterable.string, (long long)index, &item)) {
-                    error_at(p, "'for' loop could not decode UTF-8 string item"); break;
-                }
-                index++;
+        if (!explicit_declaration && is_word(p, "in")) {
+            p->pos++;
+            Value iterable = expression(p, 0);
+            if (!accept_sym(p, ")")) { free(loop_name); error_at(p, "expected ')' after for iterable"); return; }
+            size_t open = p->pos;
+            if (!is_sym(p, "{")) { free(loop_name); error_at(p, "expected '{' after for header"); return; }
+            size_t close = matching_brace(p, open);
+            if (close >= p->count) { free(loop_name); error_at(p, "unterminated for block"); return; }
+            if (iterable.kind != V_LIST && iterable.kind != V_STR && iterable.kind != V_DICT) {
+                free(loop_name); error_at(p, "'for' loop requires a list, string, or dictionary"); return;
             }
-            int existing = find_var(p, loop_name);
-            if (!set_var(p, loop_name, item, existing < 0)) break;
+            size_t string_count = 0;
+            if (iterable.kind == V_STR) {
+                string_count = string_character_count(iterable.string);
+                if (string_count == SIZE_MAX) { free(loop_name); error_at(p, "'for' loop string is not valid UTF-8"); return; }
+            }
+            int rooted_iterable = heap_root_push(p, iterable);
+            if (!rooted_iterable) p->gc_defer_depth++;
+            p->loop_depth++;
+            size_t index = 0;
+            for (;;) {
+                if (p->failed || p->returning || p->loop_control) break;
+                Value item = nil_value();
+                if (iterable.kind == V_LIST) {
+                    if (!iterable.list || index >= iterable.list->length) break;
+                    item = iterable.list->items[index++];
+                } else if (iterable.kind == V_DICT) {
+                    if (!iterable.dict || index >= iterable.dict->length) break;
+                    item = string_value(iterable.dict->items[index++].key);
+                } else {
+                    if (index >= string_count) break;
+                    if (!string_character_at(iterable.string, (long long)index, &item)) {
+                        error_at(p, "'for' loop could not decode UTF-8 string item"); break;
+                    }
+                    index++;
+                }
+                int existing = find_var(p, loop_name);
+                if (!set_var(p, loop_name, item, existing < 0)) break;
+                p->pos = open + 1;
+                statements(p, close);
+                if (p->loop_control == 1) { p->loop_control = 0; break; }
+                if (p->loop_control == 2) p->loop_control = 0;
+                if (!p->failed && !p->returning && p->call_depth == 0 &&
+                    p->gc_defer_depth == 0 && heap_object_count >= HEAP_COLLECTION_THRESHOLD)
+                    heap_collect(p);
+            }
+            p->loop_depth--;
+            if (rooted_iterable) heap_root_pop(p); else p->gc_defer_depth--;
+            p->pos = close + 1;
+            free(loop_name);
+            return;
+        }
+
+        if (!accept_sym(p, "=")) { free(loop_name); error_at(p, "expected 'in' or '=' after for loop variable"); return; }
+        Value initial = expression(p, 0);
+        if (!set_var(p, loop_name, initial, 1)) { free(loop_name); return; }
+        if (current(p)->kind != T_NEWLINE) { free(loop_name); error_at(p, "expected ';' after for initializer"); return; }
+        p->pos++;
+        size_t condition_start = p->pos;
+        Value condition = expression(p, 0);
+        if (current(p)->kind != T_NEWLINE) { free(loop_name); error_at(p, "expected ';' after for condition"); return; }
+        p->pos++;
+        Token *increment_token = current(p);
+        if (increment_token->kind != T_IDENT) { free(loop_name); error_at(p, "expected increment variable in for header"); return; }
+        char *increment_name = copy_text(increment_token->text, strlen(increment_token->text));
+        if (!increment_name) { free(loop_name); error_at(p, "out of memory storing for increment variable"); return; }
+        p->pos++;
+        if (!accept_sym(p, "=")) { free(loop_name); free(increment_name); error_at(p, "expected '=' in for increment"); return; }
+        size_t increment_start = p->pos;
+        size_t header_close = matching_parenthesis(p, header_open);
+        if (header_close >= p->count || increment_start >= header_close) {
+            free(loop_name); free(increment_name); error_at(p, "invalid for increment expression"); return;
+        }
+        p->pos = header_close + 1;
+        size_t open = p->pos;
+        if (!is_sym(p, "{")) { free(loop_name); free(increment_name); error_at(p, "expected '{' after for header"); return; }
+        size_t close = matching_brace(p, open);
+        if (close >= p->count) { free(loop_name); free(increment_name); error_at(p, "unterminated for block"); return; }
+        int rooted_condition = heap_root_push(p, condition);
+        if (!rooted_condition) p->gc_defer_depth++;
+        p->loop_depth++;
+        while (!p->failed && !p->returning) {
+            p->pos = condition_start;
+            condition = expression(p, 0);
+            if (rooted_condition) heap_root_update(p, condition);
+            if (p->failed || !truthy(condition)) break;
             p->pos = open + 1;
             statements(p, close);
             if (p->loop_control == 1) { p->loop_control = 0; break; }
             if (p->loop_control == 2) p->loop_control = 0;
-            if (!p->failed && !p->returning && p->call_depth == 0 &&
-                p->gc_defer_depth == 0 && heap_object_count >= HEAP_COLLECTION_THRESHOLD)
-                heap_collect(p);
+            if (p->failed || p->returning) break;
+            p->pos = increment_start;
+            Value increment = expression(p, 0);
+            if (p->failed) break;
+            if (p->pos != header_close) { error_at(p, "invalid for increment expression"); break; }
+            if (!set_var(p, increment_name, increment, 0)) break;
+            if (p->call_depth == 0 && p->gc_defer_depth == 0 &&
+                heap_object_count >= HEAP_COLLECTION_THRESHOLD) heap_collect(p);
         }
         p->loop_depth--;
-        if (rooted_iterable) heap_root_pop(p); else p->gc_defer_depth--;
+        if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--;
         p->pos = close + 1;
         free(loop_name);
+        free(increment_name);
         return;
     }
     if (is_word(p, "if") || is_word(p, "while")) {
