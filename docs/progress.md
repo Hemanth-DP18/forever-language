@@ -18,7 +18,7 @@
 | 1.35 | Implementation complete; PR open | Run [50582479793](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582479793): 250 Python tests; CLI; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases — all passed | [PR #48](https://github.com/Hemanth-DP18/forever-language/pull/48) | Review/merge pending; compiler intentionally covers documented subset only |
 | 1.36 | Implementation complete; PR open | Run [50582653259](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582653259): 262 Python tests; CLI; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases — all passed | [PR #49](https://github.com/Hemanth-DP18/forever-language/pull/49) | Review/merge pending; VM covers compiler-supported subset only |
 | 1.37 | Blocked; design investigation complete | Native runtime currently parses and executes directly; no C AST or portable bytecode interchange exists | [PR #50](https://github.com/Hemanth-DP18/forever-language/pull/50) | Requires a stable bytecode interchange format or a C AST/lowering pipeline before native VM work can be safely implemented |
-| 1.38 | Not started | — | — | Native memory/leak/stress tests |
+| 1.38 | In progress | v1.37 blocked; v1.38 sanitizer/stress CI pending | — | Confirm ASan/UBSan and leak checks on full native suites |
 | 1.39 | Not started | — | — | Optimizer and reproducible benchmarks |
 | 1.40 | Not started | — | — | Generics, annotations, optional checker |
 | 1.41 | Not started | — | — | Pattern matching, destructuring, generators |
