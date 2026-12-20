@@ -119,7 +119,7 @@ class FfiTests(unittest.TestCase):
     def test_ffi_rejects_invalid_utf8_string_arguments(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "valid UTF-8"):
             run_source(
-                'ffi_call("math_ext", "identity_string", ["\\ud800"])',
+                'ffi_call("math_ext", "identity_string", ["\ud800"])',
                 ffi_registry=self.registry(),
                 ffi_enabled=True,
             )
