@@ -41,7 +41,7 @@ List indexes must be integers (Booleans are not accepted as indexes). Dictionari
 
 ## 3. Grammar
 
-The following EBNF is a compact grammar reference for the original core constructs. It is not yet a complete grammar for the entire v1.21.0 language: later additions such as classes, inheritance, interfaces, object construction, member access, and the full typed-declaration grammar are described in later sections. Semantic restrictions are described below. The complete grammar remains a documented engineering task.
+The compact historical EBNF below is retained for context. A more complete parser-aligned reference draft is available in [grammar-v1.21.ebnf](grammar-v1.21.ebnf). That draft still needs systematic grammar validation and conformance review. It is not yet a complete, formally validated grammar for every v1.21.0 edge case: later additions such as classes, inheritance, interfaces, object construction, member access, and the full typed-declaration grammar are described in later sections. Semantic restrictions are described below. The complete grammar remains a documented engineering task.
 
 ```ebnf
 program       = { separator | statement, { separator } } ;
