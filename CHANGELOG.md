@@ -1,3 +1,10 @@
+## 1.31.0 — 2026-12-20
+
+- Added source-level Boolean `if (condition) { print expression } else { print expression }` lowering to typed conditional-branch and jump IR.
+- Both branch expressions are type-checked and evaluated before the branch; only the selected branch's print effect executes.
+- Added true/false branch tests and rejection tests for missing `else` and unsupported declarations inside conditional blocks.
+- Preserved the IR v1 layout and existing numeric compiler/runtime APIs. Full CFG verification, nested blocks, mixed numeric/Boolean local bindings and branch value merging remain future work.
+
 ## 1.30.0 — 2026-12-20
 
 - Added typed IR `BRANCH_FALSE_BOOL` and `JUMP` operations with forward-only instruction targets.
