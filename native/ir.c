@@ -507,6 +507,7 @@ int forever_ir_compile_program(const char *source,
     IRCompiler p = {0};
     uint32_t last_value = 0;
     int have_value = 0;
+    int conditional_seen = 0;
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !out_program)
@@ -834,6 +835,28 @@ static int boolean_finish_statement(IRBooleanCompiler *p) {
     return fail(p->error, p->position, "expected statement separator");
 }
 
+
+static void boolean_skip_all_space(IRBooleanCompiler *p) {
+    while (p->source[p->position] == ' ' || p->source[p->position] == '\t' ||
+           p->source[p->position] == '\r' || p->source[p->position] == '\n')
+        p->position++;
+}
+static int boolean_parse_print_block(IRBooleanCompiler *p, uint32_t *value) {
+    boolean_skip_all_space(p);
+    if (p->source[p->position++] != '{')
+        return fail(p->error, p->position - 1, "expected '{' after if/else");
+    boolean_skip_all_space(p);
+    if (!boolean_keyword(p, "print"))
+        return fail(p->error, p->position, "if/else blocks currently require one print statement");
+    if (!boolean_or(p, value)) return 0;
+    boolean_skip_all_space(p);
+    if (p->source[p->position] == ';') p->position++;
+    boolean_skip_all_space(p);
+    if (p->source[p->position++] != '}')
+        return fail(p->error, p->position - 1, "expected '}' after conditional print");
+    return 1;
+}
+
 int forever_ir_compile_boolean_program(const char *source,
                                        ForeverIRInstruction *storage,
                                        size_t capacity,
@@ -857,7 +880,33 @@ int forever_ir_compile_boolean_program(const char *source,
         uint32_t value = 0;
         boolean_skip_statement_separators(&p);
         if (!p.source[p.position]) break;
-        if (boolean_keyword(&p, "let") || boolean_keyword(&p, "var")) {
+        if (conditional_seen) return fail(error, p.position, "if/else must be the final statement in this compiler subset");
+        if (boolean_keyword(&p, "if")) {
+            uint32_t condition = 0, then_value = 0, else_value = 0;
+            size_t branch_index, jump_index, else_index, end_index;
+            boolean_skip_all_space(&p);
+            if (p.source[p.position++] != '(') return fail(error, p.position - 1, "expected '(' after if");
+            if (!boolean_or(&p, &condition)) return 0;
+            boolean_skip_all_space(&p);
+            if (p.source[p.position++] != ')') return fail(error, p.position - 1, "expected ')' after if condition");
+            if (!boolean_parse_print_block(&p, &then_value)) return 0;
+            boolean_skip_all_space(&p);
+            if (!boolean_keyword(&p, "else")) return fail(error, p.position, "if statement requires an else block");
+            if (!boolean_parse_print_block(&p, &else_value)) return 0;
+            if (p.count + 4 >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
+            branch_index = p.count++;
+            p.storage[branch_index] = (ForeverIRInstruction){FOREVER_IR_BRANCH_FALSE_BOOL, 0, condition, 0, 0.0};
+            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, then_value, 0, 0.0};
+            jump_index = p.count++;
+            p.storage[jump_index] = (ForeverIRInstruction){FOREVER_IR_JUMP, 0, 0, 0, 0.0};
+            else_index = p.count;
+            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, else_value, 0, 0.0};
+            end_index = p.count;
+            p.storage[branch_index].immediate = (double)else_index;
+            p.storage[jump_index].immediate = (double)end_index;
+            last = condition; have_value = 1; conditional_seen = 1;
+            if (!boolean_finish_statement(&p)) return 0;
+        } else if (boolean_keyword(&p, "let") || boolean_keyword(&p, "var")) {
             int mutable_binding = p.source[p.position - 1] == 'r';
             boolean_skip_space(&p);
             start = p.position;
