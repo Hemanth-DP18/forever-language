@@ -1013,10 +1013,10 @@ fn internal(value) { return value + 1 }
 export let version = 2
 export fn add(left, right) { return internal(left + right) }""", encoding="utf-8")
             output = []
-            run_source('import "math.fr" as math\\nprint math.version\\nprint math.add(2, 3)', output=output.append, base_dir=root)
+            run_source('import "math.fr" as math\nprint math.version\nprint math.add(2, 3)', output=output.append, base_dir=root)
             self.assertEqual(output, [2, 6])
             with self.assertRaisesRegex(ForeverRuntimeError, "no member"):
-                run_source('import "math.fr" as math\\nprint math.private_value', base_dir=root)
+                run_source('import "math.fr" as math\nprint math.private_value', base_dir=root)
 
     def test_namespaced_module_is_cached_across_repeated_imports(self):
         from pathlib import Path
@@ -1027,7 +1027,7 @@ export fn add(left, right) { return internal(left + right) }""", encoding="utf-8
 loaded = loaded + 1
 export let count = loaded""", encoding="utf-8")
             output = []
-            source = 'import "counter.fr" as first\\nimport "counter.fr" as second\\nprint first.count\\nprint second.count'
+            source = 'import "counter.fr" as first\nimport "counter.fr" as second\nprint first.count\nprint second.count'
             run_source(source, output=output.append, base_dir=root)
             self.assertEqual(output, [1, 1])
 
@@ -1046,8 +1046,8 @@ export let value = 2""", encoding="utf-8")
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / "a.fr").write_text('import "b.fr" as b\\nexport fn a() { return 1 }', encoding="utf-8")
-            (root / "b.fr").write_text('import "a.fr" as a\\nexport fn b() { return 2 }', encoding="utf-8")
+            (root / "a.fr").write_text('import "b.fr" as b\nexport fn a() { return 1 }', encoding="utf-8")
+            (root / "b.fr").write_text('import "a.fr" as a\nexport fn b() { return 2 }', encoding="utf-8")
             with self.assertRaisesRegex(ForeverRuntimeError, "Circular module import"):
                 run_source('import "a.fr" as a', base_dir=root)
 
@@ -1071,7 +1071,7 @@ export let value = 2""", encoding="utf-8")
             create_lock(root)
             install_packages(root)
             output = []
-            run_source('import "package:math_tools" as math\\nprint math.add(4, 5)', output=output.append, base_dir=root)
+            run_source('import "package:math_tools" as math\nprint math.add(4, 5)', output=output.append, base_dir=root)
             self.assertEqual(output, [9])
 
     def test_package_import_requires_namespace_alias(self):
