@@ -55,6 +55,37 @@ class Parser:
         return statements
 
     def statement(self):
+        if self.match("MATCH"):
+            selector = self.expression()
+            self.expect("PUNCT", "{")
+            cases = []
+            default_body = None
+            while self.current().kind != "EOF" and not (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                if self.match("NEWLINE"):
+                    continue
+                if self.match("CASE"):
+                    pattern = self.expression()
+                    if pattern[0] == "unary" and pattern[1] in ("+", "-") and pattern[2][0] == "literal":
+                        literal = pattern[2][1]
+                        if isinstance(literal, (int, float)) and not isinstance(literal, bool):
+                            pattern = ("literal", literal if pattern[1] == "+" else -literal)
+                    if pattern[0] != "literal":
+                        token = self.current()
+                        raise ParseError(f"Match cases must use literal values at line {token.line}, column {token.column}.")
+                    cases.append((pattern[1], self.block()))
+                elif self.match("DEFAULT"):
+                    if default_body is not None:
+                        raise ParseError("A match statement may contain only one default clause.")
+                    default_body = self.block()
+                else:
+                    token = self.current()
+                    raise ParseError(f"Expected case or default in match statement at line {token.line}, column {token.column}.")
+                while self.match("NEWLINE"):
+                    pass
+            self.expect("PUNCT", "}")
+            return ("match", selector, cases, default_body)
         if self.match("IMPORT"):
             return ("import", self.expect("STRING").value)
         if self.match("TRY"):
