@@ -11,7 +11,7 @@ class Token:
 
 KEYWORDS = {"let": "LET", "var": "LET", "print": "PRINT", "true": "TRUE", "false": "FALSE", "null": "NULL",
             "if": "IF", "else": "ELSE", "elif": "ELIF", "while": "WHILE", "class": "CLASS", "new": "NEW", "extends": "EXTENDS", "implements": "IMPLEMENTS", "interface": "INTERFACE",
-            "fn": "FN", "function": "FN", "return": "RETURN", "yield": "YIELD", "import": "IMPORT",
+            "fn": "FN", "function": "FN", "return": "RETURN", "yield": "YIELD", "import": "IMPORT", "as": "AS", "export": "EXPORT",
             "try": "TRY", "catch": "CATCH", "for": "FOR", "in": "IN", "break": "BREAK", "continue": "CONTINUE", "and": "AND", "or": "OR", "not": "NOT", "int": "TYPE_INT", "float": "TYPE_FLOAT", "string": "TYPE_STRING", "bool": "TYPE_BOOL", "list": "TYPE_LIST", "dict": "TYPE_DICT"}
 
 class Lexer:
