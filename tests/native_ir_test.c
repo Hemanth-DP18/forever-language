@@ -91,6 +91,23 @@ static int run_boolean_program(const char *source, int expected, const char *nam
                  result.type == FOREVER_IR_TYPE_BOOL && result.as.boolean == expected, name);
 }
 
+
+static int run_boolean_if_else(const char *source, int expected_print, const char *name) {
+    ForeverIRInstruction instructions[256];
+    ForeverIRType types[256];
+    ForeverIRTypedProgram program;
+    ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRError error;
+    if (!forever_ir_compile_boolean_program(source, instructions, 256, types, 256, &program, &error)) {
+        fprintf(stderr, "compile failed for %s: %s at %zu\n", name, error.message, error.instruction_index);
+        return 0;
+    }
+    return check(forever_ir_execute_typed(&program, capture_typed, &printed, &result, &error) &&
+                 printed.type == FOREVER_IR_TYPE_BOOL &&
+                 printed.as.boolean == expected_print, name);
+}
+
 static int reject_boolean_program(const char *source, const char *message, const char *name) {
     ForeverIRInstruction instructions[128];
     ForeverIRType types[128];
@@ -589,6 +606,12 @@ int main(void) {
     ForeverIRProgram wrong_version = {FOREVER_IR_VERSION + 1, 1, missing_return, 1};
     ok &= check(!forever_ir_verify(&wrong_version, &error) &&
                 strstr(error.message, "version") != NULL, "reject unsupported IR version");
+
+
+    ok &= run_boolean_if_else("let age = 20\nlet eligible = age >= 18\nif (eligible) { print eligible } else { print false }", 1, "source if/else executes true print branch");
+    ok &= run_boolean_if_else("let age = 16\nlet eligible = age >= 18\nif (eligible) { print true } else { print eligible }", 0, "source if/else executes false print branch");
+    ok &= reject_boolean_program("if (true) { print true }", "requires an else", "reject source if without else");
+    ok &= reject_boolean_program("if (true) { let x = true } else { print false }", "one print statement", "reject declarations inside conditional block");
 
     ok &= run_boolean_program("let enabled = true\nlet allowed = enabled && (3 < 4)\nprint allowed", 1, "Boolean let variables");
     ok &= run_boolean_program("var ready = false\nready = !ready\nprint ready", 1, "mutable Boolean reassignment");
