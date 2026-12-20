@@ -1,3 +1,9 @@
+## 1.28.0 — 2026-12-20
+
+- Extended native Boolean source compilation with all six numeric comparison operators and arithmetic expressions on either side.
+- Preserved F64 register annotations for comparison operands and BOOL annotations for comparison results.
+- Added regression tests for comparison/logical composition, arithmetic precedence, negated comparisons and invalid numeric truthiness.
+
 ## 1.27.0 — 2026-12-20
 
 - Added a typed native source compiler for Boolean literals, grouping, negation, conjunction and disjunction. It enforces operator precedence and rejects numeric truthiness.
