@@ -16,6 +16,7 @@
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
 | C-style three-part for | Implemented | Not implemented | Python-only |
 | break / continue | Implemented | Implemented for nearest active loop | Shared |
+| Literal match statement | Implemented for primitive literal cases | Implemented for primitive literal cases | Shared; first match wins, one optional default, no fallthrough |
 | Named functions and recursion | Implemented | Implemented | Shared subset |
 | Function values, lambdas, closures | Not implemented | Not implemented | Missing |
 | Classes, inheritance, super, interfaces | Implemented | Not listed as supported | Python-only |
