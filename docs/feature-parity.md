@@ -38,7 +38,7 @@
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py explicitly selects 13 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
+- tests/native_conformance.py explicitly selects 19 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's explicit allowlist is intentional: unsupported shared fixtures are not silently treated as passing. As native support expands, add a fixture to its allowlist only after the native implementation passes it.
