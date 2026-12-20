@@ -2351,7 +2351,12 @@ static void statement(Parser *p) {
         if (!p->failed) { print_value(v); putchar('\n'); }
         return;
     }
-    if (is_word(p, "match")) {
+    int match_selector_starts = p->pos + 1 < p->count &&
+        (p->tokens[p->pos + 1].kind == T_NUM || p->tokens[p->pos + 1].kind == T_STR ||
+         p->tokens[p->pos + 1].kind == T_IDENT ||
+         (p->tokens[p->pos + 1].kind == T_SYM &&
+          (!strcmp(p->tokens[p->pos + 1].text, "[") || !strcmp(p->tokens[p->pos + 1].text, "{"))));
+    if (is_word(p, "match") && match_selector_starts) {
         p->pos++;
         Value selected = expression(p, 0);
         size_t open = p->pos;
