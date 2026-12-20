@@ -1,7 +1,7 @@
 # Forever bytecode format (v1.35 design)
 
 **Status:** Initial compiler contract; not yet a serialized/stable on-disk format.  
-**Compatibility:** Additive to Forever 1.22.0. The tree-walking interpreter remains the semantic reference.
+**Compatibility:** Additive to Forever 1.x. The tree-walking interpreter remains the semantic reference.
 
 ## Goals
 
