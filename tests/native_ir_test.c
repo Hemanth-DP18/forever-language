@@ -94,6 +94,25 @@ int main(void) {
                 result == 15.0 && program_capture.calls == 1 &&
                 program_capture.value == 15.0,
                 "execute variable references and print statement");
+    program_capture = (PrintCapture){0.0, 0};
+    result = -1.0;
+    ok &= check(forever_ir_compile_program(
+                "var total = 2; total = total + 3; print total;",
+                program_storage, 64, &source_program, &error),
+                "compile mutable variable reassignment");
+    ok &= check(forever_ir_execute(&source_program, capture_print,
+                &program_capture, &result, &error) &&
+                result == 5.0 && program_capture.calls == 1 &&
+                program_capture.value == 5.0,
+                "execute reassignment through new SSA register version");
+    ok &= check(!forever_ir_compile_program("let fixed = 1; fixed = 2;",
+                program_storage, 64, &source_program, &error) &&
+                strstr(error.message, "immutable") != NULL,
+                "reject assignment to immutable let binding");
+    ok &= check(!forever_ir_compile_program("unknown = 2;",
+                program_storage, 64, &source_program, &error) &&
+                strstr(error.message, "unknown variable") != NULL,
+                "reject assignment to undeclared variable");
     ok &= check(!forever_ir_compile_program("let value = missing + 1;",
                 program_storage, 64, &source_program, &error) &&
                 strstr(error.message, "unknown") != NULL,
