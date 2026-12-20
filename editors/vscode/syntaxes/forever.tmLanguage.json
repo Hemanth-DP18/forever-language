@@ -1,0 +1,55 @@
+{
+  "scopeName": "source.forever",
+  "patterns": [
+    { "include": "#comments" },
+    { "include": "#strings" },
+    { "include": "#numbers" },
+    { "include": "#keywords" },
+    { "include": "#types" },
+    { "include": "#builtins" },
+    { "include": "#function-calls" },
+    { "include": "#operators" }
+  ],
+  "repository": {
+    "comments": {
+      "patterns": [
+        { "name": "comment.line.number-sign.forever", "match": "#.*$" },
+        { "name": "comment.line.double-slash.forever", "match": "//.*$" }
+      ]
+    },
+    "strings": {
+      "name": "string.quoted.double.forever",
+      "begin": "\"",
+      "end": "\"",
+      "patterns": [
+        { "name": "constant.character.escape.forever", "match": "\\\\." }
+      ]
+    },
+    "numbers": {
+      "patterns": [
+        { "name": "constant.numeric.float.forever", "match": "\\b\\d+\\.\\d+\\b" },
+        { "name": "constant.numeric.integer.forever", "match": "\\b\\d+\\b" }
+      ]
+    },
+    "keywords": {
+      "name": "keyword.control.forever",
+      "match": "\\b(let|var|fn|function|return|yield|if|elif|else|while|for|in|break|continue|match|case|default|try|catch|class|new|extends|implements|interface|import|as|export|and|or|not|true|false|null)\\b"
+    },
+    "types": {
+      "name": "storage.type.forever",
+      "match": "\\b(int|float|string|bool|list|dict)\\b"
+    },
+    "builtins": {
+      "name": "support.function.builtin.forever",
+      "match": "\\b(print|length|type_of|iter|next|append|pop|sum|mean|dot|zeros|shape|transpose|matmul|nn_create|nn_create_classifier|nn_create_deep|nn_train|nn_train_adam|nn_train_batches|nn_train_early_stop|nn_predict|nn_predict_many|nn_classify|nn_classify_many|nn_evaluate|nn_classification_evaluate|load_csv|train_test_split|mse|accuracy|precision|recall|linear_fit|predict|json_parse|json_stringify|save_model|load_model|read_text|write_text|file_exists|agent|agent_call|agent_remember|agent_recall|agent_memory|task_create|task_update|task_run|task_run_steps|ffi_call)\\b"
+    },
+    "function-calls": {
+      "name": "entity.name.function.forever",
+      "match": "\\b[A-Za-z_][A-Za-z0-9_]*(?=\\s*\\()"
+    },
+    "operators": {
+      "name": "keyword.operator.forever",
+      "match": "==|!=|<=|>=|=|\\+|-|\\*|/|%|<|>|\\."
+    }
+  }
+}

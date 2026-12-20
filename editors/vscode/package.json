@@ -1,0 +1,63 @@
+{
+  "name": "forever-language",
+  "displayName": "Forever Language",
+  "description": "Syntax highlighting and Language Server Protocol support for Forever .fr files.",
+  "version": "0.1.0",
+  "publisher": "hemanth-dp18",
+  "engines": {
+    "vscode": "^1.85.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:forever"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "forever",
+        "aliases": ["Forever", "forever"],
+        "extensions": [".fr"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "forever",
+        "scopeName": "source.forever",
+        "path": "./syntaxes/forever.tmLanguage.json"
+      }
+    ],
+    "snippets": [
+      {
+        "language": "forever",
+        "path": "./snippets/forever.json"
+      }
+    ],
+    "configuration": {
+      "title": "Forever",
+      "properties": {
+        "forever.languageServer.command": {
+          "type": "string",
+          "default": "forever",
+          "description": "Executable used to start the Forever language server."
+        },
+        "forever.languageServer.args": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": ["lsp"],
+          "description": "Arguments passed to the Forever language server executable."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "check": "node --check extension.js"
+  },
+  "dependencies": {
+    "vscode-languageclient": "9.0.1"
+  }
+}
