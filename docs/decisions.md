@@ -207,3 +207,14 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Future comparisons, conditions and typed values need a type-checking boundary. Replacing the existing IR instruction layout now would break the stable v1 API and provide no immediate execution benefit.
 - **Compatibility:** Existing program structures, opcode values, verifier, compiler and executor behavior are unchanged. Current v1 operations remain F64-only; BOOL is reserved and cannot yet be produced or consumed by an opcode.
 - **Validation:** Native IR tests cover valid numeric annotations, type mismatch, missing and incomplete type tables, unknown types, and unchanged legacy verification.
+
+
+## ADR-0023 — Typed Boolean operations use a separate value executor
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Extend IR v1 additively with Boolean constants, six F64 comparison operations, and Boolean print/return operations. Execute these operations only through a new typed executor using a tagged ForeverIRValue union. The original numeric executor and its public signature remain unchanged.
+- **Reason:** Encoding Boolean results as numeric zero/one in the legacy double register array would erase type distinctions and make invalid mixed arithmetic possible. A tagged value array preserves real Boolean identity while allowing the stable numeric API to remain available.
+- **Compatibility:** Existing numeric IR v1 opcode values, instruction layout, program layout, compiler APIs and executor behavior are unchanged. The structural verifier recognizes the additive typed opcodes; callers must use forever_ir_verify_typed and forever_ir_execute_typed for type checking and execution. The legacy executor intentionally rejects typed-only operations at execution.
+- **Semantics:** Boolean immediates must be exactly 0 or 1. Comparisons consume two F64 registers and produce BOOL. Arithmetic consumes and produces F64. Print and return operations require the corresponding register type. Comparisons use C double comparison semantics; NaN cannot enter through valid finite constants or arithmetic because non-finite arithmetic results are rejected.
+- **Validation:** Native tests cover all six comparisons, Boolean constants and returns, typed Boolean printing, incorrect result annotations, Boolean/numeric mixing, malformed Boolean constants, and unchanged numeric execution.
