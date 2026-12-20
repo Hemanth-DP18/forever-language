@@ -1,4 +1,6 @@
 """Keep the normative language specification aligned with the release metadata."""
+import ast
+import json
 import re
 from pathlib import Path
 import unittest
@@ -17,6 +19,8 @@ class SpecificationConsistencyTests(unittest.TestCase):
         cls.roadmap = (ROOT / "docs" / "roadmap.md").read_text(encoding="utf-8")
         cls.project = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         cls.package = (ROOT / "forever" / "__init__.py").read_text(encoding="utf-8")
+        cls.fixtures = json.loads((ROOT / "tests" / "conformance" / "core.json").read_text(encoding="utf-8"))
+        cls.native_tests = (ROOT / "tests" / "native_conformance.py").read_text(encoding="utf-8")
 
     def test_specification_is_the_readme_authority(self):
         self.assertIn("docs/FLS-1.0.md", self.readme)
@@ -36,6 +40,21 @@ class SpecificationConsistencyTests(unittest.TestCase):
         )
         self.assertIn(f"Forever {project_version.group(1)} documentation audit", self.parity)
         self.assertIn(f"contract for the {project_version.group(1)} baseline", self.roadmap)
+
+    def test_documented_fixture_count_and_native_allowlist_are_consistent(self):
+        count = re.search(r"shared fixture set contains (\\d+) cases", self.parity)
+        self.assertIsNotNone(count)
+        self.assertEqual(int(count.group(1)), len(self.fixtures["cases"]))
+        names = {case["name"] for case in self.fixtures["cases"]}
+        module = ast.parse(self.native_tests)
+        supported = next(
+            ast.literal_eval(node.value)
+            for node in module.body
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "SUPPORTED_CASES"
+                    for target in node.targets)
+        )
+        self.assertTrue(supported <= names)
 
     def test_specification_documents_parser_sensitive_constructs(self):
         self.assertIn("multiple `elif` branches", self.spec)
