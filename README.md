@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.22.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.35.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -45,7 +45,7 @@ The native C runtime supports recursive typed collection declarations, including
 
 ## Language specification and engineering plan
 
-The current compatibility baseline is Forever 1.21.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
+The current compatibility baseline is Forever 1.35.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
 
 Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. Shared conformance fixtures remain the portable executable contract.
 
@@ -387,3 +387,22 @@ REPL commands:
 - `:quit` or `:exit` — leave the terminal.
 
 Run a source file as before with `forever program.fr`. The REPL is a convenience layer over the same parser and interpreter; it does not change the language grammar.
+
+
+## Bytecode compiler preview (v1.35)
+
+Forever now exposes an additive AST-to-bytecode compiler for an explicitly documented core subset. The tree-walking interpreter remains the default and compatibility reference; bytecode compilation does not execute a program and does not invoke host tools.
+
+```python
+from forever.bytecode import compile_ast
+from forever.lexer import Lexer
+from forever.parser import Parser
+
+source = "let total = 2 + 3 * 4\\nprint total"
+tree = Parser(Lexer(source).tokenize()).parse()
+code = compile_ast(tree)
+for instruction in code.instructions:
+    print(instruction)
+```
+
+See [the bytecode contract](docs/bytecode.md) for opcodes, stack effects, control-flow rules, and currently unsupported AST forms. A bytecode VM is not included in this release; it is the next milestone.
