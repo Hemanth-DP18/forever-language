@@ -181,7 +181,10 @@ class BytecodeVM:
             elif opcode == "ITER_END":
                 if not self.iterators:
                     raise ForeverRuntimeError("Bytecode iterator stack is empty")
-                self.iterators.pop()
+                iterator = self.iterators.pop()
+                close = getattr(iterator, "close", None)
+                if close is not None:
+                    close()
             elif opcode == "RETURN":
                 return self.stack.pop() if self.stack else None
             elif opcode == "MATCH_EQ":
