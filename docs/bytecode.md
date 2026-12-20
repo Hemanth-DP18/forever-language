@@ -47,7 +47,7 @@ Instructions operate on one operand stack per call frame. Unless specified other
 | `CALL_METHOD` | `(name, argc)` | pop receiver and arguments; push result |
 | `PRINT` | — | pop and emit value |
 | `JUMP` | target index | set instruction pointer |
-| `JUMP_IF_FALSE` | target index | pop condition; jump if false |
+| `JUMP_IF_FALSE` | target index | pop condition; jump if false |\n| `JUMP_IF_TRUE` | target index | pop condition; jump if true |
 | `ITER_INIT` | — | replace iterable with iterator |
 | `ITER_NEXT` | `(name, end_target)` | push next item and bind name; jump on exhaustion |
 | `RETURN` | — | return top value, or null if stack empty |
