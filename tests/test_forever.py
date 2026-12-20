@@ -966,5 +966,42 @@ print next(cursor)["done"]"""
         with self.assertRaisesRegex(ForeverRuntimeError, "only be used while resuming a generator"):
             self.run_program("yield 1")
 
+    def test_generator_yields_inside_match_and_try(self):
+        source = """fn select(values) {
+    try {
+        match values {
+            case [item] { yield item }
+            default { yield 0 }
+        }
+    } catch error {
+        yield -1
+    }
+}
+let cursor = select([8])
+print next(cursor)["value"]"""
+        self.assertEqual(self.run_program(source), [8])
+
+    def test_generator_supports_c_style_for_loop(self):
+        source = """fn numbers() {
+    for (let i = 0
+         i < 3
+         i = i + 1) {
+        yield i
+    }
+}
+for (number in numbers()) { print number }"""
+        self.assertEqual(self.run_program(source), [0, 1, 2])
+
+    def test_generator_return_stops_future_yields(self):
+        source = """fn values() {
+    yield 1
+    return
+    yield 2
+}
+let cursor = values()
+print next(cursor)["value"]
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [1, True])
+
 if __name__ == "__main__":
     unittest.main()
