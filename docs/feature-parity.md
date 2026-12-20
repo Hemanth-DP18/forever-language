@@ -1,0 +1,51 @@
+# Implementation feature-parity matrix
+
+**Baseline:** repository main at Forever 1.21.0 documentation audit
+**Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there.
+
+| Capability | Python reference runtime | C11 native runtime | Shared portable status |
+|---|---|---|---|
+| Source lexer/parser | Implemented | Implemented subset | Partial |
+| Variables and assignment | Implemented | Implemented | Shared |
+| Numeric/string/Boolean/null values | Implemented | Implemented | Shared subset |
+| Lists and dictionaries | Implemented | Implemented | Shared subset |
+| Typed primitive/nested collections | Implemented | Implemented subset; native dictionary keys are string-only | Partial |
+| Arithmetic and comparisons | Implemented | Implemented subset | Partial |
+| if/else | Implemented | Implemented | Shared |
+| while | Implemented | Implemented | Shared |
+| foreach / C-style for | Implemented | Not listed as supported | Python-only |
+| break / continue | Implemented | Not listed as supported | Python-only |
+| Named functions and recursion | Implemented | Implemented | Shared subset |
+| Function values, lambdas, closures | Not implemented | Not implemented | Missing |
+| Classes, inheritance, super, interfaces | Implemented | Not listed as supported | Python-only |
+| Object construction/member/method access | Implemented | Not listed as supported | Python-only |
+| try/catch | Implemented | Implemented subset | Partial |
+| Imports | Implemented with project-root containment and cycle checks | Local project-contained .fr modules | Partial |
+| UTF-8 string indexing | Implemented | Implemented with strict UTF-8 validation | Shared |
+| String slicing/interpolation | Not implemented | Not implemented | Missing |
+| JSON parse/stringify | Implemented | Implemented | Shared subset |
+| CSV loading | Implemented | Implemented | Shared subset |
+| Regression and numeric helpers | Implemented | Implemented | Shared subset |
+| Neural network training | Deep networks, classifiers, mini-batches, Adam and early stopping | One-hidden-layer full-batch regression training; inference/evaluation for supported models | Partial |
+| Agent/task/allowlisted host tools | Implemented in Python host runtime | Not implemented | Python-only |
+| Reviewable update workflow | Python host API | Not implemented | Python-only |
+| Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
+| Async tasks/channels | Not implemented | Not implemented | Missing |
+| Package manager | Not implemented | Not implemented | Missing |
+| Hardware module | Not implemented | Not implemented | Missing |
+
+## Existing automated compatibility coverage
+
+- tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
+- tests/native_conformance.py explicitly selects 13 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
+- .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
+
+The native runner's explicit allowlist is intentional: unsupported shared fixtures are not silently treated as passing. As native support expands, add a fixture to its allowlist only after the native implementation passes it.
+
+## Parity policy
+
+1. A feature is not portable until it is specified and tested in shared fixtures.
+2. A Python-only or native-only feature must be labelled as such in documentation.
+3. Do not weaken or skip an existing fixture to make an implementation appear conformant.
+4. Add positive, negative, boundary and diagnostic cases for each new core feature.
+5. Keep AI/agent host APIs behind explicit capabilities; native parity must not silently grant host access.
