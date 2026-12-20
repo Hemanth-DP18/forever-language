@@ -250,3 +250,13 @@ This file records durable language and implementation decisions. New records are
 - **Grammar and precedence:** Numeric arithmetic uses the existing F64 expression grammar. Comparisons bind more tightly than && and ||; ! applies to a Boolean comparison or grouped Boolean expression. Boolean grouping uses parentheses. A numeric left operand starts with a digit, decimal point or unary sign; a parenthesized numeric expression wrapping the whole left operand is not yet accepted as a comparison primary.
 - **Limitations:** Chained comparisons, Boolean identifiers, mixed typed variables and conditional statements remain unsupported. Logical operations are eager in linear IR and do not short-circuit.
 - **Validation:** Native tests cover all six comparison operators, arithmetic precedence within comparisons, negated comparisons, comparison/logical composition, and rejection of numeric truthiness and missing comparisons.
+
+
+## ADR-0027 — Disambiguate parenthesized numeric comparisons with bounded lookahead
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** When a Boolean primary begins with `(`, scan the balanced group and inspect the following token. If a comparison operator follows, parse the group as the left-hand numeric expression; otherwise parse it as a grouped Boolean expression.
+- **Reason:** Numeric parentheses are part of ordinary arithmetic syntax and should work around the complete left operand, while Boolean grouping must remain unambiguous. Bounded lookahead avoids changing the IR or introducing numeric truthiness.
+- **Compatibility:** Existing Boolean grouping, comparison precedence and public compiler APIs are unchanged. The scan is linear in the length of the current balanced group and does not recurse.
+- **Validation:** Native tests cover a parenthesized arithmetic left operand, nested numeric parentheses, a false comparison, and nested Boolean grouping combined with a numeric comparison.
