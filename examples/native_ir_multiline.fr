@@ -1,5 +1,4 @@
 # Newline-separated statements are valid Forever source.
 let base = 2 + 3
-var total = base * 2
-total = total + 1
+var total = base * 2 + 1
 print total
