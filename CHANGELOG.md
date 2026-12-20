@@ -1,3 +1,10 @@
+## 1.29.0 — 2026-12-20
+
+- Added `forever_ir_compile_boolean_program` for Boolean-only typed multi-statement source programs.
+- Added immutable `let`, mutable `var`, Boolean variable references, reassignment of mutable bindings, and typed Boolean `print` statements.
+- Preserved the existing numeric program compiler and standalone Boolean expression API; documented that branch/jump IR and source-level `if/else` remain future work.
+- Added native regression tests for declarations, reassignment, printing, invalid names, immutable assignment, and numeric-truthiness rejection.
+
 ## 1.28.0 — 2026-12-20
 
 - Extended native Boolean source compilation with all six numeric comparison operators and arithmetic expressions on either side.
