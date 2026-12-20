@@ -7,7 +7,7 @@ Current supported subset:
 - numeric, string, Boolean, null, list and dictionary values;
 - recursive typed collection declarations such as `list<list<int>>` and `dict<string,list<int>>`; native typed dictionaries currently require string keys;
 - variables, declaration and reassignment;
-- arithmetic, numeric comparisons, string concatenation and equality;
+- arithmetic, numeric comparisons, unary logical `not` (with reference unary precedence), string concatenation and equality;
 - `print`, `if/elif/else` (including `else if`), `while`, and `for (item in iterable)` over lists, UTF-8 strings (Unicode characters), and dictionaries (keys in insertion order); `break` and `continue` target the nearest active loop. C-style three-part `for (let i = 0; condition; i = i + 1)` loops with `let` or `var` initializers;
 - `match value { case literal { ... } default { ... } }` with primitive literal cases, first-match selection, one optional default, and no fallthrough;
 - named functions, positional parameters, return values, local variables and recursion;
