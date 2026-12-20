@@ -1836,7 +1836,7 @@ static Value expression(Parser *p, int min_prec) {
             Value index = expression(p, 0);
             if (!accept_sym(p, "]")) { error_at(p, "expected ']' after list index"); break; }
             if (left.kind == V_LIST && left.list) {
-                if (index.kind != V_NUM || !isfinite(index.number) || index.number < 0 || floor(index.number) != index.number || index.number > 0) { error_at(p, "list index must be a non-negative integer"); break; }
+                if (index.kind != V_NUM || !isfinite(index.number) || index.number < 0 || floor(index.number) != index.number ) { error_at(p, "list index must be a non-negative integer"); break; }
                 if (index.number >= (double)left.list->length) { error_at(p, "list index out of range"); break; }
                 left = left.list->items[(size_t)index.number];
             } else if (left.kind == V_STR) {
