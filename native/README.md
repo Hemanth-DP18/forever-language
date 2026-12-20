@@ -54,7 +54,7 @@ The first compiler-foundation component is a small, versioned, register-based IR
 - `PRINT_F64`: emit a previously defined register through the executor's host callback.
 - `RETURN_F64`: return a previously defined register and terminate the program.
 
-`forever_ir_compile_numeric_expression` lowers finite numeric literals, unary signs, parentheses, addition, subtraction, multiplication and division into caller-owned IR storage. `forever_ir_compile_print_expression` emits the same expression followed by `PRINT_F64`, so the computed value is sent through the executor's explicit host callback before return. It applies conventional precedence (`*` and `/` before `+` and `-`) and left associativity, and rejects parenthesis nesting deeper than 256 levels to bound parser stack use. Division by zero and non-finite arithmetic results are runtime errors. The earlier `forever_ir_compile_additive_expression` API remains as a compatibility wrapper. `forever_ir_verify` checks version compatibility, finite constant immediates, register bounds, register-count allocation bounds, definition-before-use, single assignment, known opcodes and terminal return placement. `forever_ir_execute` executes verified programs using a caller-supplied print callback and returns the final numeric value. The executor owns a temporary register array, does not mutate IR, and reports missing or failing callbacks. This remains a deliberately narrow numeric IR: it is not yet a complete source-to-IR compiler: the expression compiler intentionally accepts only the documented arithmetic subset. Typed IR, statements, variables, branches and function calls remain future work. Run its independent C tests with `make native-ir-test`.
+`forever_ir_compile_numeric_expression` lowers finite numeric literals, unary signs, parentheses, addition, subtraction, multiplication and division into caller-owned IR storage. `forever_ir_compile_print_expression` emits the same expression followed by `PRINT_F64`, so the computed value is sent through the executor's explicit host callback before return. It applies conventional precedence (`*` and `/` before `+` and `-`) and left associativity, and rejects parenthesis nesting deeper than 256 levels to bound parser stack use. Division by zero and non-finite arithmetic results are runtime errors. The earlier `forever_ir_compile_additive_expression` API remains as a compatibility wrapper. `forever_ir_verify` checks version compatibility, finite constant immediates, register bounds, register-count allocation bounds, definition-before-use, single assignment, known opcodes and terminal return placement. `forever_ir_execute` executes verified programs using a caller-supplied print callback and returns the final numeric value. The executor owns a temporary register array, does not mutate IR, and reports missing or failing callbacks. This remains a deliberately narrow IR: the source compiler intentionally accepts only the documented numeric statement subset. Branches, functions and full source type checking remain future work. Run its independent C tests with `make native-ir-test`.
 
 
 ### Bounded multi-statement source compiler
@@ -67,9 +67,37 @@ The first compiler-foundation component is a small, versioned, register-based IR
 IR v1 keeps its existing instruction and program layouts. An optional
 `ForeverIRTypedProgram` pairs an ordinary program with one type annotation
 per register, and `forever_ir_verify_typed` checks the annotations after
-ordinary structural verification. The initial type vocabulary is `F64` and
-`BOOL`; current v1 opcodes still produce and consume only `F64`. Therefore
-a Boolean annotation on a numeric result is rejected. `BOOL` is reserved for
-future comparison and condition opcodes, not evidence that Boolean execution
-is already implemented. Existing `forever_ir_verify` and
-`forever_ir_execute` APIs remain unchanged.
+ordinary structural verification. The type vocabulary is `F64` and `BOOL`. Additive opcodes include
+`CONST_BOOL`, numeric comparisons (`EQ_F64`, `NE_F64`, `LT_F64`, `LE_F64`,
+`GT_F64`, `GE_F64`), and Boolean print/return operations. Comparisons consume
+F64 operands and produce an actual BOOL register. `forever_ir_verify_typed`
+checks these relationships; `forever_ir_execute_typed` stores values in a
+ tagged `ForeverIRValue` union and returns a typed result. Boolean constants
+must be exactly 0 or 1. The original `forever_ir_verify` and
+`forever_ir_execute` interfaces remain available for the original numeric
+instruction subset; the legacy executor does not execute typed opcodes.
+
+Example typed instruction stream:
+
+```c
+const ForeverIRInstruction code[] = {
+    {FOREVER_IR_CONST_F64, 0, 0, 0, 7.0},
+    {FOREVER_IR_CONST_F64, 1, 0, 0, 3.0},
+    {FOREVER_IR_GT_F64, 2, 0, 1, 0.0},
+    {FOREVER_IR_RETURN_BOOL, 0, 2, 0, 0.0}
+};
+const ForeverIRType types[] = {
+    FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_BOOL
+};
+ForeverIRTypedProgram program = {
+    {FOREVER_IR_VERSION, 3, code, 4}, types, 3
+};
+ForeverIRValue result;
+ForeverIRError error;
+if (forever_ir_execute_typed(&program, NULL, NULL, &result, &error)) {
+    /* result.type is BOOL and result.as.boolean is true. */
+}
+```
+
+This does not yet add Boolean syntax to the native source compiler or implement
+`if/else`; those require typed source lowering and control-flow IR.
