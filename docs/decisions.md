@@ -292,3 +292,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** This provides real source-level conditional effects while respecting the current forward-only IR v1 invariant that register definitions precede control flow. It avoids weakening definite-definition verification or introducing incomplete phi-node semantics.
 - **Limitations:** Exactly one final conditional is supported; each block contains one print statement. Nested blocks, branch-local declarations/assignments, merged values and following statements are not supported. Both pure expressions are evaluated before branching; only the print is conditional.
 - **Validation:** Source compiler tests cover both condition outcomes, missing else and rejected block declarations.
+
+
+## ADR-0031 — Establish FLS 1.0 as the authoritative 1.x language contract
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Publish `docs/FLS-1.0.md` as the authoritative implementation-neutral specification for the Forever 1.x language, audited against the repository's 1.31.0 baseline. The older `docs/language-spec-v1.md` is retained as a historical redirect. The FLS distinguishes reference-runtime behavior, native-subset behavior, host APIs, and deferred goals.
+- **Reason:** The prior specification contained stale version claims and explicitly incomplete grammar notes. A single current contract is required before expanding compiler semantics or claiming portability.
+- **Compatibility:** This documentation decision changes no source syntax, runtime behavior, serialized data, or compiler ABI. Existing 1.x programs and the Python/native implementation split remain unchanged.
+- **Consequences:** Source-language changes must update FLS, relevant shared conformance fixtures, the feature-parity matrix, and an ADR when a durable design decision changes. The grammar still requires systematic parser/fixture validation before the conformance process can be considered complete.
