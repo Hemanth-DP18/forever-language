@@ -48,7 +48,8 @@ The first compiler-foundation component is a small, versioned, register-based IR
 
 - `CONST_F64`: define a register from a floating-point immediate.
 - `ADD_F64`: define a register as the sum of two previously defined registers.
+- `SUB_F64`: define a register as the difference of two previously defined registers.
 - `PRINT_F64`: emit a previously defined register through a future backend's output operation.
 - `RETURN_F64`: return a previously defined register and terminate the program.
 
-`forever_ir_verify` checks version compatibility, register bounds, definition-before-use, single assignment, known opcodes and terminal return placement. `forever_ir_execute` executes verified programs using a caller-supplied print callback and returns the final numeric value. The executor owns a temporary register array, does not mutate IR, and reports missing or failing callbacks. This remains a deliberately narrow numeric IR: it is not yet a source-to-IR compiler, typed IR, or control-flow-capable bytecode. Run its independent C tests with `make native-ir-test`.
+`forever_ir_compile_additive_expression` lowers a bounded source subset (finite numeric literals, unary signs, parentheses and addition) into caller-owned IR storage. `forever_ir_verify` checks version compatibility, register bounds, definition-before-use, single assignment, known opcodes and terminal return placement. `forever_ir_execute` executes verified programs using a caller-supplied print callback and returns the final numeric value. The executor owns a temporary register array, does not mutate IR, and reports missing or failing callbacks. This remains a deliberately narrow numeric IR: it is not yet a complete source-to-IR compiler: the expression compiler intentionally accepts only the documented arithmetic subset. Typed IR, statements, variables, branches and function calls remain future work. Run its independent C tests with `make native-ir-test`.
