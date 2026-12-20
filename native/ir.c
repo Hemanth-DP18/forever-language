@@ -628,6 +628,8 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
     else return fail(p->error, p->position, "numeric expression in Boolean source requires a comparison operator");
     p->position += (op == FOREVER_IR_LT_F64 || op == FOREVER_IR_GT_F64) ? 1 : 2;
     numeric.position = p->position;
+    numeric.storage = p->storage + p->count;
+    numeric.capacity = p->capacity - p->count;
     numeric.count = 0;
     numeric.registers = p->registers;
     uint32_t rhs_first_register = p->registers;
