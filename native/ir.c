@@ -45,6 +45,10 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
         }
         switch (ins->op) {
             case FOREVER_IR_CONST_F64:
+                if (!isfinite(ins->immediate)) {
+                    free(defined);
+                    return fail(error, i, "constant immediate must be finite");
+                }
                 if (!valid_register(ins->dst, program->register_count)) {
                     free(defined);
                     return fail(error, i, "constant destination register is out of range");
