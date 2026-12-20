@@ -112,31 +112,31 @@ def main():
                     f"exit={result.returncode}; stderr={result.stderr!r}"
                 )
 
-    malformed_utf8_cases = [
-        ("utf8-overlong-sequence", b'print "\xc0\xaf"[0]'),
-        ("utf8-surrogate-codepoint", b'print "\xed\xa0\x80"[0]'),
-        ("utf8-codepoint-above-unicode", b'print "\xf4\x90\x80\x80"[0]'),
-        ("utf8-truncated-sequence", b'print "\xe2\x82"[0]'),
-    ]
-    for name, program in malformed_utf8_cases:
-        source = work / (name + ".fr")
-        source.write_bytes(program)
-        result = subprocess.run(
-            [str(binary), str(source)], cwd=work, capture_output=True, check=False,
-        )
-        combined = result.stdout + result.stderr
-        if result.returncode == 0 or b"Cannot access item" not in combined:
-            failures.append(
-                f"{name}: expected invalid UTF-8 indexing error; "
-                f"exit={result.returncode}, output={combined!r}"
+        malformed_utf8_cases = [
+            ("utf8-overlong-sequence", b'print "\xc0\xaf"[0]'),
+            ("utf8-surrogate-codepoint", b'print "\xed\xa0\x80"[0]'),
+            ("utf8-codepoint-above-unicode", b'print "\xf4\x90\x80\x80"[0]'),
+            ("utf8-truncated-sequence", b'print "\xe2\x82"[0]'),
+        ]
+        for name, program in malformed_utf8_cases:
+            source = work / (name + ".fr")
+            source.write_bytes(program)
+            result = subprocess.run(
+                [str(binary), str(source)], cwd=work, capture_output=True, check=False,
             )
-
+            combined = result.stdout + result.stderr
+            if result.returncode == 0 or b"Cannot access item" not in combined:
+                failures.append(
+                    f"{name}: expected invalid UTF-8 indexing error; "
+                    f"exit={result.returncode}, output={combined!r}"
+                )
+    
     if failures:
         print("Native conformance failures:", file=sys.stderr)
         for failure in failures:
             print(" - " + failure, file=sys.stderr)
         return 1
-    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases and {len(native_cases)} native-specific cases.")
+    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases, {len(native_cases)} native-specific cases, and {len(malformed_utf8_cases)} malformed UTF-8 cases.")
     return 0
 
 
