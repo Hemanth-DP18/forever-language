@@ -576,7 +576,8 @@ typedef struct {
 
 static void boolean_skip_space(IRBooleanCompiler *p) {
     while (p->source[p->position] == ' ' || p->source[p->position] == '\t' ||
-           p->source[p->position] == '\r' || p->source[p->position] == '\n')
+           p->source[p->position] == '\r' ||
+           (!p->statement_mode && p->source[p->position] == '\n'))
         p->position++;
 }
 static int boolean_emit(IRBooleanCompiler *p, ForeverIROp op, uint32_t lhs,
@@ -818,7 +819,7 @@ int forever_ir_compile_boolean_program(const char *source,
         boolean_skip_statement_separators(&p);
         if (!p.source[p.position]) break;
         if (boolean_keyword(&p, "let") || boolean_keyword(&p, "var")) {
-            int mutable_binding = p.source[p.position - 3] == 'r';
+            int mutable_binding = p.source[p.position - 1] == 'r';
             boolean_skip_space(&p);
             start = p.position;
             if (!compiler_identifier_start(p.source[p.position]))
