@@ -34,6 +34,8 @@ SUPPORTED_CASES = {
     "match-rejects-duplicate-default",
     "match-words-remain-identifiers",
     "match-identifier-reassignment",
+    "match-parenthesized-expression",
+    "match-word-as-function-name",
 }
 
 
