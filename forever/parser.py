@@ -299,18 +299,25 @@ class Parser:
         return ("expr", self.expression())
 
 
-    def _pattern_from_expression(self, expression):
+    def _pattern_from_expression(self, expression, allow_binding=False):
         kind = expression[0]
         if kind == "literal":
-            return expression
+            # Preserve the original literal AST payload for bytecode compatibility.
+            return expression[1]
         if kind == "unary" and expression[1] in ("+", "-") and expression[2][0] == "literal":
             value = expression[2][1]
             if isinstance(value, (int, float)) and not isinstance(value, bool):
-                return ("literal", value if expression[1] == "+" else -value)
+                return value if expression[1] == "+" else -value
         if kind == "variable":
-            return ("wildcard",) if expression[1] == "_" else ("bind", expression[1])
+            if expression[1] == "_":
+                return ("wildcard",)
+            if allow_binding:
+                return ("bind", expression[1])
         if kind == "list":
-            return ("list_pattern", [self._pattern_from_expression(item) for item in expression[1]])
+            return ("list_pattern", [
+                self._pattern_from_expression(item, allow_binding=True)
+                for item in expression[1]
+            ])
         token = self.current()
         raise ParseError(
             f"Unsupported match pattern at line {token.line}, column {token.column}."
