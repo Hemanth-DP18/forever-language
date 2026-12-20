@@ -320,7 +320,7 @@ class Parser:
             ])
         token = self.current()
         raise ParseError(
-            f"Unsupported match pattern at line {token.line}, column {token.column}."
+            f"Match cases must use literal values or supported structural patterns at line {token.line}, column {token.column}."
         )
 
     @staticmethod
