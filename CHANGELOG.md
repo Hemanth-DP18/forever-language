@@ -15,3 +15,10 @@
 - Added output-equivalence tests against the tree-walking interpreter for the compiler-supported subset.
 - Added an instruction limit and VM stack/iterator integrity checks.
 - The VM remains opt-in; the tree-walking interpreter remains the default.
+
+## 1.38.0 — Native memory stress and sanitizer verification
+
+- Expanded repeated allocation and tracing-GC stress workloads.
+- Added AddressSanitizer and UndefinedBehaviorSanitizer builds to CI.
+- Enabled leak detection and ran native smoke plus shared/native-specific conformance under sanitizers.
+- Documented the limits of the tracing heap and process-lifetime allocation arena; no claim of universal leak freedom is made.
