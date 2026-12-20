@@ -180,5 +180,19 @@ class FfiTests(unittest.TestCase):
             Interpreter(ffi_registry=invalid)
 
 
+    def test_ffi_does_not_coerce_integer_to_f64(self):
+        registry = {
+            "float_ext": {
+                "accept": {
+                    "args": ["f64"],
+                    "returns": "f64",
+                    "callable": lambda value: value,
+                    "capability": "float.accept",
+                }
+            }
+        }
+        with self.assertRaisesRegex(ForeverRuntimeError, "floating-point number"):
+            run_source('ffi_call("float_ext", "accept", [1])', ffi_registry=registry, ffi_enabled=True)
+
 if __name__ == "__main__":
     unittest.main()
