@@ -1,0 +1,79 @@
+#include "../native/ir.h"
+
+#include <stdio.h>
+#include <string.h>
+
+static int check(int condition, const char *name) {
+    if (!condition) {
+        fprintf(stderr, "FAIL: %s\n", name);
+        return 0;
+    }
+    printf("PASS: %s\n", name);
+    return 1;
+}
+
+static int rejected(const ForeverIRInstruction *instructions, size_t count,
+                    uint32_t registers, size_t expected_index,
+                    const char *expected_message, const char *name) {
+    ForeverIRProgram program = {FOREVER_IR_VERSION, registers, instructions, count};
+    ForeverIRError error;
+    int valid = forever_ir_verify(&program, &error);
+    return check(!valid && error.instruction_index == expected_index &&
+                 strstr(error.message, expected_message) != NULL, name);
+}
+
+int main(void) {
+    int ok = 1;
+    const ForeverIRInstruction valid[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 2.5},
+        {FOREVER_IR_CONST_F64, 1, 0, 0, 4.0},
+        {FOREVER_IR_ADD_F64, 2, 0, 1, 0.0},
+        {FOREVER_IR_PRINT_F64, 0, 2, 0, 0.0},
+        {FOREVER_IR_RETURN_F64, 0, 2, 0, 0.0}
+    };
+    ForeverIRProgram good = {FOREVER_IR_VERSION, 3, valid, sizeof(valid)/sizeof(valid[0])};
+    ForeverIRError error;
+    ok &= check(forever_ir_verify(&good, &error), "valid numeric IR");
+
+    const ForeverIRInstruction use_before_def[] = {
+        {FOREVER_IR_ADD_F64, 1, 0, 0, 0.0},
+        {FOREVER_IR_RETURN_F64, 0, 1, 0, 0.0}
+    };
+    ok &= rejected(use_before_def, 2, 2, 0, "undefined", "reject use before definition");
+
+    const ForeverIRInstruction duplicate[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 1.0},
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 2.0},
+        {FOREVER_IR_RETURN_F64, 0, 0, 0, 0.0}
+    };
+    ok &= rejected(duplicate, 3, 1, 1, "more than once", "reject duplicate register assignment");
+
+    const ForeverIRInstruction out_of_range[] = {
+        {FOREVER_IR_CONST_F64, 2, 0, 0, 1.0},
+        {FOREVER_IR_RETURN_F64, 0, 2, 0, 0.0}
+    };
+    ok &= rejected(out_of_range, 2, 2, 0, "out of range", "reject out-of-range register");
+
+    const ForeverIRInstruction after_return[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 1.0},
+        {FOREVER_IR_RETURN_F64, 0, 0, 0, 0.0},
+        {FOREVER_IR_PRINT_F64, 0, 0, 0, 0.0}
+    };
+    ok &= rejected(after_return, 3, 1, 2, "after return", "reject instruction after return");
+
+    const ForeverIRInstruction missing_return[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 1.0}
+    };
+    ok &= rejected(missing_return, 1, 1, 1, "no return", "reject missing return");
+
+    const ForeverIRInstruction unknown[] = {
+        {(ForeverIROp)99, 0, 0, 0, 0.0}
+    };
+    ok &= rejected(unknown, 1, 1, 0, "unknown", "reject unknown opcode");
+
+    ForeverIRProgram wrong_version = {FOREVER_IR_VERSION + 1, 1, missing_return, 1};
+    ok &= check(!forever_ir_verify(&wrong_version, &error) &&
+                strstr(error.message, "version") != NULL, "reject unsupported IR version");
+
+    return ok ? 0 : 1;
+}
