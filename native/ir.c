@@ -308,6 +308,7 @@ static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t r
     if (p->registers == UINT32_MAX) return compiler_fail(p, "IR register limit exceeded");
     *dst = p->registers++;
     p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
+    p->types[*dst] = FOREVER_IR_TYPE_BOOL;
     return 1;
 }
 static int compiler_expression(IRCompiler *p, uint32_t *result);
@@ -561,6 +562,7 @@ typedef struct {
     size_t count;
     uint32_t registers;
     ForeverIRError *error;
+    ForeverIRType *types;
 } IRBooleanCompiler;
 
 static void boolean_skip_space(IRBooleanCompiler *p) {
@@ -612,6 +614,7 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
         if (p->error) p->error->instruction_index = start;
         return 0;
     }
+    for (uint32_t i = p->registers; i < numeric.registers; i++) p->types[i] = FOREVER_IR_TYPE_F64;
     p->position = numeric.position;
     p->count += numeric.count;
     p->registers = numeric.registers;
@@ -627,7 +630,9 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
     numeric.position = p->position;
     numeric.count = 0;
     numeric.registers = p->registers;
+    uint32_t rhs_first_register = p->registers;
     if (!compiler_expression(&numeric, &right)) return 0;
+    for (uint32_t i = rhs_first_register; i < numeric.registers; i++) p->types[i] = FOREVER_IR_TYPE_F64;
     p->position = numeric.position;
     p->count += numeric.count;
     p->registers = numeric.registers;
@@ -710,6 +715,7 @@ int forever_ir_compile_boolean_expression(const char *source,
     p.storage = storage;
     p.capacity = capacity;
     p.error = error;
+    p.types = type_storage;
     if (!boolean_or(&p, &result)) return 0;
     boolean_skip_space(&p);
     if (source[p.position] != '\0')
@@ -719,7 +725,6 @@ int forever_ir_compile_boolean_expression(const char *source,
     p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_BOOL, 0, result, 0, 0.0};
     if (type_capacity < (size_t)p.registers)
         return fail(error, p.position, "Boolean register type buffer is too small");
-    for (uint32_t i = 0; i < p.registers; i++) type_storage[i] = FOREVER_IR_TYPE_BOOL;
     out_program->program.version = FOREVER_IR_VERSION;
     out_program->program.register_count = p.registers;
     out_program->program.instructions = storage;
