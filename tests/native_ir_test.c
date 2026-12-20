@@ -149,6 +149,52 @@ int main(void) {
                 printed_bool.as.boolean == 1,
                 "typed print callback receives Boolean value");
 
+    int logic_ok = 1;
+    for (int left = 0; left <= 1; left++) {
+        for (int right = 0; right <= 1; right++) {
+            ForeverIRInstruction logic_ir[] = {
+                {FOREVER_IR_CONST_BOOL, 0, 0, 0, (double)left},
+                {FOREVER_IR_CONST_BOOL, 1, 0, 0, (double)right},
+                {FOREVER_IR_AND_BOOL, 2, 0, 1, 0.0},
+                {FOREVER_IR_OR_BOOL, 3, 0, 1, 0.0},
+                {FOREVER_IR_NOT_BOOL, 4, 0, 0, 0.0},
+                {FOREVER_IR_RETURN_BOOL, 0, 2, 0, 0.0}
+            };
+            const ForeverIRType logic_types[] = {
+                FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL,
+                FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL,
+                FOREVER_IR_TYPE_BOOL
+            };
+            ForeverIRTypedProgram logic_program = {
+                {FOREVER_IR_VERSION, 5, logic_ir, 6}, logic_types, 5
+            };
+            if (!forever_ir_execute_typed(&logic_program, NULL, NULL, &typed_result, &error) ||
+                typed_result.type != FOREVER_IR_TYPE_BOOL ||
+                typed_result.as.boolean != (left && right)) logic_ok = 0;
+            logic_ir[5].lhs = 3;
+            if (!forever_ir_execute_typed(&logic_program, NULL, NULL, &typed_result, &error) ||
+                typed_result.as.boolean != (left || right)) logic_ok = 0;
+            logic_ir[5].lhs = 4;
+            if (!forever_ir_execute_typed(&logic_program, NULL, NULL, &typed_result, &error) ||
+                typed_result.as.boolean != !left) logic_ok = 0;
+        }
+    }
+    ok &= check(logic_ok, "execute Boolean NOT, AND and OR truth tables");
+    const ForeverIRType wrong_logic_types[] = {
+        FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_BOOL
+    };
+    const ForeverIRInstruction wrong_logic_ir[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+        {FOREVER_IR_CONST_F64, 1, 0, 0, 2.0},
+        {FOREVER_IR_NOT_BOOL, 2, 1, 0, 0.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 2, 0, 0.0}
+    };
+    ForeverIRTypedProgram wrong_logic_program = {
+        {FOREVER_IR_VERSION, 3, wrong_logic_ir, 4}, wrong_logic_types, 3
+    };
+    ok &= check(!forever_ir_verify_typed(&wrong_logic_program, &error) &&
+                strstr(error.message, "Boolean NOT requires BOOL") != NULL,
+                "reject numeric operand to Boolean NOT");
     const ForeverIRType wrong_comparison_types[] = {
         FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64
     };
