@@ -18,7 +18,8 @@ The roadmap follows the project's priority order. Core language work receives th
 
 - [x] Record compatibility, implementation, permission and bootstrap decisions.
 - [x] Establish the prioritized roadmap and completion gates.
-- [ ] Reconcile the full specification and EBNF with the v1.22.0 parser and runtime.
+- [x] Publish FLS 1.0 for the 1.31.0 reference baseline, including a parser-aligned grammar and explicit implementation profiles.
+- [ ] Complete automated parser/grammar differential validation and expand native shared-fixture coverage.
 - [x] Inventory Python/native feature parity and make the gap machine-readable (see feature-parity.md).
 - [x] Require CI to run shared conformance cases against every implementation that claims support; the existing workflow runs the Python fixture suite and the native runner's explicit shared-fixture allowlist.
 
@@ -37,7 +38,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 7. Modules: explicit exports, package manifest, dependency/version resolution and deterministic import behavior.
 8. Errors: structured error values, source spans, line/column diagnostics and stack traces.
 9. Concurrency: a small, deterministic task/channel model with documented cancellation and failure propagation.
-10. Formal language definition: complete EBNF plus normative lexical, typing, evaluation and error semantics.
+10. Formal language definition: FLS 1.0 now defines the current reference profile; automated grammar/parser differential validation and future static typing semantics remain open.
 
 **Exit gate:** A portable core program has the same specified result and error behavior on every conforming runtime.
 
