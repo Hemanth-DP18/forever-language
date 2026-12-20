@@ -2526,10 +2526,14 @@ static void statement(Parser *p) {
         int rooted_condition = heap_root_push(p, condition);
         if (!rooted_condition) p->gc_defer_depth++;
         p->loop_depth++;
+        int first_condition = 1;
         while (!p->failed && !p->returning) {
-            p->pos = condition_start;
-            condition = expression(p, 0);
-            if (rooted_condition) heap_root_update(p, condition);
+            if (!first_condition) {
+                p->pos = condition_start;
+                condition = expression(p, 0);
+                if (rooted_condition) heap_root_update(p, condition);
+            }
+            first_condition = 0;
             if (p->failed || !truthy(condition)) break;
             p->pos = open + 1;
             statements(p, close);
