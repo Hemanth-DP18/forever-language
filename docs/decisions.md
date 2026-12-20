@@ -74,3 +74,12 @@ This file records durable language and implementation decisions. New records are
 - **Decision:** The native runtime supports the existing three-part loop form `for (let i = initial; condition; i = next)`, including the existing `var` alias and initializer without a declaration keyword. The initializer runs once, the condition is checked before each iteration, and the increment runs after each normally completed or continued body; break skips the increment.
 - **Reason:** This preserves the Python reference interpreter's established loop form and makes the requested for/foreach control flow portable.
 - **Consequences:** Shared fixtures cover normal iteration, break and continue. The native runtime uses the same nearest-loop control mechanism as foreach and while.
+
+## ADR-0010 — Read-only native heap introspection
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The native runtime exposes `heap_stats()` as a read-only snapshot containing total managed objects, counts of strings/lists/dictionaries, and the automatic collection threshold. It does not trigger collection.
+- **Reason:** Runtime memory behavior should be testable and observable before adding more complex memory-management controls.
+- **Compatibility:** The function is additive and takes no arguments. The snapshot includes unreachable objects that have not yet been reclaimed at a safe point; the returned dictionary is allocated after the snapshot.
+- **Consequences:** Native tests must cover object-kind counts and argument validation. Manual collection remains unavailable until all expression temporaries have a complete rooting discipline.
