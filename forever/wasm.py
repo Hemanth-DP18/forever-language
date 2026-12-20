@@ -15,11 +15,23 @@ class WasmCompiler:
         self.initialized = set()
         self.loop_stack = []
         self.next_loop_id = 0
+        self.next_temp_id = 0
+
+    @staticmethod
+    def _count_arithmetic_nodes(node):
+        if isinstance(node, tuple):
+            count = 1 if node[0] == "binary" and node[1] in ("+", "-", "*") else 0
+            return count + sum(WasmCompiler._count_arithmetic_nodes(child) for child in node[1:])
+        if isinstance(node, list):
+            return sum(WasmCompiler._count_arithmetic_nodes(child) for child in node)
+        return 0
 
     def compile(self, source):
         statements = Parser(Lexer(source).tokenize()).parse()
         self.locals = {}
         self._collect_locals(statements)
+        self.temp_slots = self._count_arithmetic_nodes(statements)
+        self.next_temp_id = 0
         self.lines = [
             '(module',
             '  (import "env" "print_i64" (func $print_i64 (param i64)))',
@@ -27,6 +39,10 @@ class WasmCompiler:
         ]
         for name, index in self.locals.items():
             self.lines.append(f"    (local $v{index} i64)")
+        for slot in range(self.temp_slots):
+            self.lines.append(f"    (local $tmpL{slot} i64)")
+            self.lines.append(f"    (local $tmpR{slot} i64)")
+            self.lines.append(f"    (local $tmpV{slot} i64)")
         self.initialized = set()
         self.loop_stack = []
         self.next_loop_id = 0
@@ -109,10 +125,59 @@ class WasmCompiler:
             }
             if operator not in operations:
                 raise WasmCompileError(f"Unsupported binary operator for WASM: {operator}")
-            self._expression(node[2], indent)
-            self._expression(node[3], indent)
-            self._emit(operations[operator], indent)
-            if operator in ("==", "!=", "<", "<=", ">", ">="):
+            if operator in ("+", "-", "*"):
+                slot = self.next_temp_id
+                self.next_temp_id += 1
+                left, right, result = f"$tmpL{slot}", f"$tmpR{slot}", f"$tmpV{slot}"
+                self._expression(node[2], indent)
+                self._emit(f"local.set {left}", indent)
+                self._expression(node[3], indent)
+                self._emit(f"local.set {right}", indent)
+                self._emit(f"local.get {left}", indent)
+                self._emit(f"local.get {right}", indent)
+                self._emit(operations[operator], indent)
+                self._emit(f"local.set {result}", indent)
+                if operator == "+":
+                    self._emit(f"local.get {left}", indent)
+                    self._emit(f"local.get {result}", indent)
+                    self._emit("i64.xor", indent)
+                    self._emit(f"local.get {right}", indent)
+                    self._emit(f"local.get {result}", indent)
+                    self._emit("i64.xor", indent)
+                elif operator == "-":
+                    self._emit(f"local.get {left}", indent)
+                    self._emit(f"local.get {right}", indent)
+                    self._emit("i64.xor", indent)
+                    self._emit(f"local.get {left}", indent)
+                    self._emit(f"local.get {result}", indent)
+                    self._emit("i64.xor", indent)
+                else:
+                    self._emit(f"local.get {right}", indent)
+                    self._emit("i64.eqz", indent)
+                    self._emit("if", indent)
+                    self._emit("else", indent)
+                    self._emit(f"local.get {result}", indent + 1)
+                    self._emit(f"local.get {right}", indent + 1)
+                    self._emit("i64.div_s", indent + 1)
+                    self._emit(f"local.get {left}", indent + 1)
+                    self._emit("i64.ne", indent + 1)
+                    self._emit("if", indent + 1)
+                    self._emit("unreachable", indent + 2)
+                    self._emit("end", indent + 1)
+                    self._emit("end", indent)
+                    self._emit(f"local.get {result}", indent)
+                    return
+                self._emit("i64.and", indent)
+                self._emit("i64.const 0", indent)
+                self._emit("i64.lt_s", indent)
+                self._emit("if", indent)
+                self._emit("unreachable", indent + 1)
+                self._emit("end", indent)
+                self._emit(f"local.get {result}", indent)
+            else:
+                self._expression(node[2], indent)
+                self._expression(node[3], indent)
+                self._emit(operations[operator], indent)
                 self._emit("i64.extend_i32_s", indent)
         else:
             raise WasmCompileError(f"Unsupported expression for WASM: {kind}")
