@@ -218,3 +218,13 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing numeric IR v1 opcode values, instruction layout, program layout, compiler APIs and executor behavior are unchanged. The structural verifier recognizes the additive typed opcodes; callers must use forever_ir_verify_typed and forever_ir_execute_typed for type checking and execution. The legacy executor intentionally rejects typed-only operations at execution.
 - **Semantics:** Boolean immediates must be exactly 0 or 1. Comparisons consume two F64 registers and produce BOOL. Arithmetic consumes and produces F64. Print and return operations require the corresponding register type. Comparisons use C double comparison semantics; NaN cannot enter through valid finite constants or arithmetic because non-finite arithmetic results are rejected.
 - **Validation:** Native tests cover all six comparisons, Boolean constants and returns, typed Boolean printing, incorrect result annotations, Boolean/numeric mixing, malformed Boolean constants, and unchanged numeric execution.
+
+
+## ADR-0024 — Boolean logic remains typed in native IR
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add NOT_BOOL, AND_BOOL and OR_BOOL as additive IR v1 operations. All operands and results are BOOL registers, verified through the typed metadata table and executed using the tagged Boolean representation.
+- **Reason:** Logical operations must preserve Boolean identity and reject accidental numeric truthiness. Keeping the operations in the typed executor avoids weakening the legacy numeric API.
+- **Semantics:** NOT is unary; AND and OR are binary. The current linear IR evaluates both operands before AND/OR, so these operations do not promise short-circuit evaluation. Short-circuit behavior will be implemented with control-flow IR before it is exposed by source syntax.
+- **Validation:** Native tests exercise all input combinations for AND/OR and both inputs for NOT, plus rejection of a numeric NOT operand.
