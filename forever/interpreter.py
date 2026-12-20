@@ -174,7 +174,7 @@ class _ReturnSignal(Exception):
 
 class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
     def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100,
-                 _module_state=None):
+                 ffi_registry=None, ffi_enabled=False, max_ffi_calls=100, _module_state=None):
         self.variables = {}
         self.variable_types = {}
         self.scope_types = {}
@@ -189,18 +189,28 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.module_origin = None
         self._module_state = _module_state or {
             "stack": [], "loading": set(), "cache": {}, "tool_calls": [0],
+            "ffi_calls": [0], "ffi_audit": [],
         }
         self.module_stack = self._module_state["stack"]
         self.imported_modules = set()
         self.loading_modules = self._module_state["loading"]
         self.module_cache = self._module_state["cache"]
         self._tool_call_state = self._module_state["tool_calls"]
+        self._ffi_call_state = self._module_state["ffi_calls"]
+        self.ffi_audit_log = self._module_state["ffi_audit"]
         self.tools = dict(tools or {})
         if any(not isinstance(name, str) or not callable(tool) for name, tool in self.tools.items()):
             raise ValueError('tools must map string names to callable host tools')
         if not isinstance(max_tool_calls, int) or isinstance(max_tool_calls, bool) or max_tool_calls < 0:
             raise ValueError('max_tool_calls must be a non-negative integer')
         self.max_tool_calls = max_tool_calls
+        if not isinstance(ffi_enabled, bool):
+            raise ValueError("ffi_enabled must be a Boolean")
+        if not isinstance(max_ffi_calls, int) or isinstance(max_ffi_calls, bool) or max_ffi_calls < 0:
+            raise ValueError("max_ffi_calls must be a non-negative integer")
+        self.ffi_enabled = ffi_enabled
+        self.max_ffi_calls = max_ffi_calls
+        self.ffi_registry = self._validate_ffi_registry(ffi_registry)
         self.loop_depth = 0
 
     @property
@@ -297,6 +307,9 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 project_root=self.project_root,
                 tools=self.tools,
                 max_tool_calls=self.max_tool_calls,
+                ffi_registry=self.ffi_registry,
+                ffi_enabled=self.ffi_enabled,
+                max_ffi_calls=self.max_ffi_calls,
                 _module_state=self._module_state,
             )
             child.module_origin = requested
@@ -866,7 +879,110 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                     for x, y in zip(x_values, y_values)) / denominator
         return {"slope": slope, "intercept": y_mean - slope * x_mean}
 
+    @staticmethod
+    def _validate_ffi_registry(registry):
+        allowed_types = {"i64", "f64", "bool", "string", "void"}
+        if registry is None:
+            return {}
+        if not isinstance(registry, dict):
+            raise ValueError("ffi_registry must be a mapping of logical library names")
+        normalized = {}
+        for library, symbols in registry.items():
+            if not isinstance(library, str) or not library or not isinstance(symbols, dict):
+                raise ValueError("FFI library names must be non-empty strings mapped to symbol tables")
+            normalized_symbols = {}
+            for symbol, metadata in symbols.items():
+                if not isinstance(symbol, str) or not symbol or not isinstance(metadata, dict):
+                    raise ValueError("FFI symbols must have non-empty names and metadata")
+                argument_types = metadata.get("args")
+                return_type = metadata.get("returns")
+                callable_value = metadata.get("callable")
+                capability = metadata.get("capability")
+                if not isinstance(argument_types, list) or any(item not in allowed_types - {"void"} for item in argument_types):
+                    raise ValueError(f"Invalid argument signature for FFI symbol {library}.{symbol}")
+                if return_type not in allowed_types or not callable(callable_value):
+                    raise ValueError(f"Invalid return type or host callable for FFI symbol {library}.{symbol}")
+                if not isinstance(capability, str) or not capability:
+                    raise ValueError(f"FFI symbol {library}.{symbol} requires a capability label")
+                normalized_symbols[symbol] = {
+                    "args": tuple(argument_types),
+                    "returns": return_type,
+                    "callable": callable_value,
+                    "capability": capability,
+                }
+            normalized[library] = normalized_symbols
+        return normalized
+
+    @staticmethod
+    def _validate_ffi_value(value, type_name, label):
+        if type_name == "i64":
+            if not isinstance(value, int) or isinstance(value, bool) or not -(2 ** 63) <= value < 2 ** 63:
+                raise ForeverRuntimeError(f"{label} must be a signed 64-bit integer")
+            return value
+        if type_name == "f64":
+            if isinstance(value, bool) or not isinstance(value, (int, float)):
+                raise ForeverRuntimeError(f"{label} must be a 64-bit number")
+            converted = float(value)
+            if not math.isfinite(converted):
+                raise ForeverRuntimeError(f"{label} must be finite")
+            return converted
+        if type_name == "bool":
+            if not isinstance(value, bool):
+                raise ForeverRuntimeError(f"{label} must be a Boolean")
+            return value
+        if type_name == "string":
+            if not isinstance(value, str):
+                raise ForeverRuntimeError(f"{label} must be a string")
+            try:
+                value.encode("utf-8", errors="strict")
+            except UnicodeEncodeError as exc:
+                raise ForeverRuntimeError(f"{label} must contain valid UTF-8 text") from exc
+            return value
+        if type_name == "void":
+            if value is not None:
+                raise ForeverRuntimeError(f"{label} must be void")
+            return None
+        raise ForeverRuntimeError(f"Unsupported FFI type: {type_name}")
+
+    def _call_ffi(self, arguments):
+        if not self.ffi_enabled:
+            raise ForeverRuntimeError("FFI is disabled by the host")
+        if len(arguments) != 3:
+            raise ForeverRuntimeError("ffi_call expects library name, symbol name, and an argument list")
+        library, symbol, values = arguments
+        if not isinstance(library, str) or not isinstance(symbol, str):
+            raise ForeverRuntimeError("FFI library and symbol names must be strings")
+        if not isinstance(values, list):
+            raise ForeverRuntimeError("FFI arguments must be a list")
+        symbols = self.ffi_registry.get(library)
+        if symbols is None or symbol not in symbols:
+            raise ForeverRuntimeError(f"FFI symbol is not allowlisted: {library}.{symbol}")
+        metadata = symbols[symbol]
+        if len(values) != len(metadata["args"]):
+            raise ForeverRuntimeError(
+                f"FFI symbol {library}.{symbol} expects {len(metadata['args'])} argument(s), got {len(values)}"
+            )
+        converted = [
+            self._validate_ffi_value(value, type_name, f"FFI argument {index + 1}")
+            for index, (value, type_name) in enumerate(zip(values, metadata["args"]))
+        ]
+        if self._ffi_call_state[0] >= self.max_ffi_calls:
+            raise ForeverRuntimeError("FFI call limit reached")
+        self._ffi_call_state[0] += 1
+        self.ffi_audit_log.append({
+            "library": library,
+            "symbol": symbol,
+            "capability": metadata["capability"],
+        })
+        try:
+            result = metadata["callable"](*converted)
+        except Exception as exc:
+            raise ForeverRuntimeError(f"FFI call {library}.{symbol} failed: {exc}") from exc
+        return self._validate_ffi_value(result, metadata["returns"], "FFI return value")
+
     def _call_builtin(self, name, arguments):
+        if name == "ffi_call":
+            return self._call_ffi(arguments)
         if name in ("agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"):
             return self._call_agent_builtin(name, arguments)
         if name == "sum":
@@ -1201,7 +1317,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         return instance
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "iter", "next", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "iter", "next", "ffi_call", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
