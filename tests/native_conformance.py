@@ -33,6 +33,7 @@ SUPPORTED_CASES = {
     "match-rejects-variable-case",
     "match-rejects-duplicate-default",
     "match-words-remain-identifiers",
+    "match-identifier-reassignment",
 }
 
 
