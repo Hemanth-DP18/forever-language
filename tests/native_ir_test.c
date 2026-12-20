@@ -186,7 +186,7 @@ int main(void) {
         {FOREVER_IR_RETURN_F64, 0, 1, 0, 0.0}
     };
     ok &= rejected(use_before_def, 2, 2, 0, "undefined", "reject use before definition");
-    ok &= rejected(missing_return, 2, UINT32_MAX, 0, "register count exceeds",
+    ok &= rejected(valid, 2, UINT32_MAX, 0, "register count exceeds",
                    "reject register count larger than instruction stream");
 
     const ForeverIRInstruction duplicate[] = {
