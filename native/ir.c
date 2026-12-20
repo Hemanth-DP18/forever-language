@@ -178,7 +178,7 @@ static int compiler_finish_statement(IRCompiler *p, const char *message) {
         return 1;
     }
     if (p->source[p->position] == '\0') return 1;
-    return compiler_fail(p, message);
+    return fail(p->error, p->position, message);
 }
 static int compiler_fail(IRCompiler *p, const char *message) { return fail(p->error, p->position, message); }
 static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t rhs, double immediate, uint32_t *dst) {
