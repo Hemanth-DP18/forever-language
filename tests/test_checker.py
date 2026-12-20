@@ -84,5 +84,14 @@ class TypeCheckerTests(unittest.TestCase):
         diagnostics = check_source('let [first, second] = "no" ')
         self.assertTrue(any("requires a list" in str(item) for item in diagnostics))
 
+    def test_checker_infers_match_pattern_binding_types(self):
+        source = """list<int> values = [1, 2]
+ match values {
+  case [first, second] {
+   int total = first + second
+  }
+ }"""
+        self.assertEqual(check_source(source), [])
+
 if __name__ == "__main__":
     unittest.main()
