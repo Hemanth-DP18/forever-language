@@ -1,9 +1,9 @@
 # Development progress
 
-**Current implementation baseline:** 1.40.0 (PR branch; not yet merged to `main`)  
-**Active branch:** `v1.40-gradual-types-checker`  
-**Latest verified commit:** [a054ecdb](https://github.com/Hemanth-DP18/forever-language/commit/a054ecdb0ec99312fff1c10e4d0ac7448d07de0d)  
-**Latest CI:** [Run 50586457164](https://github.com/Hemanth-DP18/forever-language/actions/runs/50586457164) — passed: 288 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Current development baseline:** 1.41.0 (feature branch; not yet merged to `main`)  
+**Active branch:** `v1.41-pattern-matching-iterators` (stacked on `v1.40-gradual-types-checker`)  
+**Latest verified implementation commit:** [23573126](https://github.com/Hemanth-DP18/forever-language/commit/2357312667d80f2e012426d3e0834d6121573f97)  
+**Latest verified CI:** [Run 50587068765](https://github.com/Hemanth-DP18/forever-language/actions/runs/50587068765) — passed: 300 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
 **Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#53 are open and must merge in dependency order.
 
 ## Release inventory
@@ -22,7 +22,7 @@
 | 1.38 | Implementation complete; PR open | Run [50583005317](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583005317): 262 Python tests; CLI; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan + leak detection — all passed | [PR #51](https://github.com/Hemanth-DP18/forever-language/pull/51) | Review/merge pending; sanitizer coverage is not proof of universal leak freedom |
 | 1.39 | Implementation complete; PR open | Run [50583294788](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583294788): 271 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #52](https://github.com/Hemanth-DP18/forever-language/pull/52) | Review/merge pending; inlining intentionally limited to pure single-return/literal-argument functions |
 | 1.40 | Implementation extended; PR open | Head [a054ecdb](https://github.com/Hemanth-DP18/forever-language/commit/a054ecdb0ec99312fff1c10e4d0ac7448d07de0d), run [50586457164](https://github.com/Hemanth-DP18/forever-language/actions/runs/50586457164): 288 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #53](https://github.com/Hemanth-DP18/forever-language/pull/53) | Python checker supports annotated functions and inferred generics; explicit type arguments, bounds, overloads, class/interface method annotations and native checker parity remain out of scope; not merged to main |
-| 1.41 | Not started | — | — | Pattern matching, destructuring, generators |
+| 1.41 | In progress; feature branch | Run [50587068765](https://github.com/Hemanth-DP18/forever-language/actions/runs/50587068765): 300 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | PR pending | Fixed-length list destructuring and structural list/wildcard/binding match patterns implemented in Python; lazy generators remain outstanding; native/bytecode structural-pattern parity not yet implemented |
 | 1.42 | Not started | — | — | Packages, versions, lockfile, registry |
 | 1.43 | Not started | — | — | Permission-gated C FFI |
 | 1.44 | Not started | — | — | Native or WASM target |
