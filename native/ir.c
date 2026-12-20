@@ -81,6 +81,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
             case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64:
             case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64:
             case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
+            case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
                     free(defined);
@@ -163,7 +164,7 @@ int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
                 if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->rhs] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean logic requires BOOL destination and operands");
                 break;
             case FOREVER_IR_CONST_F64:
- != FOREVER_IR_TYPE_F64) return fail(error, i, "F64 constant destination must have F64 type");
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64) return fail(error, i, "F64 constant destination must have F64 type");
                 break;
             case FOREVER_IR_CONST_BOOL:
                 if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean constant destination must have BOOL type");
