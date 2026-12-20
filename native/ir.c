@@ -104,3 +104,49 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
         return fail(error, program->instruction_count, "program has no return instruction");
     return 1;
 }
+
+int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
+                       void *print_context, double *result, ForeverIRError *error) {
+    double *registers;
+    if (error) {
+        error->instruction_index = 0;
+        error->message[0] = '\0';
+    }
+    if (!result) return fail(error, 0, "result pointer is null");
+    if (!forever_ir_verify(program, error)) return 0;
+
+    for (size_t i = 0; i < program->instruction_count; i++) {
+        if (program->instructions[i].op == FOREVER_IR_PRINT_F64 && !print_fn)
+            return fail(error, i, "print callback is required");
+    }
+
+    registers = (double *)calloc(program->register_count, sizeof(*registers));
+    if (!registers) return fail(error, 0, "out of memory executing IR");
+
+    for (size_t i = 0; i < program->instruction_count; i++) {
+        const ForeverIRInstruction *ins = &program->instructions[i];
+        switch (ins->op) {
+            case FOREVER_IR_CONST_F64:
+                registers[ins->dst] = ins->immediate;
+                break;
+            case FOREVER_IR_ADD_F64:
+                registers[ins->dst] = registers[ins->lhs] + registers[ins->rhs];
+                break;
+            case FOREVER_IR_PRINT_F64:
+                if (!print_fn(registers[ins->lhs], print_context)) {
+                    free(registers);
+                    return fail(error, i, "print callback failed");
+                }
+                break;
+            case FOREVER_IR_RETURN_F64:
+                *result = registers[ins->lhs];
+                free(registers);
+                return 1;
+            default:
+                free(registers);
+                return fail(error, i, "unknown IR opcode during execution");
+        }
+    }
+    free(registers);
+    return fail(error, program->instruction_count, "verified IR ended without return");
+}
