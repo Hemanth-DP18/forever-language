@@ -1,6 +1,6 @@
 # Pattern matching, destructuring and generators (v1.41)
 
-This document defines the v1.41 additions. Fixed-length list destructuring and structural match patterns (wildcard, nested list and binding patterns) are implemented in the Python reference parser/runtime and covered by tests. Lazy generators remain a design target; they are not implemented yet.
+This document defines the v1.41 additions. Fixed-length list destructuring, structural match patterns (wildcard, nested list and binding patterns), and explicit collection iterators are implemented in the Python reference runtime and covered by tests. Lazy generator functions remain a design target; they are not implemented yet.
 
 ## Structural match patterns
 
@@ -48,6 +48,21 @@ print second
 ```
 
 The right-hand expression is evaluated once. It must be a list of exactly the requested length. A mismatch raises a runtime error and must not partially create bindings. Existing scalar declarations remain unchanged.
+
+## Collection iterators
+
+The runtime exposes `iter(value)` for lists, strings and dictionaries. `next(iterator)` returns a result dictionary with `done` and `value` fields, so a yielded `null`-like value is distinguishable from exhaustion:
+
+```fr
+let cursor = iter([null, 2])
+let first = next(cursor)
+print first["done"]
+print first["value"]
+let end = next(cursor)
+print end["done"]
+```
+
+The existing `for (item in iterable)` loop can consume these iterators. Exhaustion remains stable on repeated `next` calls. Iterators are currently collection-backed; user-defined generator functions are not implemented.
 
 ## Lazy generators
 
