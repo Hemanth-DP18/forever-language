@@ -191,3 +191,13 @@ This file records durable language and implementation decisions. New records are
 - **Reference content:** The standard-library catalog is a curated description of implemented built-ins and host-dependent capabilities. It must not imply that host permissions or optional providers are automatically available.
 - **Reason:** A deterministic Markdown source site can be reviewed, versioned and published without adding a documentation framework dependency.
 - **Consequences:** Add tests for deterministic output, required pages, file writing, drift detection and CLI behavior. HTML theme, API extraction, versioned deployment and interactive examples are deferred.
+## ADR-0021 — Visual Studio Code extension integration
+
+- **Status:** Accepted for v1.49 initial editor integration
+- **Date:** 2026-12-20
+- **Decision:** Provide a VS Code extension manifest, .fr language registration, TextMate grammar, editor bracket/indentation rules, starter snippets and a client for the existing stdio LSP server.
+- **Client:** Use the VS Code language client package as an extension-only dependency. It is not a dependency of the Forever interpreter or core runtime.
+- **Process launch:** Launch the configured executable with a separate argument array; default to the Forever CLI with the LSP argument. Do not construct shell commands from workspace content.
+- **Scope:** Syntax highlighting and existing LSP diagnostics/completion/hover are supported. Marketplace publishing, debugging adapter integration, semantic tokens, formatting and code actions are deferred.
+- **Reason:** A small editor extension makes the language approachable without changing runtime architecture or adding core dependencies.
+- **Consequences:** Validate extension JSON, grammar JSON, snippets, manifest settings and JavaScript syntax in CI. The extension is locally packageable but is not considered Marketplace-published.
