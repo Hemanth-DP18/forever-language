@@ -34,6 +34,10 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     if (!program->instructions || program->instruction_count == 0)
         return fail(error, 0, "program must contain instructions");
 
+    /* Single-assignment registers need one defining instruction each. */
+    if ((uint64_t)program->register_count > (uint64_t)program->instruction_count)
+        return fail(error, 0, "register count exceeds instruction count");
+
     defined = (unsigned char *)calloc(program->register_count, sizeof(*defined));
     if (!defined) return fail(error, 0, "out of memory verifying IR");
 
