@@ -88,7 +88,9 @@ typedef struct {
 } Parser;
 
 static HeapObject *heap_objects = NULL;
+static size_t heap_object_count = 0;
 static int heap_mark_overflow = 0;
+#define HEAP_COLLECTION_THRESHOLD 128
 
 static void *heap_allocate(size_t size, HeapKind kind) {
     if (size > SIZE_MAX - sizeof(HeapObject)) return NULL;
@@ -97,6 +99,7 @@ static void *heap_allocate(size_t size, HeapKind kind) {
     object->kind = kind;
     object->next = heap_objects;
     heap_objects = object;
+    heap_object_count++;
     return object;
 }
 static char *heap_string(const char *text, size_t length) {
@@ -172,6 +175,7 @@ static void heap_collect(Parser *parser) {
                 free(dict->items);
             }
             free(object);
+            if (heap_object_count) heap_object_count--;
         } else {
             object->marked = 0;
             link = &object->next;
@@ -192,6 +196,7 @@ static void heap_destroy_all(void) {
         object = next;
     }
     heap_objects = NULL;
+    heap_object_count = 0;
 }
 
 static void error_at(Parser *p, const char *message) {
@@ -2351,7 +2356,7 @@ static void statements(Parser *p, size_t stop) {
         skip_lines(p);
         /* Collect only after a complete outermost statement. At this point
          * expression temporaries have been committed to variables or dropped. */
-        if (outermost && p->call_depth == 0) heap_collect(p);
+        if (outermost && p->call_depth == 0 && heap_object_count >= HEAP_COLLECTION_THRESHOLD) heap_collect(p);
     }
     p->execution_depth--;
 }
