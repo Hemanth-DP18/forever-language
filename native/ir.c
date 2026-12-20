@@ -121,6 +121,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
 typedef struct {
     char name[64];
     uint32_t reg;
+    int mutable_binding;
 } IRVariable;
 
 typedef struct {
@@ -164,14 +165,16 @@ static int compiler_read_identifier(IRCompiler *p, char *name, size_t capacity) 
     name[length] = '\0';
     return 1;
 }
+static int compiler_find_variable_index(IRCompiler *p, const char *name) {
+    for (size_t i = 0; i < p->variable_count; i++)
+        if (strcmp(p->variables[i].name, name) == 0) return (int)i;
+    return -1;
+}
 static int compiler_find_variable(IRCompiler *p, const char *name, uint32_t *reg) {
-    for (size_t i = 0; i < p->variable_count; i++) {
-        if (strcmp(p->variables[i].name, name) == 0) {
-            *reg = p->variables[i].reg;
-            return 1;
-        }
-    }
-    return 0;
+    int index = compiler_find_variable_index(p, name);
+    if (index < 0) return 0;
+    *reg = p->variables[index].reg;
+    return 1;
 }
 static int compiler_term(IRCompiler *p, uint32_t *result);
 static int compiler_primary(IRCompiler *p, uint32_t *result) {
@@ -316,13 +319,15 @@ int forever_ir_compile_program(const char *source,
         uint32_t value = 0;
         compiler_skip_space(&p);
         if (p.source[p.position] == '\0') break;
-        if (compiler_match_keyword(&p, "let")) {
+        int mutable_binding = 0;
+        if (compiler_match_keyword(&p, "let") ||
+            (mutable_binding = compiler_match_keyword(&p, "var"))) {
             if (p.variable_count >= 64)
                 return compiler_fail(&p, "program variable limit exceeded");
             compiler_skip_space(&p);
             if (!compiler_read_identifier(&p, name, sizeof(name)))
-                return compiler_fail(&p, "expected variable name after let");
-            if (compiler_find_variable(&p, name, &value))
+                return compiler_fail(&p, "expected variable name after declaration");
+            if (compiler_find_variable_index(&p, name) >= 0)
                 return compiler_fail(&p, "duplicate variable declaration");
             compiler_skip_space(&p);
             if (p.source[p.position] != '=')
@@ -331,12 +336,33 @@ int forever_ir_compile_program(const char *source,
             if (!compiler_expression(&p, &value)) return 0;
             compiler_skip_space(&p);
             if (p.source[p.position] != ';')
-                return compiler_fail(&p, "expected ';' after let declaration");
+                return compiler_fail(&p, "expected ';' after variable declaration");
             p.position++;
             (void)snprintf(p.variables[p.variable_count].name,
                            sizeof(p.variables[p.variable_count].name), "%s", name);
             p.variables[p.variable_count].reg = value;
+            p.variables[p.variable_count].mutable_binding = mutable_binding;
             p.variable_count++;
+            last_value = value;
+            have_value = 1;
+        } else if (compiler_identifier_start(p.source[p.position])) {
+            int variable_index;
+            if (!compiler_read_identifier(&p, name, sizeof(name))) return 0;
+            variable_index = compiler_find_variable_index(&p, name);
+            if (variable_index < 0)
+                return compiler_fail(&p, "assignment to unknown variable");
+            if (!p.variables[variable_index].mutable_binding)
+                return compiler_fail(&p, "cannot assign to immutable let variable");
+            compiler_skip_space(&p);
+            if (p.source[p.position] != '=')
+                return compiler_fail(&p, "expected '=' in assignment statement");
+            p.position++;
+            if (!compiler_expression(&p, &value)) return 0;
+            compiler_skip_space(&p);
+            if (p.source[p.position] != ';')
+                return compiler_fail(&p, "expected ';' after assignment");
+            p.position++;
+            p.variables[variable_index].reg = value;
             last_value = value;
             have_value = 1;
         } else if (compiler_match_keyword(&p, "print")) {
@@ -351,7 +377,7 @@ int forever_ir_compile_program(const char *source,
             last_value = value;
             have_value = 1;
         } else {
-            return compiler_fail(&p, "expected let or print statement");
+            return compiler_fail(&p, "expected let, var, assignment or print statement");
         }
     }
     if (!have_value) return compiler_fail(&p, "program must contain at least one statement");
