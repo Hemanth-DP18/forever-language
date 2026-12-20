@@ -62,6 +62,28 @@ int main(void) {
     ok &= check(capture.calls == 1 && capture.value == 6.5,
                 "executor emits print callback value");
 
+    ForeverIRInstruction print_storage[32];
+    ForeverIRProgram print_program;
+    PrintCapture compiled_capture = {0.0, 0};
+    result = -1.0;
+    ok &= check(forever_ir_compile_print_expression("2 + 3 * 4",
+                print_storage, 32, &print_program, &error),
+                "compile print expression");
+    ok &= check(forever_ir_verify(&print_program, &error),
+                "verify compiled print expression");
+    ok &= check(forever_ir_execute(&print_program, capture_print,
+                &compiled_capture, &result, &error) &&
+                result == 14.0 && compiled_capture.calls == 1 &&
+                compiled_capture.value == 14.0,
+                "compiled print expression emits and returns value");
+    ok &= check(!forever_ir_execute(&print_program, NULL, NULL, &result, &error) &&
+                strstr(error.message, "callback") != NULL,
+                "compiled print expression requires host callback");
+    ok &= check(!forever_ir_compile_print_expression("1 + 2",
+                print_storage, 3, &print_program, &error) &&
+                strstr(error.message, "buffer") != NULL,
+                "print compiler checks output capacity");
+
     result = -1.0;
     ok &= check(!forever_ir_execute(&good, NULL, NULL, &result, &error) &&
                 strstr(error.message, "callback") != NULL,
