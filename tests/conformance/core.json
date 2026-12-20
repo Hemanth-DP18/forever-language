@@ -199,6 +199,13 @@
       "name": "match-rejects-duplicate-default",
       "source": "match 1 {\n default { print \"one\" }\n default { print \"two\" }\n}",
       "error_contains": "only one default clause"
+    },
+    {
+      "name": "match-words-remain-identifiers",
+      "source": "let match = 7\nlet case = 2\nlet default = 1\nprint match + case + default",
+      "output": [
+        10
+      ]
     }
   ]
 }
