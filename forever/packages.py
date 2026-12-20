@@ -140,9 +140,10 @@ def load_registry(root):
 def create_lock(root):
     root = Path(root).resolve()
     manifest_raw, manifest = load_manifest(root)
-    registry = load_registry(root)
+    dependencies = manifest.get("dependencies", {})
+    registry = load_registry(root) if dependencies else {}
     resolved = []
-    for name, constraint in sorted(manifest.get("dependencies", {}).items()):
+    for name, constraint in sorted(dependencies.items()):
         versions = registry.get(name)
         if not isinstance(versions, dict):
             raise PackageError(f"Package {name!r} is not present in the local registry")
@@ -206,6 +207,9 @@ def load_lock(root):
         _safe_path(root, item.get("entry"), f"Locked entry for {name}")
         if not isinstance(item.get("sha256"), str) or not re.fullmatch(r"[0-9a-f]{64}", item["sha256"]):
             raise PackageError(f"Invalid SHA-256 digest for {name}@{version}")
+    _, manifest = load_manifest(root)
+    if names != set(manifest.get("dependencies", {})):
+        raise PackageError("Lockfile dependencies do not match forever.json; run 'forever package lock'")
     return lock
 
 
@@ -218,8 +222,11 @@ def install_packages(root):
         source = _safe_path(root, item["source"], f"Locked source for {item['name']}")
         if tree_digest(source) != item["sha256"]:
             raise PackageError(f"Package source changed: {item['name']}@{item['version']}")
-        metadata = registry.get(item["name"], {}).get(item["version"], {})
-        if metadata.get("sha256") != item["sha256"] or metadata.get("entry") != item["entry"]:
+        versions = registry.get(item["name"])
+        if not isinstance(versions, dict):
+            raise PackageError(f"Package {item['name']!r} is missing from the local registry")
+        metadata = versions.get(item["version"])
+        if not isinstance(metadata, dict) or metadata.get("sha256") != item["sha256"] or metadata.get("entry") != item["entry"]:
             raise PackageError(f"Registry metadata changed for {item['name']}@{item['version']}")
         prepared.append((item, source))
     vendor = root / "vendor"
