@@ -1,8 +1,8 @@
-# Forever Language Specification — Forever 1.x (v1.22.0 baseline)
+# Forever Language Specification — Forever 1.x (v1.23.0 baseline)
 
-Status: evolving compatibility specification for the implemented Forever 1.x language. The current repository release is 1.22.0. The Python interpreter is the reference implementation for existing 1.x behavior; the C11 runtime is a tested subset and is not yet feature-equivalent. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
+Status: evolving compatibility specification for the implemented Forever 1.x language. The current repository release is 1.23.0. The Python interpreter is the reference implementation for existing 1.x behavior; the C11 runtime is a tested subset and is not yet feature-equivalent. The language definition is intended to be implementation-neutral; Python-specific embedding details are isolated in Section 7.
 
-**Specification maintenance note:** This document contains historical sections written as the language evolved. In particular, Section 3 is a compact grammar overview rather than a complete EBNF for every construct implemented by v1.22.0. Do not infer that a construct is unsupported merely because it is not listed in that overview. Completing and validating the normative grammar is a Milestone 0 item in [the engineering roadmap](roadmap.md).
+**Specification maintenance note:** This document contains historical sections written as the language evolved. In particular, Section 3 is a compact grammar overview rather than a complete EBNF for every construct implemented by v1.23.0. Do not infer that a construct is unsupported merely because it is not listed in that overview. Completing and validating the normative grammar is a Milestone 0 item in [the engineering roadmap](roadmap.md).
 Source files use UTF-8 and the `.fr` extension for importable modules.
 
 This document describes the language that the current interpreter implements. It does not promise features that are not listed here. Where behavior is intentionally limited, the limitation is stated.
