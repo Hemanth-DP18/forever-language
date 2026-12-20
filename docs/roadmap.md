@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.22.0  
+**Baseline:** Forever 1.23.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -66,6 +66,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Bound native IR register allocation using the single-assignment instruction-count invariant.
 - [x] Compile bounded multi-statement numeric programs with immutable local bindings and print statements.
 - [x] Lower mutable `var` declarations and reassignment through new single-assignment IR register versions.
+- [x] Accept newline/semicolon statement separators and line comments in the bounded native source compiler.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
