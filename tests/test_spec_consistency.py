@@ -42,7 +42,7 @@ class SpecificationConsistencyTests(unittest.TestCase):
         self.assertIn(f"contract for the {project_version.group(1)} baseline", self.roadmap)
 
     def test_documented_fixture_count_and_native_allowlist_are_consistent(self):
-        count = re.search(r"shared fixture set contains (\\d+) cases", self.parity)
+        count = re.search(r"shared fixture set contains (\d+) cases", self.parity)
         self.assertIsNotNone(count)
         self.assertEqual(int(count.group(1)), len(self.fixtures["cases"]))
         names = {case["name"] for case in self.fixtures["cases"]}
