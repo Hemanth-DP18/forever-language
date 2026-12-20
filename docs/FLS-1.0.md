@@ -294,7 +294,7 @@ An interface declares method names and parameter lists without method bodies or 
 
 ### 6.7 Exceptions
 
-`try { ... } catch name { ... }` catches Forever lexer, parser and runtime errors raised within the protected execution path. The catch binding receives the error message as a string. It does not catch arbitrary host-process exceptions that are not represented as Forever errors.
+`try { ... } catch name { ... }` catches a `ForeverError` raised while executing the protected body. The catch binding receives the error message as a string. Lexing and parsing happen before execution, so lexical and parse errors in the source cannot be caught by a source-level `try`. Arbitrary host-process exceptions that are not represented as `ForeverError` are not caught.
 
 ### 6.8 Modules
 
