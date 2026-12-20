@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.45.0 — Language Server Protocol (in development)
+
+- Add a dependency-free stdio JSON-RPC LSP server with initialize/shutdown/exit.
+- Add full-document open/change/close synchronization and syntax/static-check diagnostics.
+- Add keyword, builtin and type completion and hover documentation.
+- Honor UTF-16 editor positions and ignore stale document versions.
+- Workspace indexing, semantic tokens, rename, definition, formatting and debugger support remain outstanding.
+
+
 ## 1.44.0 — Native/WASM compilation targets (in development)
 
 - Add a conservative WebAssembly Text backend for signed 64-bit integer and Boolean programs.
