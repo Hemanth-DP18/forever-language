@@ -1,9 +1,9 @@
 # Development progress
 
-**Current development baseline:** 1.47.0 (feature branch; not yet merged to `main`)  
-**Active branch:** `v1.47-debugger` (stacked on `v1.46-formatter-linter`)  
-**Latest verified implementation commit:** [99ef90a3](https://github.com/Hemanth-DP18/forever-language/commit/99ef90a3703f5068cd9e5f3c36abfdb3b1b2bc15)  
-**Latest verified CI:** [Run 50592112511](https://github.com/Hemanth-DP18/forever-language/actions/runs/50592112511) — passed: 390 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Current development baseline:** 1.48.0 (feature branch; not yet merged to `main`)  
+**Active branch:** `v1.48-generated-docs` (stacked on `v1.47-debugger`)  
+**Latest verified implementation commit:** [00ef1855](https://github.com/Hemanth-DP18/forever-language/commit/00ef1855ec87baa154eb5eb7effa3a2be0417a1d)  
+**Latest verified CI:** [Run 50592475459](https://github.com/Hemanth-DP18/forever-language/actions/runs/50592475459) — passed: 393 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
 **Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#55 remain open and must merge in dependency order.
 
 ## Release inventory
