@@ -873,7 +873,7 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
     if (safe_project_file_path(p, args[0].string, path, 0) < 0) return nil_value();
     char *source = read_file(path);
     if (!source) { error_at(p, "cannot read CSV file"); return nil_value(); }
-    List *rows = (List *)calloc(1, sizeof(List));
+    List *rows = heap_list_new();
     if (!rows) { free(source); error_at(p, "out of memory loading CSV"); return nil_value(); }
     size_t length = strlen(source), pos = 0;
     while (pos < length && !p->failed) {
@@ -882,7 +882,7 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
             else pos++;
             continue;
         }
-        List *row = (List *)calloc(1, sizeof(List));
+        List *row = heap_list_new();
         if (!row) { error_at(p, "out of memory loading CSV row"); break; }
         int record_done = 0;
         while (!record_done && !p->failed) {
@@ -958,7 +958,7 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
                 error_at(p, "CSV headers must be unique"); return nil_value();
             }
     }
-    List *objects = (List *)calloc(1, sizeof(List));
+    List *objects = heap_list_new();
     if (!objects) { error_at(p, "out of memory converting CSV rows"); return nil_value(); }
     for (size_t i = 1; i < rows->length && !p->failed; i++) {
         Value data_row = rows->items[i];
@@ -1192,7 +1192,7 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
         }
         for (size_t i = 0; i < output_size; i++) current_values[i] /= total;
     }
-    List *result = (List *)calloc(1, sizeof(List));
+    List *result = heap_list_new();
     if (!result) {
         free(current_values);
         error_at(p, "out of memory creating neural network output");
@@ -1272,7 +1272,7 @@ static Value nn_predict_many_builtin(Parser *p, Value model, Value rows) {
         error_at(p, "nn_predict_many expects a list of input rows");
         return nil_value();
     }
-    List *predictions = (List *)calloc(1, sizeof(List));
+    List *predictions = heap_list_new();
     if (!predictions) {
         error_at(p, "out of memory creating neural predictions");
         return nil_value();
@@ -1308,7 +1308,7 @@ static Value nn_classify_many_builtin(Parser *p, Value model, Value rows) {
     }
     Value predictions = nn_predict_many_builtin(p, model, rows);
     if (p->failed || predictions.kind != V_LIST || !predictions.list) return nil_value();
-    List *classes = (List *)calloc(1, sizeof(List));
+    List *classes = heap_list_new();
     if (!classes) {
         error_at(p, "out of memory creating class predictions");
         return nil_value();
@@ -1384,16 +1384,16 @@ static Value nn_classification_evaluate_builtin(Parser *p, Value model, Value fe
         if (actual_class == predicted_class) correct++;
     }
     Value result = dict_value();
-    List *matrix = (List *)calloc(1, sizeof(List));
-    List *precisions = (List *)calloc(1, sizeof(List));
-    List *recalls = (List *)calloc(1, sizeof(List));
-    List *f1s = (List *)calloc(1, sizeof(List));
+    List *matrix = heap_list_new();
+    List *precisions = heap_list_new();
+    List *recalls = heap_list_new();
+    List *f1s = heap_list_new();
     if (!result.dict || !matrix || !precisions || !recalls || !f1s) {
         free(confusion); error_at(p, "out of memory creating classification metrics"); return nil_value();
     }
     double macro_p = 0.0, macro_r = 0.0, macro_f = 0.0;
     for (size_t i = 0; i < classes; i++) {
-        List *line = (List *)calloc(1, sizeof(List));
+        List *line = heap_list_new();
         if (!line) { free(confusion); error_at(p, "out of memory creating confusion matrix"); return nil_value(); }
         size_t tp = confusion[i * classes + i], fp = 0, fn = 0;
         for (size_t j = 0; j < classes; j++) {
@@ -1434,7 +1434,7 @@ static Value nn_classification_evaluate_builtin(Parser *p, Value model, Value fe
 
 static int nn_clone_list_depth(Value source, int depth, Value *copy) {
     if (source.kind != V_LIST || !source.list || depth < 1) return 0;
-    List *items = (List *)calloc(1, sizeof(List));
+    List *items = heap_list_new();
     if (!items) return 0;
     for (size_t i = 0; i < source.list->length; i++) {
         Value item = source.list->items[i];
@@ -1579,7 +1579,7 @@ static Value nn_train_builtin(Parser *p, Value model, Value features, Value targ
     }
     Value tw = trained.dict->items[dict_find(trained.dict, "weights")].value;
     Value tb = trained.dict->items[dict_find(trained.dict, "biases")].value;
-    List *history = (List *)calloc(1, sizeof(List));
+    List *history = heap_list_new();
     if (!history) { error_at(p, "out of memory creating training history"); return nil_value(); }
     int old_history_i = dict_find(model.dict, "loss_history");
     if (old_history_i >= 0 && model.dict->items[old_history_i].value.kind == V_LIST &&
@@ -1682,7 +1682,7 @@ static Value primary(Parser *p) {
         return dictionary;
     }
     if (accept_sym(p, "[")) {
-        List *list = (List *)calloc(1, sizeof(List));
+        List *list = heap_list_new();
         if (!list) { error_at(p, "out of memory creating list"); return nil_value(); }
         if (!accept_sym(p, "]")) {
             do {
@@ -1849,7 +1849,7 @@ static Value primary(Parser *p) {
                     floor(args[0].number) != args[0].number || args[0].number > 100000)
                     error_at(p, "zeros expects an integer size from 0 to 100000");
                 else {
-                    List *list = (List *)calloc(1, sizeof(List));
+                    List *list = heap_list_new();
                     if (!list) error_at(p, "out of memory creating zero list");
                     else {
                         for (size_t i = 0; i < (size_t)args[0].number; i++)
@@ -1860,7 +1860,7 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "shape")) {
                 if (argc != 1 || args[0].kind != V_LIST || !args[0].list) error_at(p, "shape expects one list");
                 else {
-                    List *dims = (List *)calloc(1, sizeof(List));
+                    List *dims = heap_list_new();
                     if (!dims) error_at(p, "out of memory creating shape");
                     else if (!list_append(dims, number_value((double)args[0].list->length))) error_at(p, "out of memory creating shape");
                     else if (args[0].list->length && args[0].list->items[0].kind == V_LIST) {
@@ -1880,7 +1880,7 @@ static Value primary(Parser *p) {
                     size_t cols = rows && args[0].list->items[0].kind == V_LIST && args[0].list->items[0].list ? args[0].list->items[0].list->length : 0;
                     if (!rows || !cols) error_at(p, "transpose expects a non-empty rectangular matrix");
                     else {
-                        List *out = (List *)calloc(1, sizeof(List));
+                        List *out = heap_list_new();
                         if (!out) error_at(p, "out of memory transposing matrix");
                         else {
                             for (size_t i = 0; i < rows; i++) {
@@ -1888,7 +1888,7 @@ static Value primary(Parser *p) {
                                 if (row.kind != V_LIST || !row.list || row.list->length != cols) { error_at(p, "transpose requires a rectangular matrix"); break; }
                             }
                             for (size_t col = 0; !p->failed && col < cols; col++) {
-                                List *new_row = (List *)calloc(1, sizeof(List));
+                                List *new_row = heap_list_new();
                                 if (!new_row) { error_at(p, "out of memory transposing matrix"); break; }
                                 for (size_t row = 0; row < rows; row++)
                                     if (!list_append(new_row, args[0].list->items[row].list->items[col])) error_at(p, "out of memory transposing matrix");
@@ -1914,10 +1914,10 @@ static Value primary(Parser *p) {
                         for (size_t i = 0; !p->failed && i < right_rows; i++)
                             if (args[1].list->items[i].kind != V_LIST || !args[1].list->items[i].list || args[1].list->items[i].list->length != cols)
                                 error_at(p, "matmul requires rectangular numeric matrices");
-                        List *out = (List *)calloc(1, sizeof(List));
+                        List *out = heap_list_new();
                         if (!out) error_at(p, "out of memory multiplying matrices");
                         for (size_t i = 0; !p->failed && i < rows; i++) {
-                            List *row = (List *)calloc(1, sizeof(List));
+                            List *row = heap_list_new();
                             if (!row) { error_at(p, "out of memory multiplying matrices"); break; }
                             for (size_t j = 0; j < cols; j++) {
                                 double total = 0;
@@ -1999,7 +1999,7 @@ static Value primary(Parser *p) {
                 if (argc != 1 || args[0].kind != V_DICT)
                     error_at(p, "dict_keys expects one dictionary");
                 else {
-                    List *keys = (List *)calloc(1, sizeof(List));
+                    List *keys = heap_list_new();
                     if (!keys) error_at(p, "out of memory creating dictionary keys");
                     else {
                         for (size_t i = 0; i < args[0].dict->length; i++)
