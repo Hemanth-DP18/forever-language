@@ -25,7 +25,16 @@ typedef enum {
     FOREVER_IR_RETURN_F64 = 4,
     FOREVER_IR_SUB_F64 = 5,
     FOREVER_IR_MUL_F64 = 6,
-    FOREVER_IR_DIV_F64 = 7
+    FOREVER_IR_DIV_F64 = 7,
+    FOREVER_IR_CONST_BOOL = 8,
+    FOREVER_IR_EQ_F64 = 9,
+    FOREVER_IR_NE_F64 = 10,
+    FOREVER_IR_LT_F64 = 11,
+    FOREVER_IR_LE_F64 = 12,
+    FOREVER_IR_GT_F64 = 13,
+    FOREVER_IR_GE_F64 = 14,
+    FOREVER_IR_PRINT_BOOL = 15,
+    FOREVER_IR_RETURN_BOOL = 16
 } ForeverIROp;
 
 typedef struct {
@@ -61,6 +70,13 @@ typedef struct {
     size_t type_count;
 } ForeverIRTypedProgram;
 
+typedef struct {
+    ForeverIRType type;
+    union { double f64; int boolean; } as;
+} ForeverIRValue;
+
+typedef int (*ForeverIRPrintValueFn)(const ForeverIRValue *value, void *context);
+
 /* A print callback returns nonzero on success and zero on failure. */
 typedef int (*ForeverIRPrintFn)(double value, void *context);
 
@@ -74,12 +90,17 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
 
 /*
  * Verify the type table associated with an otherwise valid IR v1 program.
- * The table must contain exactly one entry per register. Current v1 opcodes
- * define and consume F64 values only; BOOL is reserved for future typed ops.
+ * The table must contain exactly one entry per register. Typed opcodes may define and consume F64 and BOOL values. The legacy executor
+ * remains limited to the original numeric opcode set.
  * This check does not change execution or the layout of ForeverIRProgram.
  */
 int forever_ir_verify_typed(const ForeverIRTypedProgram *program,
                             ForeverIRError *error);
+
+/* Execute typed IR with real Boolean values; the legacy double executor is unchanged. */
+int forever_ir_execute_typed(const ForeverIRTypedProgram *program,
+                             ForeverIRPrintValueFn print_fn, void *print_context,
+                             ForeverIRValue *result, ForeverIRError *error);
 
 /*
  * Compile a bounded numeric-expression subset of Forever source into IR v1.
