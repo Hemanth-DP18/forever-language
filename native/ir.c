@@ -54,6 +54,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
                 defined[ins->dst] = 1;
                 break;
             case FOREVER_IR_ADD_F64:
+            case FOREVER_IR_SUB_F64:
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
                     free(defined);
@@ -130,7 +131,9 @@ int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_f
                 registers[ins->dst] = ins->immediate;
                 break;
             case FOREVER_IR_ADD_F64:
-                registers[ins->dst] = registers[ins->lhs] + registers[ins->rhs];
+                registers[ins->dst] = ins->op == FOREVER_IR_ADD_F64 ?
+                    registers[ins->lhs] + registers[ins->rhs] :
+                    registers[ins->lhs] - registers[ins->rhs];
                 break;
             case FOREVER_IR_PRINT_F64:
                 if (!print_fn(registers[ins->lhs], print_context)) {
