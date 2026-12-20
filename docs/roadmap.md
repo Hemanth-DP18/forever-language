@@ -28,7 +28,7 @@ The roadmap follows the project's priority order. Core language work receives th
 
 Deliver incrementally, with shared tests and matching diagnostics:
 
-1. Loop control and selection: [x] foreach over lists, strings and dictionaries plus break/continue parity in Python and native runtimes; [ ] native C-style three-part for parity; [ ] switch/match.
+1. Loop control and selection: [x] foreach over lists, strings and dictionaries plus break/continue parity; [x] literal match with primitive cases and default in both runtimes; [ ] native C-style three-part for parity; [ ] general destructuring/type-pattern matching.
 2. Numeric and binary data: explicit-width integers, floating-point semantics, bytes, bitwise operators and radix literals.
 3. Text: slicing, formatting, interpolation and fully specified Unicode behavior.
 4. Data types: tuples, sets, optionals, enums and structs.
