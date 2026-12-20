@@ -8,6 +8,7 @@ class Parser:
     def __init__(self, tokens):
         self.tokens = tokens
         self.pos = 0
+        self.locations = {}
 
     def current(self):
         return self.tokens[self.pos]
@@ -55,6 +56,13 @@ class Parser:
         return statements
 
     def statement(self):
+        start = self.current()
+        node = self._statement_impl()
+        if isinstance(node, tuple):
+            self.locations[id(node)] = (start.line, start.column)
+        return node
+
+    def _statement_impl(self):
         if self.current().kind == "IDENT" and self.current().value == "match":
             saved_position = self.pos
             self.advance()
