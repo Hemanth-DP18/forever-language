@@ -99,7 +99,7 @@ class Parser:
             return ("import", module_path, alias)
         if self.match("EXPORT"):
             declaration = self.statement()
-            if declaration[0] not in ("function", "let", "typed_let", "class", "interface"):
+            if declaration[0] not in ("function", "let", "typed_let"):
                 raise ParseError("Only declarations can be exported.")
             return ("export", declaration)
         if self.match("TRY"):
