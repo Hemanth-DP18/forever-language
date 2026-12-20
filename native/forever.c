@@ -10,6 +10,55 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* Tracked process-lifetime arena: Values are shallow-copied, so individual
+ * nested-value frees are unsafe until ownership semantics are redesigned. */
+typedef struct AllocationNode { void *pointer; struct AllocationNode *next; } AllocationNode;
+static AllocationNode *allocation_head = NULL;
+
+static void *runtime_malloc(size_t size) {
+    void *pointer = malloc(size ? size : 1);
+    if (!pointer) return NULL;
+    AllocationNode *node = (AllocationNode *)malloc(sizeof(*node));
+    if (!node) { free(pointer); return NULL; }
+    node->pointer = pointer; node->next = allocation_head; allocation_head = node;
+    return pointer;
+}
+static void *runtime_calloc(size_t count, size_t size) {
+    if (size && count > SIZE_MAX / size) return NULL;
+    size_t total = count * size;
+    void *pointer = runtime_malloc(total);
+    if (pointer) memset(pointer, 0, total);
+    return pointer;
+}
+static void *runtime_realloc(void *pointer, size_t size) {
+    if (!pointer) return runtime_malloc(size);
+    AllocationNode *node = allocation_head;
+    while (node && node->pointer != pointer) node = node->next;
+    if (!node) return NULL;
+    void *grown = realloc(pointer, size ? size : 1);
+    if (grown) node->pointer = grown;
+    return grown;
+}
+static void runtime_free(void *pointer) {
+    if (!pointer) return;
+    AllocationNode **link = &allocation_head;
+    while (*link && (*link)->pointer != pointer) link = &(*link)->next;
+    if (*link) {
+        AllocationNode *node = *link; *link = node->next; free(node);
+    }
+    free(pointer);
+}
+static void runtime_memory_cleanup(void) {
+    while (allocation_head) {
+        AllocationNode *node = allocation_head; allocation_head = node->next;
+        free(node->pointer); free(node);
+    }
+}
+#define malloc runtime_malloc
+#define calloc runtime_calloc
+#define realloc runtime_realloc
+#define free runtime_free
+
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
@@ -2166,10 +2215,21 @@ int main(int argc, char **argv) {
     if (argc != 2) { fprintf(stderr, "Usage: forever-native program.fr\n"); return 2; }
     char *source = read_file(argv[1]); if (!source) { fprintf(stderr, "Forever native: cannot read source file\n"); return 2; }
     TokenList list = {0};
-    if (!tokenize(source, &list)) { fprintf(stderr, "Forever native: lexical error\n"); free(source); return 1; }
+    if (!tokenize(source, &list)) {
+        fprintf(stderr, "Forever native: lexical error\n");
+        free(source); runtime_memory_cleanup(); return 1;
+    }
     Parser parser = {0};
-    if (!getcwd(parser.root_dir, sizeof(parser.root_dir))) { fprintf(stderr, "Forever native: cannot determine project root\n"); return 2; }
-    if (!realpath(argv[1], parser.current_file) || !path_is_inside_root(parser.root_dir, parser.current_file)) { fprintf(stderr, "Forever native: entry file must be inside the project root\n"); return 2; }
+    if (!getcwd(parser.root_dir, sizeof(parser.root_dir))) {
+        fprintf(stderr, "Forever native: cannot determine project root\n");
+        for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
+        free(list.items); free(source); runtime_memory_cleanup(); return 2;
+    }
+    if (!realpath(argv[1], parser.current_file) || !path_is_inside_root(parser.root_dir, parser.current_file)) {
+        fprintf(stderr, "Forever native: entry file must be inside the project root\n");
+        for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
+        free(list.items); free(source); runtime_memory_cleanup(); return 2;
+    }
     parser.tokens = list.items;
     parser.count = list.count;
     statements(&parser, list.count - 1);
@@ -2178,5 +2238,6 @@ int main(int argc, char **argv) {
                 parser.error_line, parser.error_message[0] ? parser.error_message : "runtime error");
     for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
     free(list.items); free(source);
+    runtime_memory_cleanup();
     return parser.failed ? 1 : 0;
 }
