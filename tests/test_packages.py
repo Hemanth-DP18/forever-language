@@ -161,5 +161,23 @@ class PackageManagerTests(unittest.TestCase):
         with self.assertRaisesRegex(PackageError, "must not contain symlinks"):
             install_packages(self.root)
 
+    def test_lockfile_cannot_select_version_outside_manifest_range(self):
+        create_lock(self.root)
+        lock_path = self.root / "forever.lock.json"
+        lock = json.loads(lock_path.read_text(encoding="utf-8"))
+        lock["packages"][0]["version"] = "2.0.0"
+        lock_path.write_text(json.dumps(lock), encoding="utf-8")
+        with self.assertRaisesRegex(PackageError, "does not satisfy"):
+            install_packages(self.root)
+
+    def test_install_rejects_changed_registry_source_metadata(self):
+        create_lock(self.root)
+        registry_path = self.root / ".forever" / "registry.json"
+        registry = json.loads(registry_path.read_text(encoding="utf-8"))
+        registry["packages"]["math_tools"]["1.3.0"]["source"] = "registry/math_tools/1.2.0"
+        registry_path.write_text(json.dumps(registry), encoding="utf-8")
+        with self.assertRaisesRegex(PackageError, "Registry metadata changed"):
+            install_packages(self.root)
+
 if __name__ == "__main__":
     unittest.main()
