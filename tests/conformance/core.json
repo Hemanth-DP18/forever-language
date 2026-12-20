@@ -227,6 +227,20 @@
       "output": [
         3
       ]
+    },
+    {
+      "name": "c-style-for-loop",
+      "source": "let total = 0\nfor (let i = 0; i < 5; i = i + 1) {\n total = total + i\n}\nprint total",
+      "output": [
+        10
+      ]
+    },
+    {
+      "name": "c-style-for-loop-break-continue",
+      "source": "let total = 0\nfor (var i = 0; i < 5; i = i + 1) {\n if i == 2 { continue }\n if i == 4 { break }\n total = total + i\n}\nprint total",
+      "output": [
+        4
+      ]
     }
   ]
 }
