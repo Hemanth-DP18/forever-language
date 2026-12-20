@@ -57,3 +57,12 @@ This file records durable language and implementation decisions. New records are
 - **Decision:** The portable foreach form is `for (item in iterable)`. It iterates lists in element order, strings by Unicode code point, and dictionaries by key insertion order. `break` exits the nearest enclosing loop; `continue` advances that loop. Both are runtime errors outside a loop.
 - **Reason:** This is compatible with the Python reference interpreter's existing foreach behavior and gives native implementations deterministic iteration semantics.
 - **Consequences:** Shared conformance fixtures cover list, Unicode string and dictionary iteration, plus break/continue and out-of-loop errors. The C11 runtime supports this foreach form; its separate three-part C-style for syntax remains Python-only until native parity is added.
+
+## ADR-0008 — Literal match statement
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add a statement form `match selector { case literal { ... } default { ... } }`. Case labels are primitive literals (number, string, Boolean or null), optionally signed numeric literals. The selector is evaluated once; the first equal case executes; an optional unique default executes only when no case matches; there is no fallthrough. Numeric integer and floating values compare numerically, while Booleans remain distinct from numbers.
+- **Reason:** This provides a predictable switch-like selection construct without introducing a premature general pattern-matching engine.
+- **Compatibility:** The words `match`, `case` and `default` are contextual, not reserved identifiers. Existing variables and functions with these names remain valid.
+- **Consequences:** Shared fixtures cover matching, default selection, negative numbers, duplicate defaults, non-literal case rejection and identifier compatibility. Future destructuring/type patterns require a separate design decision.
