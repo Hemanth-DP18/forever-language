@@ -562,6 +562,7 @@ typedef struct {
     uint32_t registers;
     ForeverIRError *error;
     ForeverIRType *types;
+    size_t type_capacity;
 } IRBooleanCompiler;
 
 static void boolean_skip_space(IRBooleanCompiler *p) {
@@ -575,6 +576,8 @@ static int boolean_emit(IRBooleanCompiler *p, ForeverIROp op, uint32_t lhs,
         return fail(p->error, p->position, "IR instruction buffer is too small");
     if (p->registers == UINT32_MAX)
         return fail(p->error, p->position, "IR register limit exceeded");
+    if ((size_t)p->registers >= p->type_capacity)
+        return fail(p->error, p->position, "Boolean register type buffer is too small");
     *dst = p->registers++;
     p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
     p->types[*dst] = FOREVER_IR_TYPE_BOOL;
@@ -614,7 +617,11 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
         if (p->error) p->error->instruction_index = start;
         return 0;
     }
-    for (uint32_t i = p->registers; i < numeric.registers; i++) p->types[i] = FOREVER_IR_TYPE_F64;
+    for (uint32_t i = p->registers; i < numeric.registers; i++) {
+        if ((size_t)i >= p->type_capacity)
+            return fail(p->error, p->position, "Boolean register type buffer is too small");
+        p->types[i] = FOREVER_IR_TYPE_F64;
+    }
     p->position = numeric.position;
     p->count += numeric.count;
     p->registers = numeric.registers;
@@ -634,7 +641,11 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
     numeric.registers = p->registers;
     uint32_t rhs_first_register = p->registers;
     if (!compiler_expression(&numeric, &right)) return 0;
-    for (uint32_t i = rhs_first_register; i < numeric.registers; i++) p->types[i] = FOREVER_IR_TYPE_F64;
+    for (uint32_t i = rhs_first_register; i < numeric.registers; i++) {
+        if ((size_t)i >= p->type_capacity)
+            return fail(p->error, p->position, "Boolean register type buffer is too small");
+        p->types[i] = FOREVER_IR_TYPE_F64;
+    }
     p->position = numeric.position;
     p->count += numeric.count;
     p->registers = numeric.registers;
@@ -718,6 +729,7 @@ int forever_ir_compile_boolean_expression(const char *source,
     p.capacity = capacity;
     p.error = error;
     p.types = type_storage;
+    p.type_capacity = type_capacity;
     if (!boolean_or(&p, &result)) return 0;
     boolean_skip_space(&p);
     if (source[p.position] != '\0')
