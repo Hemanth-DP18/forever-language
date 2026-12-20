@@ -302,3 +302,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** The prior specification contained stale version claims and explicitly incomplete grammar notes. A single current contract is required before expanding compiler semantics or claiming portability.
 - **Compatibility:** This documentation decision changes no source syntax, runtime behavior, serialized data, or compiler ABI. Existing 1.x programs and the Python/native implementation split remain unchanged.
 - **Consequences:** Source-language changes must update FLS, relevant shared conformance fixtures, the feature-parity matrix, and an ADR when a durable design decision changes. The grammar still requires systematic parser/fixture validation before the conformance process can be considered complete.
+
+## ADR-0032 — Native conditional branch chains
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The native runtime supports ordered `elif` branches and the equivalent `else if` spelling in addition to `if/else`.
+- **Reason:** Conditional chains are part of the existing Forever reference syntax and should not create an avoidable Python/native portability gap.
+- **Semantics:** The initial condition and each reached `elif` condition are evaluated in order. The first truthy branch executes; later branches are skipped. The optional final `else` executes only when no earlier branch matched. Both spellings share the same block and error behavior.
+- **Validation:** The native conformance runner executes the shared `multiple-elif-branches` fixture and native-specific tests for `else if` and first-match behavior.
+- **Compatibility:** Additive native support; existing `.fr` programs and Python runtime behavior are unchanged.
