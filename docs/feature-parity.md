@@ -11,7 +11,7 @@
 | Lists and dictionaries | Implemented | Implemented | Shared subset |
 | Typed primitive/nested collections | Implemented | Implemented subset; native dictionary keys are string-only | Partial |
 | Arithmetic and comparisons | Implemented | Implemented subset | Partial |
-| if/else | Implemented | Implemented | Shared |
+| if / elif / else | Implemented | Implemented, including `else if` spelling | Shared |
 | while | Implemented | Implemented | Shared |
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
 | C-style three-part for | Implemented | Implemented | Shared; initializer, condition and increment are evaluated in order |
