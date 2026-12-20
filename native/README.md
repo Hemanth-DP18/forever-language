@@ -110,3 +110,8 @@ The native IR compiler also exposes `forever_ir_compile_boolean_program` for a B
 ### Forward-only typed control-flow IR
 
 Typed IR v1 now includes `BRANCH_FALSE_BOOL` and `JUMP`. Their `immediate` field is a forward instruction index; the conditional branch reads a BOOL register and jumps when it is false. The typed executor follows these edges instead of always executing the next instruction. The verifier checks target bounds, forward-only edges, and BOOL branch conditions. To keep verification sound while the IR v1 layout remains stable, this first control-flow subset requires all register definitions to occur before the first branch or jump; branch regions may consume those values and perform effects, but may not define new registers. Backward edges, loops, phi nodes and source-level `if/else` lowering are not yet exposed.
+
+
+### Source-level Boolean if/else subset
+
+The Boolean multi-statement compiler accepts one final `if (condition) { print expression } else { print expression }` statement. Both branch expressions are type-checked and computed before the branch; only their print effects are conditional. This preserves the current IR v1 rule that all register definitions precede control flow. The condition and branch expressions may use previously declared Boolean variables and numeric comparisons. Each block currently contains exactly one `print` statement. Nested conditionals, branch-local declarations/assignments, values merged out of branches, and statements after the conditional are not supported. This is a deliberately narrow first lowering, not full CFG/SSA support.
