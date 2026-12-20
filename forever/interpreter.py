@@ -57,6 +57,17 @@ def _validate_json_value(value, depth=0, active=None):
     raise ValueError(f"unsupported JSON value type: {type(value).__name__}")
 
 
+def _match_values_equal(left, right):
+    """Compare the primitive literal values permitted by match cases."""
+    if isinstance(left, bool) or isinstance(right, bool):
+        return isinstance(left, bool) and isinstance(right, bool) and left is right
+    if left is None or right is None:
+        return left is None and right is None
+    if isinstance(left, (int, float)) and isinstance(right, (int, float)):
+        return left == right
+    return isinstance(left, str) and isinstance(right, str) and left == right
+
+
 def _strict_json_loads(text):
     def reject_constant(value):
         raise ValueError(f"non-standard JSON constant: {value}")
@@ -362,6 +373,15 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         elif kind == "if":
             condition = self.evaluate(statement[1])
             body = statement[2] if condition else statement[3]
+            if body is not None:
+                self.run(body)
+        elif kind == "match":
+            selected = self.evaluate(statement[1])
+            body = statement[3]
+            for expected, case_body in statement[2]:
+                if _match_values_equal(selected, expected):
+                    body = case_body
+                    break
             if body is not None:
                 self.run(body)
         elif kind == "while":
