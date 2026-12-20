@@ -1,6 +1,6 @@
 # Pattern matching, destructuring and generators (v1.41)
 
-This document defines the v1.41 additions. Fixed-length list destructuring, structural match patterns (wildcard, nested list and binding patterns), and explicit collection iterators are implemented in the Python reference runtime and covered by tests. Lazy generator functions remain a design target; they are not implemented yet.
+This document defines the v1.41 additions. Fixed-length list destructuring, structural match patterns (wildcard, nested list and binding patterns), explicit collection iterators, and lazy `yield`-based generator functions are implemented in the Python reference runtime and covered by tests. Native C11 parity and full bytecode-compiler support remain outstanding.
 
 ## Structural match patterns
 
@@ -65,6 +65,8 @@ print end["done"]
 The existing `for (item in iterable)` loop can consume these iterators. Exhaustion remains stable on repeated `next` calls. Iterators are currently collection-backed; user-defined generator functions are not implemented.
 
 ## Lazy generators
+
+Implemented for top-level functions in the Python reference interpreter:
 
 ```fr
 fn countdown(start: int) {
