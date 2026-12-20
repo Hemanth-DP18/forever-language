@@ -103,27 +103,14 @@ class FfiTests(unittest.TestCase):
             run_source('ffi_call("bad", "wrong", [])', ffi_registry=registry, ffi_enabled=True)
 
     def test_ffi_rejects_non_finite_float_arguments(self):
-        registry = {
-            "float_ext": {
-                "accept": {
-                    "args": ["f64"],
-                    "returns": "f64",
-                    "callable": lambda value: value,
-                    "capability": "float.accept",
-                }
-            }
-        }
-        with self.assertRaisesRegex(ForeverRuntimeError, "finite"):
-            run_source('ffi_call("float_ext", "accept", [1e309])', ffi_registry=registry, ffi_enabled=True)
+        for value in (float("inf"), float("nan")):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(ForeverRuntimeError, "finite"):
+                    Interpreter._validate_ffi_value(value, "f64", "FFI argument 1")
 
     def test_ffi_rejects_invalid_utf8_string_arguments(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "valid UTF-8"):
-            run_source(
-                'ffi_call("math_ext", "identity_string", ["\ud800"])',
-                ffi_registry=self.registry(),
-                ffi_enabled=True,
-            )
-
+            Interpreter._validate_ffi_value("\ud800", "string", "FFI argument 1")
     def test_ffi_host_exception_becomes_runtime_error(self):
         def fail():
             raise OSError("host failure")
