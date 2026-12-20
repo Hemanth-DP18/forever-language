@@ -105,7 +105,7 @@ class CLITests(unittest.TestCase):
         import json
         def encode(message):
             body = json.dumps(message).encode("utf-8")
-            return f"Content-Length: {len(body)}\\r\\n\\r\\n".encode("ascii") + body
+            return f"Content-Length: {len(body)}\r\n\r\n".encode("ascii") + body
         payload = encode({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {}})
         payload += encode({"jsonrpc": "2.0", "method": "exit"})
         result = subprocess.run(
@@ -113,7 +113,7 @@ class CLITests(unittest.TestCase):
             input=payload, capture_output=True, check=False,
         )
         self.assertEqual(result.returncode, 0, result.stderr.decode("utf-8"))
-        header, body = result.stdout.split(b"\\r\\n\\r\\n", 1)
+        header, body = result.stdout.split(b"\r\n\r\n", 1)
         response = json.loads(body[:int(header.split(b":", 1)[1].strip())].decode("utf-8"))
         self.assertEqual(response["id"], 1)
         self.assertEqual(response["result"]["serverInfo"]["name"], "Forever Language Server")
