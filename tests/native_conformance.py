@@ -64,6 +64,20 @@ def main():
         ("remainder-by-zero-reports-operator-line", 'let x = 7\nlet y = 0\nlet z = x % y', None, "line 3: division by zero"),
     ]
 
+    # Exercise geometric buffer growth beyond the initial capacities.
+    growth_values = list(range(160))
+    growth_list_source = "let values = [" + ", ".join(map(str, growth_values)) + "]\\nprint values"
+    growth_list_expected = "[" + ", ".join(map(str, growth_values)) + "]"
+    growth_dict_entries = [f'"key_{i}": {i}' for i in range(48)]
+    growth_dict_source = "let values = {" + ", ".join(growth_dict_entries) + "}\\nprint values"
+    growth_dict_expected = "{" + ", ".join(f'"key_{i}": {i}' for i in range(48)) + "}"
+    long_text = "F" * 4096
+    native_cases.extend([
+        ("list-buffer-growth", growth_list_source, growth_list_expected, None),
+        ("dictionary-buffer-growth", growth_dict_source, growth_dict_expected, None),
+        ("long-string-token-growth", 'print "' + long_text + '"', long_text, None),
+    ])
+
     failures = []
     with tempfile.TemporaryDirectory(prefix="forever-native-conformance-") as temp:
         work = Path(temp)
