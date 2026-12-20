@@ -161,6 +161,44 @@
       "name": "continue-outside-loop",
       "source": "continue",
       "error_contains": "'continue' can only be used inside a loop"
+    },
+    {
+      "name": "match-number",
+      "source": "let value = 2\nmatch value {\n case 1 { print \"one\" }\n case 2 { print \"two\" }\n default { print \"other\" }\n}",
+      "output": [
+        "two"
+      ]
+    },
+    {
+      "name": "match-string-default",
+      "source": "match \"other\" {\n case \"ready\" { print \"ready\" }\n default { print \"fallback\" }\n}",
+      "output": [
+        "fallback"
+      ]
+    },
+    {
+      "name": "match-boolean-null",
+      "source": "match true {\n case false { print \"false\" }\n case true { print \"true\" }\n}",
+      "output": [
+        "true"
+      ]
+    },
+    {
+      "name": "match-negative-number",
+      "source": "match -2 {\n case -2 { print \"negative\" }\n default { print \"other\" }\n}",
+      "output": [
+        "negative"
+      ]
+    },
+    {
+      "name": "match-rejects-variable-case",
+      "source": "let expected = 1\nmatch 1 {\n case expected { print \"bad\" }\n}",
+      "error_contains": "Match cases must use literal values"
+    },
+    {
+      "name": "match-rejects-duplicate-default",
+      "source": "match 1 {\n default { print \"one\" }\n default { print \"two\" }\n}",
+      "error_contains": "only one default clause"
     }
   ]
 }
