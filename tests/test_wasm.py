@@ -74,7 +74,7 @@ while index < 5 {
 
 
     def test_checked_i64_arithmetic_emits_overflow_traps(self):
-        wat = compile_wat("let answer = (1 + 2) * (3 + 4)\\nprint answer")
+        wat = compile_wat("let answer = (1 + 2) * (3 + 4)\nprint answer")
         self.assertIn("unreachable", wat)
         self.assertIn("i64.xor", wat)
         self.assertIn("i64.div_s", wat)
