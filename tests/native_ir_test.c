@@ -183,6 +183,20 @@ int main(void) {
     };
     ok &= rejected(unknown, 1, 1, 0, "unknown", "reject unknown opcode");
 
+
+    const ForeverIRInstruction infinite_constant[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, INFINITY},
+        {FOREVER_IR_RETURN_F64, 0, 0, 0, 0.0}
+    };
+    ok &= rejected(infinite_constant, 2, 1, 0, "finite",
+                   "reject infinite IR constant");
+    const ForeverIRInstruction nan_constant[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, NAN},
+        {FOREVER_IR_RETURN_F64, 0, 0, 0, 0.0}
+    };
+    ok &= rejected(nan_constant, 2, 1, 0, "finite",
+                   "reject NaN IR constant");
+
     ForeverIRProgram wrong_version = {FOREVER_IR_VERSION + 1, 1, missing_return, 1};
     ok &= check(!forever_ir_verify(&wrong_version, &error) &&
                 strstr(error.message, "version") != NULL, "reject unsupported IR version");
