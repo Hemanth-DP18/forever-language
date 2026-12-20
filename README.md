@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.36.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.38.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -419,3 +419,8 @@ run_bytecode_source('let answer = 6 * 7\\nprint answer')
 ```
 
 The VM currently supports the bytecode compiler's documented subset. Unsupported source constructs fail during compilation before program execution. The tree-walking interpreter remains the compatibility reference. See [the VM notes](docs/bytecode-vm.md).
+
+
+## Native memory verification (v1.38)
+
+The native runtime's managed heap and process-lifetime allocation arena are now exercised by larger repeated-allocation stress cases. CI also runs the native smoke and conformance suites under AddressSanitizer and UndefinedBehaviorSanitizer with leak detection enabled. This verifies the covered execution paths; it is not a blanket guarantee of leak freedom.
