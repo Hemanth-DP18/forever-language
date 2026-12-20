@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.46.0 — Formatter and linter (in development)
+
+- Add deterministic, comment-preserving source formatting with check/write modes.
+- Add a linter combining gradual type diagnostics with conservative control-flow and no-effect warnings.
+- Add `forever fmt` and `forever lint` commands.
+- Exact nested source spans, unused-variable analysis, autofixes and configurable rules remain outstanding.
+
+
 ## 1.45.0 — Language Server Protocol (in development)
 
 - Add a dependency-free stdio JSON-RPC LSP server with initialize/shutdown/exit.
