@@ -260,3 +260,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Numeric parentheses are part of ordinary arithmetic syntax and should work around the complete left operand, while Boolean grouping must remain unambiguous. Bounded lookahead avoids changing the IR or introducing numeric truthiness.
 - **Compatibility:** Existing Boolean grouping, comparison precedence and public compiler APIs are unchanged. The scan is linear in the length of the current balanced group and does not recurse.
 - **Validation:** Native tests cover a parenthesized arithmetic left operand, nested numeric parentheses, a false comparison, and nested Boolean grouping combined with a numeric comparison.
+
+
+## ADR-0028 — Add a Boolean-only typed IR program compiler before branch IR
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add a separate typed Boolean statement compiler API supporting `let`, `var`, reassignment of mutable bindings, expression references, `print`, and a Boolean result. Keep the existing numeric program compiler and standalone Boolean expression API unchanged.
+- **Reason:** This establishes typed local binding and statement semantics without pretending linear IR can execute conditional branches. It avoids introducing control-flow instructions before the verifier and executor can validate them correctly.
+- **Compatibility:** Additive API only; existing IR v1 instructions and compiler entry points retain their behavior. Boolean variables resolve to immutable SSA register values; reassignment updates the source name's current register mapping.
+- **Limitations:** This increment is Boolean-only. Numeric/Boolean mixed local variables and source-level `if/else` remain unsupported by this API. Conditional control flow requires a later CFG-aware IR design.
