@@ -121,5 +121,45 @@ class PackageManagerTests(unittest.TestCase):
         self.assertEqual(verify_packages(self.root), [])
 
 
+    def test_manifest_symlink_escape_is_rejected(self):
+        outside = self.root.parent / (self.root.name + "-outside-manifest.json")
+        outside.write_text("{}", encoding="utf-8")
+        (self.root / "forever.json").unlink()
+        try:
+            (self.root / "forever.json").symlink_to(outside)
+        except (OSError, NotImplementedError):
+            outside.unlink(missing_ok=True)
+            self.skipTest("Symlinks are not supported on this platform")
+        with self.assertRaisesRegex(PackageError, "must not be a symlink"):
+            create_lock(self.root)
+        outside.unlink(missing_ok=True)
+
+    def test_registry_symlink_escape_is_rejected(self):
+        registry = self.root / ".forever" / "registry.json"
+        outside = self.root.parent / (self.root.name + "-outside-registry.json")
+        outside.write_text(registry.read_text(encoding="utf-8"), encoding="utf-8")
+        registry.unlink()
+        try:
+            registry.symlink_to(outside)
+        except (OSError, NotImplementedError):
+            outside.unlink(missing_ok=True)
+            self.skipTest("Symlinks are not supported on this platform")
+        with self.assertRaisesRegex(PackageError, "must not be a symlink"):
+            create_lock(self.root)
+        outside.unlink(missing_ok=True)
+
+    def test_install_rejects_symlinked_vendor_parent(self):
+        create_lock(self.root)
+        vendor = self.root / "vendor"
+        vendor.mkdir()
+        target = self.root / "other-vendor"
+        target.mkdir()
+        try:
+            (vendor / "math_tools").symlink_to(target, target_is_directory=True)
+        except (OSError, NotImplementedError):
+            self.skipTest("Symlinks are not supported on this platform")
+        with self.assertRaisesRegex(PackageError, "must not contain symlinks"):
+            install_packages(self.root)
+
 if __name__ == "__main__":
     unittest.main()
