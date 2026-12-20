@@ -100,3 +100,8 @@ if (forever_ir_execute_typed(&program, NULL, NULL, &result, &error)) {
 ```
 
 The typed IR executor implements Boolean negation and conjunction/disjunction with real BOOL values. forever_ir_compile_boolean_expression now lowers Boolean literals (true, false), numeric comparisons, grouping, !, && and || into a caller-owned typed IR program. Arithmetic within a comparison follows the numeric compiler's precedence; comparison operators are ==, !=, <, <=, > and >=. Logical precedence is ! then comparisons then && then ||. Parentheses group Boolean expressions; numeric subexpressions may use arithmetic parentheses, including around the entire comparison's left operand. Numeric truthiness and variable references are rejected. The linear IR evaluates both sides of && and ||; short-circuit semantics are not promised. Boolean variables in the multi-statement compiler and if/else remain future work.
+
+
+### Typed Boolean IR source programs
+
+The native IR compiler also exposes `forever_ir_compile_boolean_program` for a Boolean-only statement subset. It supports `let` and `var` declarations, Boolean reassignment of `var`, Boolean expressions using previously declared Boolean names, `print`, and a final Boolean result. This is a typed IR compiler API, not the full native source parser. It does not yet implement source-level `if/else` in this IR subset; control-flow opcodes and CFG verification remain a separate milestone.
