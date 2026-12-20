@@ -126,5 +126,26 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(message["error"]["code"], -32700)
 
 
+    def test_invalid_request_params_return_invalid_params(self):
+        _result, messages, _server = self.run_messages(
+            {"jsonrpc": "2.0", "id": 10, "method": "textDocument/completion", "params": []},
+            {"jsonrpc": "2.0", "method": "exit"},
+        )
+        self.assertEqual(messages[0]["error"]["code"], -32602)
+
+    def test_malformed_change_payload_is_ignored(self):
+        _result, messages, server = self.run_messages(
+            {"jsonrpc": "2.0", "method": "textDocument/didOpen", "params": {
+                "textDocument": {"uri": "file:///safe.fr", "version": 1, "text": "let x = 1"}
+            }},
+            {"jsonrpc": "2.0", "method": "textDocument/didChange", "params": {
+                "textDocument": {"uri": "file:///safe.fr", "version": "two"},
+                "contentChanges": "not-an-array",
+            }},
+            {"jsonrpc": "2.0", "method": "exit"},
+        )
+        self.assertEqual(len(messages), 1)
+        self.assertEqual(server.documents["file:///safe.fr"]["version"], 1)
+
 if __name__ == "__main__":
     unittest.main()
