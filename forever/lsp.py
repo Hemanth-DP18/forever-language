@@ -258,11 +258,9 @@ class LanguageServer:
         if current is None or not isinstance(changes, list) or not changes:
             return
         version = document.get("version")
-        if version is not None and (
-            not isinstance(version, int) or isinstance(version, bool)
-        ):
+        if not isinstance(version, int) or isinstance(version, bool):
             return
-        if version is not None and current["version"] is not None and version <= current["version"]:
+        if current["version"] is not None and version <= current["version"]:
             return
         if not isinstance(changes[-1], dict):
             return
