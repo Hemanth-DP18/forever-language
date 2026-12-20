@@ -72,7 +72,7 @@ int main(void) {
     };
     ForeverIRTypedProgram typed_bad = {good, wrong_numeric_type, 3};
     ok &= check(!forever_ir_verify_typed(&typed_bad, &error) &&
-                strstr(error.message, "destination must have F64") != NULL,
+                strstr(error.message, "arithmetic requires F64 destination") != NULL,
                 "reject Boolean annotation on numeric result register");
     typed_bad.register_types = valid_types;
     typed_bad.type_count = 2;
