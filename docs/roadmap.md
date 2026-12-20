@@ -70,7 +70,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Add a typed register metadata and verification boundary alongside stable IR v1.
 - [x] Add typed Boolean constants, numeric comparison opcodes, typed verification and typed execution.
 - [x] Add typed Boolean NOT, AND and OR operations with truth-table and type-mismatch tests.
-- Define Boolean source lowering and a full source type-checking boundary.
+- [x] Lower Boolean literals and logical expressions (!, &&, ||) into typed IR with precedence, grouping and strict rejection of numeric truthiness. Numeric comparisons in source expressions and a full source type-checking boundary remain open.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
 - Keep the Python reference runtime working during migration.
