@@ -48,6 +48,19 @@ typedef struct {
     char message[160];
 } ForeverIRError;
 
+/* Register types are metadata kept separate from the stable IR v1 instruction ABI. */
+typedef enum {
+    FOREVER_IR_TYPE_INVALID = 0,
+    FOREVER_IR_TYPE_F64 = 1,
+    FOREVER_IR_TYPE_BOOL = 2
+} ForeverIRType;
+
+typedef struct {
+    ForeverIRProgram program;
+    const ForeverIRType *register_types;
+    size_t type_count;
+} ForeverIRTypedProgram;
+
 /* A print callback returns nonzero on success and zero on failure. */
 typedef int (*ForeverIRPrintFn)(double value, void *context);
 
@@ -58,6 +71,15 @@ typedef int (*ForeverIRPrintFn)(double value, void *context);
  * modified. A valid program has exactly one final RETURN_F64 instruction.
  */
 int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
+
+/*
+ * Verify the type table associated with an otherwise valid IR v1 program.
+ * The table must contain exactly one entry per register. Current v1 opcodes
+ * define and consume F64 values only; BOOL is reserved for future typed ops.
+ * This check does not change execution or the layout of ForeverIRProgram.
+ */
+int forever_ir_verify_typed(const ForeverIRTypedProgram *program,
+                            ForeverIRError *error);
 
 /*
  * Compile a bounded numeric-expression subset of Forever source into IR v1.
