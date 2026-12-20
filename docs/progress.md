@@ -20,7 +20,7 @@
 | 1.37 | Blocked; blocker documented | Run [50582749325](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582749325) passed docs/contract CI; native VM implementation remains blocked by missing C AST and bytecode interchange | [PR #50](https://github.com/Hemanth-DP18/forever-language/pull/50) | Requires stable bytecode interchange or a C AST/lowering pipeline |
 | 1.38 | Implementation complete; PR open | Run [50583005317](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583005317): 262 Python tests; CLI; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan + leak detection — all passed | [PR #51](https://github.com/Hemanth-DP18/forever-language/pull/51) | Review/merge pending; sanitizer coverage is not proof of universal leak freedom |
 | 1.39 | Implementation complete; PR open | Run [50583294788](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583294788): 271 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #52](https://github.com/Hemanth-DP18/forever-language/pull/52) | Review/merge pending; inlining intentionally limited to pure single-return/literal-argument functions |
-| 1.40 | Not started | — | — | Generics, annotations, optional checker |
+| 1.40 | In progress | v1.39 optimizer CI passed; checker CI pending | — | Validate static diagnostics and CLI check command |
 | 1.41 | Not started | — | — | Pattern matching, destructuring, generators |
 | 1.42 | Not started | — | — | Packages, versions, lockfile, registry |
 | 1.43 | Not started | — | — | Permission-gated C FFI |
