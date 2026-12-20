@@ -67,6 +67,27 @@ def _match_values_equal(left, right):
         return left == right
     return isinstance(left, str) and isinstance(right, str) and left == right
 
+def _match_pattern(pattern, value):
+    """Return case-local bindings on success, or None when the pattern fails."""
+    kind = pattern[0]
+    if kind == "literal":
+        return {} if _match_values_equal(value, pattern[1]) else None
+    if kind == "wildcard":
+        return {}
+    if kind == "bind":
+        return {pattern[1]: value}
+    if kind == "list_pattern":
+        if not isinstance(value, list) or len(value) != len(pattern[1]):
+            return None
+        bindings = {}
+        for child, item in zip(pattern[1], value):
+            matched = _match_pattern(child, item)
+            if matched is None:
+                return None
+            bindings.update(matched)
+        return bindings
+    return None
+
 
 def _strict_json_loads(text):
     def reject_constant(value):
@@ -388,12 +409,24 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         elif kind == "match":
             selected = self.evaluate(statement[1])
             body = statement[3]
-            for expected, case_body in statement[2]:
-                if _match_values_equal(selected, expected):
+            bindings = {}
+            for pattern, case_body in statement[2]:
+                matched = _match_pattern(pattern, selected)
+                if matched is not None:
                     body = case_body
+                    bindings = matched
                     break
             if body is not None:
-                self.run(body)
+                if bindings:
+                    local_scope = dict(bindings)
+                    self.scopes.append(local_scope)
+                    try:
+                        self.run(body)
+                    finally:
+                        self.scopes.pop()
+                        self.scope_types.pop(id(local_scope), None)
+                else:
+                    self.run(body)
         elif kind == "while":
             self.loop_depth += 1
             try:
