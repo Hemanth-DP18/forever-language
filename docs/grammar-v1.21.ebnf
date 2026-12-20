@@ -33,7 +33,8 @@ type_name        = primitive_type
                   | "dict", "<", primitive_type, ",", type_name, ">" ;
 primitive_type   = "int" | "float" | "string" | "bool" ;
 assignment       = identifier, "=", expression
-                  | member_expression, "=", expression ;
+                  | member_assignment, "=", expression ;
+member_assignment = identifier, { method_suffix }, ".", identifier ;
 print_stmt       = "print", expression
                   | "print", "(", expression, ")" ;
 while_stmt       = "while", expression, block ;
@@ -55,8 +56,8 @@ comparison       = additive, { ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), additi
 additive         = multiplicative, { ( "+" | "-" ), multiplicative } ;
 multiplicative   = unary, { ( "*" | "/" | "%" ), unary } ;
 unary            = ( "+" | "-" | "not" ), unary | postfix ;
-postfix          = primary, { member_suffix | index_suffix } ;
-member_suffix    = ".", identifier, [ argument_list ] ;
+postfix          = primary, { method_suffix | index_suffix } ;
+method_suffix    = ".", identifier, [ argument_list ] ;
 argument_list    = "(", [ expression, { ",", expression } ], ")" ;
 index_suffix     = "[", expression, "]" ;
 primary          = number | string | "true" | "false" | "null"
@@ -73,9 +74,9 @@ SEP              = newline | ";" ;
 identifier       = ( unicode_letter | "_" ), { unicode_letter | unicode_digit | "_" } ;
 number           = digit, { digit }, [ ".", digit, { digit } ] ;
 string           = double_quoted_string | single_quoted_string ;
-double_quoted_string = '"', { string_character | escape }, '"' ;
-single_quoted_string = "'", { string_character | escape }, "'" ;
-escape           = "\\n" | "\\t" | "\\r" | "\\\\" | escaped_active_quote ;
+double_quoted_string = '"', { double_string_character | common_escape | '\\"' }, '"' ;
+single_quoted_string = "'", { single_string_character | common_escape | "\\'" }, "'" ;
+common_escape    = "\\n" | "\\t" | "\\r" | "\\\\" ;
 comment          = "#", { any_character_except_newline }
                   | "//", { any_character_except_newline } ;
 digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
@@ -84,7 +85,7 @@ digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
    Identifiers use Python's Unicode isalpha/isalnum behavior in the reference lexer.
    Numeric literals are decimal integer or decimal fraction only; exponent, hex and
    binary literals are not part of the 1.21.0 syntax. Strings cannot cross a newline.
-   An escaped quote must match the quote delimiter of that string literal.
+   Only the active quote delimiter may be escaped inside a string literal.
    The parser permits named-function calls and method calls, but not arbitrary
    function-valued expressions. Object field assignment is supported; indexed
    assignment is not. The parser's current print-call special case requires the
