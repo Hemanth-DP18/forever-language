@@ -149,8 +149,67 @@ def compile_main(argv=None):
     return 0
 
 
+def format_main(argv=None):
+    """Format a Forever source file."""
+    from .formatter import format_source
+    from .errors import ForeverError
+
+    parser = argparse.ArgumentParser(prog="forever fmt")
+    parser.add_argument("source")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--write", action="store_true", help="Rewrite the source file")
+    mode.add_argument("--check", action="store_true", help="Fail if formatting changes are needed")
+    arguments = parser.parse_args(argv)
+    path = Path(arguments.source)
+    try:
+        original = path.read_text(encoding="utf-8")
+        formatted = format_source(original)
+        if arguments.check:
+            if formatted != original:
+                print(f"{path}: formatting changes required", file=sys.stderr)
+                return 1
+        elif arguments.write:
+            path.write_text(formatted, encoding="utf-8")
+        else:
+            print(formatted, end="")
+    except (OSError, ForeverError, ValueError) as exc:
+        print(f"Forever formatter error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def lint_main(argv=None):
+    """Run static lints for a Forever source file."""
+    from .linter import lint_source
+    from .errors import ForeverError
+
+    parser = argparse.ArgumentParser(prog="forever lint")
+    parser.add_argument("source")
+    parser.add_argument("--strict", action="store_true", help="Return a failure status when warnings exist")
+    arguments = parser.parse_args(argv)
+    path = Path(arguments.source)
+    try:
+        source = path.read_text(encoding="utf-8")
+        diagnostics = lint_source(source)
+        for diagnostic in diagnostics:
+            print(
+                f"{path}:{diagnostic.line + 1}: {diagnostic.severity}: "
+                f"[{diagnostic.code}] {diagnostic.message}"
+            )
+    except (OSError, ForeverError, ValueError) as exc:
+        print(f"Forever linter error: {exc}", file=sys.stderr)
+        return 1
+    return 1 if arguments.strict and diagnostics else 0
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "fmt":
+        return format_main(arguments[1:])
+
+    if arguments and arguments[0] == "lint":
+        return lint_main(arguments[1:])
+
     if arguments and arguments[0] == "lsp":
         if len(arguments) != 1:
             print("Usage: forever lsp", file=sys.stderr)
