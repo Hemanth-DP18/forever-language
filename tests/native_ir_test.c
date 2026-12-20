@@ -22,6 +22,24 @@ static int rejected(const ForeverIRInstruction *instructions, size_t count,
                  strstr(error.message, expected_message) != NULL, name);
 }
 
+typedef struct {
+    double value;
+    int calls;
+} PrintCapture;
+
+static int capture_print(double value, void *context) {
+    PrintCapture *capture = (PrintCapture *)context;
+    capture->value = value;
+    capture->calls++;
+    return 1;
+}
+
+static int fail_print(double value, void *context) {
+    (void)value;
+    (void)context;
+    return 0;
+}
+
 int main(void) {
     int ok = 1;
     const ForeverIRInstruction valid[] = {
@@ -34,6 +52,26 @@ int main(void) {
     ForeverIRProgram good = {FOREVER_IR_VERSION, 3, valid, sizeof(valid)/sizeof(valid[0])};
     ForeverIRError error;
     ok &= check(forever_ir_verify(&good, &error), "valid numeric IR");
+
+    PrintCapture capture = {0.0, 0};
+    double result = -1.0;
+    ok &= check(forever_ir_execute(&good, capture_print, &capture, &result, &error),
+                "execute numeric IR");
+    ok &= check(result == 6.5, "executor returns arithmetic result");
+    ok &= check(capture.calls == 1 && capture.value == 6.5,
+                "executor emits print callback value");
+
+    result = -1.0;
+    ok &= check(!forever_ir_execute(&good, NULL, NULL, &result, &error) &&
+                strstr(error.message, "callback") != NULL,
+                "reject print without callback");
+    ok &= check(!forever_ir_execute(&good, fail_print, NULL, &result, &error) &&
+                error.instruction_index == 3 &&
+                strstr(error.message, "callback failed") != NULL,
+                "report print callback failure");
+    ok &= check(!forever_ir_execute(&good, capture_print, &capture, NULL, &error) &&
+                strstr(error.message, "result pointer") != NULL,
+                "reject null result pointer");
 
     const ForeverIRInstruction use_before_def[] = {
         {FOREVER_IR_ADD_F64, 1, 0, 0, 0.0},
