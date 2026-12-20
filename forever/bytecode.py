@@ -104,10 +104,12 @@ class BytecodeCompiler:
             for item in node[3]:
                 self.statement(item)
             self.emit("JUMP", start)
+            cleanup = len(self.instructions)
+            self.emit("ITER_END")
             end = len(self.instructions)
-            self.patch(next_item, (node[1], end))
+            self.patch(next_item, (node[1], cleanup))
             for jump in loop["breaks"]:
-                self.patch(jump, end)
+                self.patch(jump, cleanup)
             self.loop_stack.pop()
         elif kind == "break":
             self._require_loop("break")
