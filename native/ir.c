@@ -308,7 +308,6 @@ static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t r
     if (p->registers == UINT32_MAX) return compiler_fail(p, "IR register limit exceeded");
     *dst = p->registers++;
     p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
-    p->types[*dst] = FOREVER_IR_TYPE_BOOL;
     return 1;
 }
 static int compiler_expression(IRCompiler *p, uint32_t *result);
@@ -578,6 +577,7 @@ static int boolean_emit(IRBooleanCompiler *p, ForeverIROp op, uint32_t lhs,
         return fail(p->error, p->position, "IR register limit exceeded");
     *dst = p->registers++;
     p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
+    p->types[*dst] = FOREVER_IR_TYPE_BOOL;
     return 1;
 }
 static int boolean_match(IRBooleanCompiler *p, const char *token) {
