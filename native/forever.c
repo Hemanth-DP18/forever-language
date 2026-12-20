@@ -2373,7 +2373,7 @@ static void statement(Parser *p) {
                     is_word(p, "true") || is_word(p, "false") || is_word(p, "null") ||
                     (is_sym(p, "-") && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_NUM) ||
                     (is_sym(p, "+") && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_NUM);
-                if (!literal) { error_at(p, "match cases must use literal values"); break; }
+                if (!literal) { error_at(p, "Match cases must use literal values"); break; }
                 Value pattern = expression(p, 0);
                 size_t case_open = p->pos;
                 if (!is_sym(p, "{")) { error_at(p, "expected '{' after match case value"); break; }
