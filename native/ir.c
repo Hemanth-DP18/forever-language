@@ -662,6 +662,7 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
     numeric.capacity = p->capacity - p->count;
     numeric.registers = p->registers;
     numeric.error = p->error;
+    numeric.statement_mode = 1;
     if (!compiler_expression(&numeric, &left)) {
         if (p->error) p->error->instruction_index = start;
         return 0;
