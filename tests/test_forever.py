@@ -1003,5 +1003,104 @@ print next(cursor)["value"]
 print next(cursor)["done"]"""
         self.assertEqual(self.run_program(source), [1, True])
 
+    def test_namespaced_import_exposes_only_explicit_exports(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "math.fr").write_text("""let private_value = 99
+fn internal(value) { return value + 1 }
+export let version = 2
+export fn add(left, right) { return internal(left + right) }""", encoding="utf-8")
+            output = []
+            run_source('import "math.fr" as math\nprint math.version\nprint math.add(2, 3)', output=output.append, base_dir=root)
+            self.assertEqual(output, [2, 6])
+            with self.assertRaisesRegex(ForeverRuntimeError, "no member"):
+                run_source('import "math.fr" as math\nprint math.private_value', base_dir=root)
+
+    def test_namespaced_module_is_cached_across_repeated_imports(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "counter.fr").write_text("""let loaded = 0
+loaded = loaded + 1
+export let count = loaded""", encoding="utf-8")
+            output = []
+            source = 'import "counter.fr" as first\nimport "counter.fr" as second\nprint first.count\nprint second.count'
+            run_source(source, output=output.append, base_dir=root)
+            self.assertEqual(output, [1, 1])
+
+    def test_module_exports_must_be_top_level_and_unique(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "bad.fr").write_text("""export let value = 1
+export let value = 2""", encoding="utf-8")
+            with self.assertRaisesRegex(ForeverRuntimeError, "Duplicate export"):
+                run_source('import "bad.fr" as bad', base_dir=root)
+
+    def test_namespaced_module_cycles_are_reported(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "a.fr").write_text('import "b.fr" as b\nexport fn a() { return 1 }', encoding="utf-8")
+            (root / "b.fr").write_text('import "a.fr" as a\nexport fn b() { return 2 }', encoding="utf-8")
+            with self.assertRaisesRegex(ForeverRuntimeError, "Circular module import"):
+                run_source('import "a.fr" as a', base_dir=root)
+
+    def test_package_import_uses_locked_verified_namespace(self):
+        import json
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        from forever.packages import create_lock, install_packages, tree_digest
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "registry" / "math_tools" / "1.0.0"
+            source.mkdir(parents=True)
+            (source / "main.fr").write_text("export fn add(a, b) { return a + b }", encoding="utf-8")
+            (root / ".forever").mkdir()
+            registry = {"format": 1, "packages": {"math_tools": {"1.0.0": {
+                "source": "registry/math_tools/1.0.0", "entry": "main.fr", "sha256": tree_digest(source)
+            }}}}
+            (root / ".forever" / "registry.json").write_text(json.dumps(registry), encoding="utf-8")
+            manifest = {"format": 1, "name": "app", "version": "1.0.0", "dependencies": {"math_tools": "1.0.0"}}
+            (root / "forever.json").write_text(json.dumps(manifest), encoding="utf-8")
+            create_lock(root)
+            install_packages(root)
+            output = []
+            run_source('import "package:math_tools" as math\nprint math.add(4, 5)', output=output.append, base_dir=root)
+            self.assertEqual(output, [9])
+
+    def test_package_import_requires_namespace_alias(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "require a namespace alias"):
+            self.run_program('import "package:math_tools"')
+
+    def test_module_namespace_shares_host_tool_call_limit(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "tools.fr").write_text("""let bot = agent("helper", "use ping", ["ping"])
+export fn call_ping() { return agent_call(bot, "ping", []) }""", encoding="utf-8")
+            interpreter = Interpreter(output=lambda _value: None, project_root=root, tools={"ping": lambda: "pong"}, max_tool_calls=1)
+            statements = Parser(Lexer('import "tools.fr" as tools\nprint tools.call_ping()\nprint tools.call_ping()').tokenize()).parse()
+            with self.assertRaisesRegex(ForeverRuntimeError, "tool-call limit reached"):
+                interpreter.run(statements)
+
+    def test_namespaced_module_functions_resolve_relative_imports_lazily(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "lib").mkdir()
+            (root / "lib" / "helper.fr").write_text("export let value = 17", encoding="utf-8")
+            (root / "lib" / "main.fr").write_text('export fn read_value() { import "helper.fr" as helper; return helper.value }', encoding="utf-8")
+            output = []
+            run_source('import "lib/main.fr" as module\nprint module.read_value()', output=output.append, base_dir=root)
+            self.assertEqual(output, [17])
+
 if __name__ == "__main__":
     unittest.main()

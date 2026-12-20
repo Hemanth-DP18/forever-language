@@ -101,8 +101,36 @@ def run_repl(input_fn=input, output=print, error=None, base_dir=None):
             buffer.clear()
 
 
+def package_main(argv=None):
+    """Run offline package-management commands for the current Forever project."""
+    from .packages import PackageError, create_lock, install_packages, verify_packages
+
+    parser = argparse.ArgumentParser(prog="forever package")
+    parser.add_argument("command", choices=("lock", "install", "verify"))
+    parser.add_argument("--project-root", default=".", help="Forever project directory")
+    arguments = parser.parse_args(argv)
+    root = Path(arguments.project_root).resolve()
+    try:
+        if arguments.command == "lock":
+            lock = create_lock(root)
+            print(f"Forever package: locked {len(lock['packages'])} package(s)")
+        elif arguments.command == "install":
+            installed = install_packages(root)
+            print(f"Forever package: installed {len(installed)} package(s)")
+        else:
+            verified = verify_packages(root)
+            print(f"Forever package: verified {len(verified)} package(s)")
+    except (PackageError, OSError) as exc:
+        print(f"Forever package error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "package":
+        return package_main(arguments[1:])
+
     if arguments and arguments[0] == "check":
         if len(arguments) != 2:
             print("Usage: forever check program.fr", file=sys.stderr)

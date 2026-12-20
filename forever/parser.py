@@ -94,7 +94,14 @@ class Parser:
                     return ("match", selector, cases, default_body)
                 self.pos = saved_position
         if self.match("IMPORT"):
-            return ("import", self.expect("STRING").value)
+            module_path = self.expect("STRING").value
+            alias = self.expect("IDENT").value if self.match("AS") else None
+            return ("import", module_path, alias)
+        if self.match("EXPORT"):
+            declaration = self.statement()
+            if declaration[0] not in ("function", "let", "typed_let"):
+                raise ParseError("Only declarations can be exported.")
+            return ("export", declaration)
         if self.match("TRY"):
             try_body = self.block()
             while self.match("NEWLINE"):

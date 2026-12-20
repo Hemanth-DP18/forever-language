@@ -119,3 +119,15 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing list/string/dictionary foreach behavior and literal match behavior must remain unchanged. Generator functions are additive. The interpreter must reject `yield` outside a function and prevent a generator from being resumed after completion.
 - **Reason:** Structural patterns and lazy iteration add expressive control flow without requiring a new object/type system or eager collection expansion.
 - **Consequences:** Add parser diagnostics, runtime tests for atomic destructuring, nested patterns, scope isolation, lazy/resumed execution, early loop exit and exhaustion. Native C11 parity is not claimed until shared fixtures execute in the native runtime.
+
+## ADR-0014 — Reproducible local packages and explicit module exports
+
+- **Status:** Accepted for v1.42 design; implementation in progress
+- **Date:** 2026-12-20
+- **Decision:** Add a JSON project manifest `forever.json`, deterministic exact-version lockfile `forever.lock.json`, and a host-provided local registry index at `.forever/registry.json`. The first package workflow is offline by default: it resolves only packages already present in the local registry and installs verified source trees into `vendor/<name>/<version>/`.
+- **Manifest:** Contains a format version, project name/version, entry file, and dependency constraints. Dependency names are normalized; versions use a documented SemVer subset. The resolver selects the highest locally available version satisfying the declared range and records the exact version and SHA-256 tree digest.
+- **Lockfile:** Records the manifest digest, exact package versions, package entry files and content digests. Lock generation is deterministic. Install/verify must reject a stale manifest, missing package, path traversal, symlink escape or digest mismatch.
+- **Imports:** Keep `import "relative/path.fr"` unchanged. Add package imports by stable package identity and optional namespace alias. Package modules expose only declarations explicitly marked `export`; internal module names do not leak into the caller. Repeated imports reuse a cached module namespace; cycles are reported with the dependency chain.
+- **Registry and security:** The local registry is data supplied by the project/host, not an automatic network service. No HTTP access, shell commands, arbitrary install scripts, native build hooks or implicit code execution occur during resolution/install. A remote registry transport requires a separate permission and signature decision.
+- **Reason:** Deterministic package identity and content verification are prerequisites for safe modules, portable builds and later remote distribution.
+- **Consequences:** Preserve legacy imports and global behavior. Add tests for version selection, deterministic locks, stale manifests, tampered package trees, path/symlink escapes, export isolation, namespace calls, duplicate/circular dependencies and offline operation. Native package import parity is not claimed until shared fixtures are supported by the C11 runtime.

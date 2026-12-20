@@ -44,5 +44,38 @@ class CLITests(unittest.TestCase):
         self.assertEqual(__version__, "1.40.0")
 
 
+    def test_package_commands_lock_install_and_verify_empty_project(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "forever.json").write_text(json.dumps({
+                "format": 1, "name": "empty_app", "version": "1.0.0", "dependencies": {}
+            }), encoding="utf-8")
+            for command, expected in (("lock", "locked"), ("install", "installed"), ("verify", "verified")):
+                result = subprocess.run(
+                    [sys.executable, "-m", "forever.cli", "package", command, "--project-root", directory],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(expected, result.stdout)
+            self.assertTrue((root / "forever.lock.json").is_file())
+
+    def test_package_install_rejects_stale_lockfile(self):
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manifest = {"format": 1, "name": "empty_app", "version": "1.0.0", "dependencies": {}}
+            path = root / "forever.json"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            subprocess.run([sys.executable, "-m", "forever.cli", "package", "lock", "--project-root", directory], check=True, capture_output=True, text=True)
+            manifest["version"] = "1.0.1"
+            path.write_text(json.dumps(manifest), encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "forever.cli", "package", "install", "--project-root", directory],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("Lockfile is stale", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()

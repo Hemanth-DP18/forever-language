@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.40.0  
+**Baseline:** Forever 1.42.0 development branch (main remains at 1.22.0)  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -28,13 +28,13 @@ The roadmap follows the project's priority order. Core language work receives th
 
 Deliver incrementally, with shared tests and matching diagnostics:
 
-1. Loop control and selection: [x] foreach over lists, strings and dictionaries plus break/continue parity; [x] literal match with primitive cases and default in both runtimes; [x] native C-style three-part for parity; [ ] general destructuring/type-pattern matching.
+1. Loop control and selection: [x] foreach over lists, strings and dictionaries plus break/continue parity; [x] literal match with primitive cases and default in both runtimes; [x] native C-style three-part for parity; [x] fixed-length list destructuring and structural list patterns in Python; [ ] native structural-pattern parity.
 2. Numeric and binary data: explicit-width integers, floating-point semantics, bytes, bitwise operators and radix literals.
 3. Text: slicing, formatting, interpolation and fully specified Unicode behavior.
 4. Data types: tuples, sets, optionals, enums and structs.
 5. Functions: function values, lambdas, closures and higher-order calls.
 6. Generics: collection and function type parameters with compile-time or well-defined runtime checking.
-7. Modules: explicit exports, package manifest, dependency/version resolution and deterministic import behavior.
+7. Modules: [x] explicit function/variable exports, namespace imports, project manifest, direct local-registry version resolution, deterministic lockfile and SHA-256 install verification in Python; [ ] transitive dependency solving, remote registry/signatures and native package-import parity.
 8. Errors: structured error values, source spans, line/column diagnostics and stack traces.
 9. Concurrency: a small, deterministic task/channel model with documented cancellation and failure propagation.
 10. Formal language definition: complete EBNF plus normative lexical, typing, evaluation and error semantics.
