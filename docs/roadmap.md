@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.38.0  
+**Baseline:** Forever 1.39.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
