@@ -11,12 +11,15 @@ from .parser import Parser
 class ForeverSession:
     """Execute successive .fr snippets in one shared program environment."""
 
-    def __init__(self, output=print, base_dir=None, tools=None, max_tool_calls=100):
+    def __init__(self, output=print, base_dir=None, tools=None, max_tool_calls=100, ffi_registry=None, ffi_enabled=False, max_ffi_calls=100):
         self.interpreter = Interpreter(
             output=output,
             project_root=Path(base_dir or Path.cwd()).resolve(),
             tools=tools,
             max_tool_calls=max_tool_calls,
+            ffi_registry=ffi_registry,
+            ffi_enabled=ffi_enabled,
+            max_ffi_calls=max_ffi_calls,
         )
         self.context_engine = ContextEngine(self.interpreter)
 
