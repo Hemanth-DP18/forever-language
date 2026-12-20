@@ -71,7 +71,10 @@ def _safe_path(root, relative, label):
 
 def tree_digest(directory):
     """Hash sorted relative file names and bytes; reject links and special files."""
-    directory = Path(directory).resolve()
+    raw_directory = Path(directory)
+    if raw_directory.is_symlink():
+        raise PackageError(f"Package tree root is a symlink: {raw_directory}")
+    directory = raw_directory.resolve()
     if not directory.is_dir():
         raise PackageError(f"Package source is not a directory: {directory}")
     digest = hashlib.sha256()
@@ -102,9 +105,20 @@ def tree_digest(directory):
     return digest.hexdigest()
 
 
+
+def _project_file(root, relative):
+    root = Path(root).resolve()
+    path = root / relative
+    if path.is_symlink():
+        raise PackageError(f"Project metadata file must not be a symlink: {relative}")
+    resolved = path.resolve()
+    if not resolved.is_relative_to(root) or not path.parent.resolve().is_relative_to(root):
+        raise PackageError(f"Project metadata path escapes the project directory: {relative}")
+    return path
+
 def load_manifest(root):
     root = Path(root).resolve()
-    raw, manifest = _read_json(root / "forever.json", "project manifest")
+    raw, manifest = _read_json(_project_file(root, "forever.json"), "project manifest")
     if not isinstance(manifest, dict) or manifest.get("format") != 1:
         raise PackageError("forever.json must be an object with format: 1")
     name = manifest.get("name")
@@ -130,7 +144,7 @@ def load_manifest(root):
 
 
 def load_registry(root):
-    _, registry = _read_json(Path(root).resolve() / ".forever" / "registry.json", "local registry")
+    _, registry = _read_json(_project_file(root, ".forever/registry.json"), "local registry")
     if not isinstance(registry, dict) or registry.get("format") != 1:
         raise PackageError("Local registry must be an object with format: 1")
     packages = registry.get("packages")
@@ -182,13 +196,13 @@ def create_lock(root):
         "packages": resolved,
     }
     content = (json.dumps(lock, sort_keys=True, indent=2) + "\n").encode("utf-8")
-    (root / "forever.lock.json").write_bytes(content)
+    _project_file(root, "forever.lock.json").write_bytes(content)
     return lock
 
 
 def load_lock(root):
     root = Path(root).resolve()
-    _, lock = _read_json(root / "forever.lock.json", "package lockfile")
+    _, lock = _read_json(_project_file(root, "forever.lock.json"), "package lockfile")
     if not isinstance(lock, dict) or lock.get("format") != 1 or not isinstance(lock.get("packages"), list):
         raise PackageError("forever.lock.json has an unsupported format")
     manifest_raw, _ = load_manifest(root)
@@ -232,10 +246,17 @@ def install_packages(root):
             raise PackageError(f"Registry metadata changed for {item['name']}@{item['version']}")
         prepared.append((item, source))
     vendor = root / "vendor"
+    if vendor.is_symlink():
+        raise PackageError("Install destination must not be a symlink")
     vendor.mkdir(exist_ok=True)
     installed = []
     for item, source in prepared:
-        destination = _safe_path(root, f"vendor/{item['name']}/{item['version']}", "Install destination")
+        destination_relative = f"vendor/{item['name']}/{item['version']}"
+        raw_destination = root / destination_relative
+        raw_parent = raw_destination.parent
+        if raw_parent.is_symlink() or raw_destination.is_symlink():
+            raise PackageError(f"Install destination must not contain symlinks: {destination_relative}")
+        destination = _safe_path(root, destination_relative, "Install destination")
         destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.exists():
             if tree_digest(destination) != item["sha256"]:
