@@ -142,3 +142,13 @@ This file records durable language and implementation decisions. New records are
 - **Native boundary:** The C11 host API will accept an explicitly constructed function table and per-entry signatures. It must not load libraries or expose pointers unless a later ADR defines a memory-safe ownership model.
 - **Reason:** FFI is inherently powerful; host-controlled registration provides interoperability without allowing an untrusted program to expand its own authority.
 - **Consequences:** Add denial-by-default, allowlist, signature, range, UTF-8, result-validation, budget, audit and module-isolation tests. Python FFI support does not imply native C11 parity.
+## ADR-0016 — Conservative WebAssembly Text backend
+
+- **Status:** Accepted for v1.44 initial backend
+- **Date:** 2026-12-20
+- **Decision:** Start with deterministic WebAssembly Text (WAT) output for a deliberately small numeric subset instead of pretending the entire dynamic language can be compiled. The first backend emits an exported `_start` function and imports `env.print_i64` for output.
+- **Supported subset:** signed 64-bit integer and Boolean values; local declarations/assignments; addition, subtraction, multiplication, comparisons and unary operators; if/else, while, C-style for, break/continue and numeric print.
+- **Unsupported constructs:** strings, floats, null, lists/dictionaries, functions/generators, classes, modules, FFI, dynamic values, foreach and operations whose semantics cannot yet be preserved. The compiler must fail with a named diagnostic, never silently approximate.
+- **Execution model:** WAT is an intermediate artifact. This milestone does not bundle a WASM engine, validator, binary encoder or WASI runtime. The host must provide the `env.print_i64` import.
+- **Reason:** A small, explicit and testable target creates a stable path to a real portable backend while preserving language semantics.
+- **Consequences:** Tests validate generated WAT structure, control-flow labels, unsupported-feature diagnostics and CLI output. Binary emission, runtime imports and broader type support require later milestones.

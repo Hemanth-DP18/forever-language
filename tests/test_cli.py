@@ -77,5 +77,29 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 1)
             self.assertIn("Lockfile is stale", result.stderr)
 
+    def test_compile_wasm_cli_writes_wat_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "main.fr"
+            output = root / "main.wat"
+            source.write_text("let answer = 40 + 2\nprint answer", encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "forever.cli", "compile", "--target", "wasm", str(source), "-o", str(output)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn("i64.add", output.read_text(encoding="utf-8"))
+
+    def test_compile_wasm_cli_reports_unsupported_program(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "main.fr"
+            source.write_text('print "not supported"', encoding="utf-8")
+            result = subprocess.run(
+                [sys.executable, "-m", "forever.cli", "compile", "--target", "wasm", str(source)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn("WASM target", result.stderr)
+
 if __name__ == "__main__":
     unittest.main()

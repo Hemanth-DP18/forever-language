@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.44.0 — Native/WASM compilation targets (in development)
+
+- Add a conservative WebAssembly Text backend for signed 64-bit integer and Boolean programs.
+- Support local variables, basic arithmetic/comparisons, if/else, while, C-style for, break/continue and numeric output.
+- Add `forever compile --target wasm` to emit `.wat`.
+- Reject unsupported constructs explicitly; binary WASM emission, validation, WASI, strings, floats, functions, modules and native parity remain outstanding.
+
+
 ## 1.43.0 — Permission-gated C FFI (in development)
 
 - Add host-registered `ffi_call(library, symbol, arguments)` to the Python reference runtime.
