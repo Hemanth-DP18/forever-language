@@ -117,5 +117,5 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 
 - [x] Boolean names in a typed multi-statement IR source program.
 - [x] Immutable `let`, mutable `var`, reassignment, Boolean expression use, and typed Boolean printing.
-- [ ] Branch and jump IR with control-flow-aware verification and execution.
+- [x] Add forward-only conditional branch and jump instructions to typed IR, with target/type checks and execution tests.\n- [ ] Add source-level `if/else` lowering and broaden CFG verification for branch-local values.
 - [ ] Compile `if/else` source statements to verified control flow.
