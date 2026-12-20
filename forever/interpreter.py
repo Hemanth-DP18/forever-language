@@ -898,9 +898,12 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return_type = metadata.get("returns")
                 callable_value = metadata.get("callable")
                 capability = metadata.get("capability")
-                if not isinstance(argument_types, (list, tuple)) or any(item not in allowed_types - {"void"} for item in argument_types):
+                if (
+                    not isinstance(argument_types, (list, tuple))
+                    or any(not isinstance(item, str) or item not in allowed_types - {"void"} for item in argument_types)
+                ):
                     raise ValueError(f"Invalid argument signature for FFI symbol {library}.{symbol}")
-                if return_type not in allowed_types or not callable(callable_value):
+                if not isinstance(return_type, str) or return_type not in allowed_types or not callable(callable_value):
                     raise ValueError(f"Invalid return type or host callable for FFI symbol {library}.{symbol}")
                 if not isinstance(capability, str) or not capability:
                     raise ValueError(f"FFI symbol {library}.{symbol} requires a capability label")
@@ -922,7 +925,10 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if type_name == "f64":
             if isinstance(value, bool) or not isinstance(value, (int, float)):
                 raise ForeverRuntimeError(f"{label} must be a 64-bit number")
-            converted = float(value)
+            try:
+                converted = float(value)
+            except (OverflowError, ValueError) as exc:
+                raise ForeverRuntimeError(f"{label} must be finite") from exc
             if not math.isfinite(converted):
                 raise ForeverRuntimeError(f"{label} must be finite")
             return converted
