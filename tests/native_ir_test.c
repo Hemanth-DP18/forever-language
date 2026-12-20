@@ -49,6 +49,7 @@ static int fail_print(double value, void *context) {
 
 int main(void) {
     int ok = 1;
+    const ForeverIRType bool_types[] = {FOREVER_IR_TYPE_BOOL};
     const ForeverIRInstruction valid[] = {
         {FOREVER_IR_CONST_F64, 0, 0, 0, 2.5},
         {FOREVER_IR_CONST_F64, 1, 0, 0, 4.0},
@@ -162,7 +163,6 @@ int main(void) {
         {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
         {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
     };
-    const ForeverIRType bool_types[] = {FOREVER_IR_TYPE_BOOL};
     ForeverIRTypedProgram bool_program = {
         {FOREVER_IR_VERSION, 1, bool_ir, 2}, bool_types, 1
     };
