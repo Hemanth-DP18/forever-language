@@ -151,6 +151,13 @@ def compile_main(argv=None):
 
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "lsp":
+        if len(arguments) != 1:
+            print("Usage: forever lsp", file=sys.stderr)
+            return 2
+        from .lsp import serve_lsp
+        return serve_lsp()
+
     if arguments and arguments[0] == "compile":
         return compile_main(arguments[1:])
 
