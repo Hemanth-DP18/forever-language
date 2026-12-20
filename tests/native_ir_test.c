@@ -116,6 +116,37 @@ int main(void) {
     ok &= check(forever_ir_execute(&subtraction_program, NULL, NULL, &result, &error) &&
                 result == 5.0, "execute IR subtraction opcode");
 
+    result = -1.0;
+    ok &= check(forever_ir_compile_numeric_expression("2 + 3 * 4",
+                compiled_storage, 32, &compiled, &error) &&
+                forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                result == 14.0, "multiplication has higher precedence than addition");
+    result = -1.0;
+    ok &= check(forever_ir_compile_numeric_expression("(2 + 3) * 4",
+                compiled_storage, 32, &compiled, &error) &&
+                forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                result == 20.0, "parentheses override arithmetic precedence");
+    result = -1.0;
+    ok &= check(forever_ir_compile_numeric_expression("20 / 5 / 2",
+                compiled_storage, 32, &compiled, &error) &&
+                forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                result == 2.0, "division is left associative");
+    result = -1.0;
+    ok &= check(forever_ir_compile_numeric_expression("10 - 6 / 2",
+                compiled_storage, 32, &compiled, &error) &&
+                forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                result == 7.0, "subtraction respects multiplication precedence");
+    ok &= check(forever_ir_compile_numeric_expression("1 / 0",
+                compiled_storage, 32, &compiled, &error) &&
+                !forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                strstr(error.message, "division by zero") != NULL,
+                "division by zero is a runtime error");
+    ok &= check(forever_ir_compile_numeric_expression("1e308 * 1e308",
+                compiled_storage, 32, &compiled, &error) &&
+                !forever_ir_execute(&compiled, NULL, NULL, &result, &error) &&
+                strstr(error.message, "not finite") != NULL,
+                "reject non-finite arithmetic result");
+
     const ForeverIRInstruction use_before_def[] = {
         {FOREVER_IR_ADD_F64, 1, 0, 0, 0.0},
         {FOREVER_IR_RETURN_F64, 0, 1, 0, 0.0}
