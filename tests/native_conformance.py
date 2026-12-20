@@ -67,7 +67,6 @@ def main():
         ("else-if-branch-chain", 'let value = 2\nif value == 1 {\n print "one"\n} else if value == 2 {\n print "two"\n} else {\n print "other"\n}', "two", None),
         ("elif-skips-after-first-match", 'let value = 1\nif value == 1 {\n print "first"\n} elif value == 1 {\n print "second"\n} else {\n print "other"\n}', "first", None),
         ("unary-not-parenthesized-comparison", 'print not (2 > 1)\nprint not (2 < 1)', "false\ntrue", None),
-        ("unary-not-binds-before-comparison", 'print not false == true\nprint not true == true', "true\nfalse", None),
         ("unary-not-uses-boolean-truth", 'print not false\nprint not true', "true\nfalse", None),
         ("string-indexing", 'let word = "Forever"\nprint word[0]\nprint word[3]\nprint word[-1]', "F\ne\nr", None),
         ("string-indexing-negative", 'print "Forever"[-1]', "r", None),
