@@ -345,6 +345,17 @@ int forever_ir_compile_program(const char *source,
             p.variable_count++;
             last_value = value;
             have_value = 1;
+        } else if (compiler_match_keyword(&p, "print")) {
+            if (!compiler_expression(&p, &value)) return 0;
+            compiler_skip_space(&p);
+            if (p.source[p.position] != ';')
+                return compiler_fail(&p, "expected ';' after print statement");
+            p.position++;
+            if (p.count >= p.capacity)
+                return compiler_fail(&p, "IR instruction buffer is too small");
+            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_F64, 0, value, 0, 0.0};
+            last_value = value;
+            have_value = 1;
         } else if (compiler_identifier_start(p.source[p.position])) {
             int variable_index;
             if (!compiler_read_identifier(&p, name, sizeof(name))) return 0;
@@ -363,17 +374,6 @@ int forever_ir_compile_program(const char *source,
                 return compiler_fail(&p, "expected ';' after assignment");
             p.position++;
             p.variables[variable_index].reg = value;
-            last_value = value;
-            have_value = 1;
-        } else if (compiler_match_keyword(&p, "print")) {
-            if (!compiler_expression(&p, &value)) return 0;
-            compiler_skip_space(&p);
-            if (p.source[p.position] != ';')
-                return compiler_fail(&p, "expected ';' after print statement");
-            p.position++;
-            if (p.count >= p.capacity)
-                return compiler_fail(&p, "IR instruction buffer is too small");
-            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_F64, 0, value, 0, 0.0};
             last_value = value;
             have_value = 1;
         } else {
