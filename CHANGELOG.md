@@ -4,6 +4,7 @@
 
 ### Added
 - Native foreach loops over lists, UTF-8 strings by Unicode code point, and dictionary keys in insertion order.
+- Native C-style three-part for loops with initializer, condition and increment, including break/continue semantics.
 - Native break and continue support targeting the nearest active loop.
 - Literal match statements in both Python and C11 runtimes, with primitive case labels, optional unique default, first-match selection and no fallthrough.
 - Shared conformance fixtures for loop control, Unicode iteration, match behavior, diagnostics and contextual identifier compatibility.
