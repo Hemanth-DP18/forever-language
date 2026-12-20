@@ -1,0 +1,43 @@
+# Permission-gated C FFI (v1.43)
+
+## Design
+
+Forever does not let source code load arbitrary shared libraries or search for arbitrary native symbols. The host application registers a fixed set of logical libraries and functions before execution.
+
+FFI is disabled by default. The host must explicitly enable the capability and provide the registry. A Forever program cannot enable it, add registry entries or raise its call budget.
+
+## Source API
+
+```fr
+let result = ffi_call("math_ext", "add_i64", [20, 22])
+print result
+```
+
+The source names only a registered logical library and symbol. It does not provide a filesystem path, memory address or raw function pointer.
+
+## Host registry contract
+
+Each registered symbol declares:
+
+- argument types and exact arity;
+- return type;
+- a capability label for host policy and audit;
+- the host callable implementation.
+
+Initial ABI types are `i64`, `f64`, `bool`, `string` and `void`. Integer ranges, finite floats, exact Booleans and valid UTF-8 strings are checked on both sides of the call. No implicit conversions occur.
+
+## Security constraints
+
+- FFI disabled unless the embedding host opts in.
+- No `dlopen`, arbitrary symbol lookup, path-based library loading or native install/build hooks.
+- No raw pointers, callbacks, structs, unions, variadic calls or function pointers.
+- Per-host call budget shared by all module namespaces.
+- Audit entries record library, symbol and capability label; argument values are not recorded.
+- Host exceptions are converted to Forever runtime errors.
+- The C11 implementation must use an explicit host function table; Python support does not imply native support.
+
+## Completion gates
+
+Tests must cover default denial, unregistered library/symbol, wrong arity, invalid argument/return types, integer overflow, non-finite floats, malformed Unicode, host failure, call budget exhaustion, audit records and shared limits across module namespaces.
+
+Out of scope: arbitrary dynamic loading, pointer ownership, memory mapping, callbacks, async FFI, struct layout, C++ ABI, native build plugins and remote library retrieval.
