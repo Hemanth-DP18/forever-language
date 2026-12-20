@@ -551,6 +551,142 @@ int forever_ir_compile_program(const char *source,
     return 1;
 }
 
+
+typedef struct {
+    const char *source;
+    size_t position;
+    size_t depth;
+    ForeverIRInstruction *storage;
+    size_t capacity;
+    size_t count;
+    uint32_t registers;
+    ForeverIRError *error;
+} IRBooleanCompiler;
+
+static void boolean_skip_space(IRBooleanCompiler *p) {
+    while (p->source[p->position] == ' ' || p->source[p->position] == '\\t' ||
+           p->source[p->position] == '\\r' || p->source[p->position] == '\\n')
+        p->position++;
+}
+static int boolean_emit(IRBooleanCompiler *p, ForeverIROp op, uint32_t lhs,
+                        uint32_t rhs, double immediate, uint32_t *dst) {
+    if (p->count >= p->capacity)
+        return fail(p->error, p->position, "IR instruction buffer is too small");
+    if (p->registers == UINT32_MAX)
+        return fail(p->error, p->position, "IR register limit exceeded");
+    *dst = p->registers++;
+    p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
+    return 1;
+}
+static int boolean_match(IRBooleanCompiler *p, const char *token) {
+    size_t n = strlen(token);
+    boolean_skip_space(p);
+    if (strncmp(p->source + p->position, token, n) != 0) return 0;
+    p->position += n;
+    return 1;
+}
+static int boolean_keyword(IRBooleanCompiler *p, const char *word) {
+    size_t n = strlen(word);
+    boolean_skip_space(p);
+    if (strncmp(p->source + p->position, word, n) != 0) return 0;
+    char next = p->source[p->position + n];
+    if ((next >= 'a' && next <= 'z') || (next >= 'A' && next <= 'Z') ||
+        (next >= '0' && next <= '9') || next == '_') return 0;
+    p->position += n;
+    return 1;
+}
+static int boolean_or(IRBooleanCompiler *p, uint32_t *result);
+static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
+    boolean_skip_space(p);
+    if (p->source[p->position] == '(') {
+        if (p->depth >= 256)
+            return fail(p->error, p->position, "Boolean expression nesting limit exceeded");
+        p->depth++;
+        p->position++;
+        if (!boolean_or(p, result)) return 0;
+        boolean_skip_space(p);
+        if (p->source[p->position] != ')')
+            return fail(p->error, p->position, "expected ')' in Boolean expression");
+        p->position++;
+        p->depth--;
+        return 1;
+    }
+    if (boolean_keyword(p, "true"))
+        return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 1.0, result);
+    if (boolean_keyword(p, "false"))
+        return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 0.0, result);
+    return fail(p->error, p->position, "expected true, false or '(' in Boolean expression");
+}
+static int boolean_unary(IRBooleanCompiler *p, uint32_t *result) {
+    boolean_skip_space(p);
+    if (boolean_match(p, "!")) {
+        uint32_t operand = 0;
+        if (!boolean_unary(p, &operand)) return 0;
+        return boolean_emit(p, FOREVER_IR_NOT_BOOL, operand, 0, 0.0, result);
+    }
+    return boolean_primary(p, result);
+}
+static int boolean_and(IRBooleanCompiler *p, uint32_t *result) {
+    if (!boolean_unary(p, result)) return 0;
+    for (;;) {
+        uint32_t rhs = 0, combined = 0;
+        boolean_skip_space(p);
+        if (p->source[p->position] != '&' || p->source[p->position + 1] != '&') return 1;
+        p->position += 2;
+        if (!boolean_unary(p, &rhs) ||
+            !boolean_emit(p, FOREVER_IR_AND_BOOL, *result, rhs, 0.0, &combined)) return 0;
+        *result = combined;
+    }
+}
+static int boolean_or(IRBooleanCompiler *p, uint32_t *result) {
+    if (!boolean_and(p, result)) return 0;
+    for (;;) {
+        uint32_t rhs = 0, combined = 0;
+        boolean_skip_space(p);
+        if (p->source[p->position] != '|' || p->source[p->position + 1] != '|') return 1;
+        p->position += 2;
+        if (!boolean_and(p, &rhs) ||
+            !boolean_emit(p, FOREVER_IR_OR_BOOL, *result, rhs, 0.0, &combined)) return 0;
+        *result = combined;
+    }
+}
+
+int forever_ir_compile_boolean_expression(const char *source,
+                                          ForeverIRInstruction *storage,
+                                          size_t capacity,
+                                          ForeverIRType *type_storage,
+                                          size_t type_capacity,
+                                          ForeverIRTypedProgram *out_program,
+                                          ForeverIRError *error) {
+    IRBooleanCompiler p = {0};
+    uint32_t result = 0;
+    if (error) { error->instruction_index = 0; error->message[0] = '\\0'; }
+    if (out_program) memset(out_program, 0, sizeof(*out_program));
+    if (!source || !storage || capacity == 0 || !type_storage || !out_program)
+        return fail(error, 0, "invalid Boolean compiler argument");
+    p.source = source;
+    p.storage = storage;
+    p.capacity = capacity;
+    p.error = error;
+    if (!boolean_or(&p, &result)) return 0;
+    boolean_skip_space(&p);
+    if (source[p.position] != '\\0')
+        return fail(error, p.position, "unexpected token in Boolean expression");
+    if (p.count >= p.capacity)
+        return fail(error, p.position, "IR instruction buffer is too small");
+    p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_BOOL, 0, result, 0, 0.0};
+    if (type_capacity < (size_t)p.registers)
+        return fail(error, p.position, "Boolean register type buffer is too small");
+    for (uint32_t i = 0; i < p.registers; i++) type_storage[i] = FOREVER_IR_TYPE_BOOL;
+    out_program->program.version = FOREVER_IR_VERSION;
+    out_program->program.register_count = p.registers;
+    out_program->program.instructions = storage;
+    out_program->program.instruction_count = p.count;
+    out_program->register_types = type_storage;
+    out_program->type_count = p.registers;
+    return 1;
+}
+
 int forever_ir_compile_numeric_expression(const char *source,
                                           ForeverIRInstruction *storage,
                                           size_t capacity,
