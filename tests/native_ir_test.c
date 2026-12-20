@@ -47,7 +47,48 @@ static int fail_print(double value, void *context) {
     return 0;
 }
 
+
+static int run_boolean_source(const char *source, int expected, const char *name) {
+    ForeverIRInstruction instructions[128];
+    ForeverIRType types[128];
+    ForeverIRTypedProgram program;
+    ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRError error;
+    int compiled = forever_ir_compile_boolean_expression(source, instructions, 128,
+                                                          types, 128, &program, &error);
+    if (!compiled) {
+        fprintf(stderr, "Boolean compile error for %s: %s\\n", source, error.message);
+        return check(0, name);
+    }
+    int executed = forever_ir_execute_typed(&program, NULL, NULL, &result, &error);
+    return check(executed && result.type == FOREVER_IR_TYPE_BOOL &&
+                 result.as.boolean == expected, name);
+}
+
+static int reject_boolean_source(const char *source, const char *name) {
+    ForeverIRInstruction instructions[128];
+    ForeverIRType types[128];
+    ForeverIRTypedProgram program;
+    ForeverIRError error;
+    int compiled = forever_ir_compile_boolean_expression(source, instructions, 128,
+                                                          types, 128, &program, &error);
+    return check(!compiled && program.program.instructions == NULL, name);
+}
+
 int main(void) {
+    ok &= run_boolean_source("true", 1, "compile and execute true literal");
+    ok &= run_boolean_source("false", 0, "compile and execute false literal");
+    ok &= run_boolean_source("!false", 1, "compile unary Boolean NOT");
+    ok &= run_boolean_source("true || false && false", 1,
+                             "Boolean AND has higher precedence than OR");
+    ok &= run_boolean_source("(true || false) && !false", 1,
+                             "Boolean parentheses and unary precedence");
+    ok &= run_boolean_source("false || false || true", 1,
+                             "Boolean OR is left associative");
+    ok &= reject_boolean_source("1", "reject numeric truthiness in Boolean source");
+    ok &= reject_boolean_source("true &&", "reject incomplete logical expression");
+    ok &= reject_boolean_source("true false", "reject trailing Boolean token");
+
     int ok = 1;
     const ForeverIRType bool_types[] = {FOREVER_IR_TYPE_BOOL};
     const ForeverIRInstruction valid[] = {
