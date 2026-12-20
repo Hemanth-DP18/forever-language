@@ -44,6 +44,7 @@ def format_source(source):
     brace_stack = []
     line_has_block_head = False
     paren_depth = 0
+    unary_pending = False
 
     def flush():
         nonlocal current
@@ -53,7 +54,11 @@ def format_source(source):
         current = ""
 
     def append_word(value):
-        nonlocal current
+        nonlocal current, unary_pending
+        if unary_pending:
+            current += value
+            unary_pending = False
+            return
         if current and not current.endswith((" ", "(", "[", ".", "{")):
             current += " "
         current += value
@@ -152,6 +157,7 @@ def format_source(source):
                     current = current.rstrip() + " " + value
                 else:
                     current = current.rstrip() + value
+                unary_pending = True
             else:
                 current = current.rstrip() + " " + value + " "
         else:
