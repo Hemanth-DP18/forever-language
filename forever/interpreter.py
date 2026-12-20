@@ -520,6 +520,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                         self._close_iterator(iterator)
                         break
             finally:
+                self._close_iterator(iterator)
                 self.loop_depth -= 1
 
     @staticmethod
@@ -642,6 +643,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                             self._close_iterator(iterator)
                             break
                 finally:
+                    self._close_iterator(iterator)
                     self.loop_depth -= 1
             elif kind == "for_c":
                 self.execute(statement[1])
