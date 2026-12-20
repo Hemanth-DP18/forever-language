@@ -44,6 +44,10 @@ foreach_header   = identifier, "in", expression ;
 c_for_header     = [ ( "let" | "var" ), identifier, "=", expression
                    | identifier, "=", expression ], SEP, expression, SEP,
                    identifier, "=", expression ;
+match_stmt       = "match", expression, "{", { SEP | case_clause | default_clause }, "}" ;
+case_clause      = "case", match_literal, block ;
+default_clause   = "default", block ;
+match_literal    = number | string | "true" | "false" | "null" | ( "+" | "-" ), number ;
 if_stmt          = "if", expression, block,
                    { SEP }, [ "elif", expression, block
                    | "else", { SEP }, ( block | if_stmt ) ] ;
