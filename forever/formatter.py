@@ -137,9 +137,9 @@ def format_source(source):
             if value in ("+", "-") and (
                 previous is None
                 or previous.kind in ("OP", "NEWLINE")
-                or previous.value in ("(", "[", "{", ",", ":", "=")
+                or previous.value in ("(", "[", "{", ",", ":", "=", "return", "yield", "print", "not", "if", "while", "for")
             ):
-                if previous is not None and previous.value in ("=", "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="):
+                if previous is not None and previous.value in ("=", "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">=", "return", "yield", "print", "not", "if", "while", "for"):
                     current = current.rstrip() + " " + value
                 else:
                     current = current.rstrip() + value
