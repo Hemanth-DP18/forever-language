@@ -553,6 +553,12 @@ int forever_ir_compile_program(const char *source,
 
 
 typedef struct {
+    char name[64];
+    uint32_t reg;
+    int mutable_binding;
+} IRBooleanVariable;
+
+typedef struct {
     const char *source;
     size_t position;
     size_t depth;
@@ -563,6 +569,9 @@ typedef struct {
     ForeverIRError *error;
     ForeverIRType *types;
     size_t type_capacity;
+    IRBooleanVariable variables[64];
+    size_t variable_count;
+    int statement_mode;
 } IRBooleanCompiler;
 
 static void boolean_skip_space(IRBooleanCompiler *p) {
@@ -696,6 +705,23 @@ static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
         return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 1.0, result);
     if (boolean_keyword(p, "false"))
         return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 0.0, result);
+    if (compiler_identifier_start(p->source[p->position])) {
+        char name[64];
+        size_t start = p->position, length;
+        while (compiler_identifier_part(p->source[p->position])) p->position++;
+        length = p->position - start;
+        if (length >= sizeof(name))
+            return fail(p->error, start, "identifier is too long");
+        memcpy(name, p->source + start, length);
+        name[length] = '\0';
+        for (size_t i = 0; i < p->variable_count; i++) {
+            if (strcmp(p->variables[i].name, name) == 0) {
+                *result = p->variables[i].reg;
+                return 1;
+            }
+        }
+        return fail(p->error, p->position, "unknown or not-yet-declared Boolean variable");
+    }
     if ((p->source[p->position] >= '0' && p->source[p->position] <= '9') ||
         p->source[p->position] == '.' || p->source[p->position] == '+' ||
         p->source[p->position] == '-')
@@ -734,6 +760,122 @@ static int boolean_or(IRBooleanCompiler *p, uint32_t *result) {
             !boolean_emit(p, FOREVER_IR_OR_BOOL, *result, rhs, 0.0, &combined)) return 0;
         *result = combined;
     }
+}
+
+static void boolean_skip_statement_separators(IRBooleanCompiler *p) {
+    for (;;) {
+        boolean_skip_space(p);
+        if (p->source[p->position] == ';' || p->source[p->position] == '\n') {
+            p->position++;
+            continue;
+        }
+        if (p->source[p->position] == '#' ||
+            (p->source[p->position] == '/' && p->source[p->position + 1] == '/')) {
+            while (p->source[p->position] && p->source[p->position] != '\n') p->position++;
+            continue;
+        }
+        break;
+    }
+}
+
+static int boolean_finish_statement(IRBooleanCompiler *p) {
+    boolean_skip_space(p);
+    if (p->source[p->position] == ';' || p->source[p->position] == '\n') {
+        p->position++;
+        return 1;
+    }
+    if (p->source[p->position] == '\0') return 1;
+    if (p->source[p->position] == '#' ||
+        (p->source[p->position] == '/' && p->source[p->position + 1] == '/')) {
+        while (p->source[p->position] && p->source[p->position] != '\n') p->position++;
+        if (p->source[p->position] == '\n') p->position++;
+        return 1;
+    }
+    return fail(p->error, p->position, "expected statement separator");
+}
+
+int forever_ir_compile_boolean_program(const char *source,
+                                       ForeverIRInstruction *storage,
+                                       size_t capacity,
+                                       ForeverIRType *type_storage,
+                                       size_t type_capacity,
+                                       ForeverIRTypedProgram *out_program,
+                                       ForeverIRError *error) {
+    IRBooleanCompiler p = {0};
+    uint32_t last = 0;
+    int have_value = 0;
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
+    if (out_program) memset(out_program, 0, sizeof(*out_program));
+    if (!source || !storage || !capacity || !type_storage || !out_program)
+        return fail(error, 0, "invalid Boolean program compiler argument");
+    p.source = source; p.storage = storage; p.capacity = capacity;
+    p.error = error; p.types = type_storage; p.type_capacity = type_capacity;
+    p.statement_mode = 1;
+    for (;;) {
+        char name[64];
+        size_t start;
+        uint32_t value = 0;
+        boolean_skip_statement_separators(&p);
+        if (!p.source[p.position]) break;
+        if (boolean_keyword(&p, "let") || boolean_keyword(&p, "var")) {
+            int mutable_binding = p.source[p.position - 3] == 'r';
+            boolean_skip_space(&p);
+            start = p.position;
+            if (!compiler_identifier_start(p.source[p.position]))
+                return fail(error, start, "expected Boolean variable name");
+            while (compiler_identifier_part(p.source[p.position])) p.position++;
+            if (p.position - start >= sizeof(name))
+                return fail(error, start, "identifier is too long");
+            memcpy(name, p.source + start, p.position - start);
+            name[p.position - start] = '\0';
+            for (size_t i = 0; i < p.variable_count; i++)
+                if (strcmp(p.variables[i].name, name) == 0)
+                    return fail(error, start, "duplicate variable declaration");
+            if (p.variable_count >= 64)
+                return fail(error, start, "Boolean variable limit exceeded");
+            boolean_skip_space(&p);
+            if (p.source[p.position++] != '=')
+                return fail(error, p.position - 1, "expected '=' after Boolean variable name");
+            if (!boolean_or(&p, &value) || !boolean_finish_statement(&p)) return 0;
+            (void)snprintf(p.variables[p.variable_count].name,
+                           sizeof(p.variables[p.variable_count].name), "%s", name);
+            p.variables[p.variable_count].reg = value;
+            p.variables[p.variable_count].mutable_binding = mutable_binding;
+            p.variable_count++;
+            last = value; have_value = 1;
+        } else if (boolean_keyword(&p, "print")) {
+            if (!boolean_or(&p, &value) || !boolean_finish_statement(&p)) return 0;
+            if (p.count >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
+            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, value, 0, 0.0};
+            last = value; have_value = 1;
+        } else if (compiler_identifier_start(p.source[p.position])) {
+            start = p.position;
+            while (compiler_identifier_part(p.source[p.position])) p.position++;
+            if (p.position - start >= sizeof(name)) return fail(error, start, "identifier is too long");
+            memcpy(name, p.source + start, p.position - start);
+            name[p.position - start] = '\0';
+            size_t index;
+            for (index = 0; index < p.variable_count; index++)
+                if (strcmp(p.variables[index].name, name) == 0) break;
+            if (index == p.variable_count) return fail(error, start, "assignment to unknown Boolean variable");
+            if (!p.variables[index].mutable_binding) return fail(error, start, "cannot assign to immutable let variable");
+            boolean_skip_space(&p);
+            if (p.source[p.position++] != '=') return fail(error, p.position - 1, "expected '=' in Boolean assignment");
+            if (!boolean_or(&p, &value) || !boolean_finish_statement(&p)) return 0;
+            p.variables[index].reg = value;
+            last = value; have_value = 1;
+        } else return fail(error, p.position, "expected let, var, assignment or print Boolean statement");
+    }
+    if (!have_value) return fail(error, p.position, "Boolean program must contain at least one statement");
+    if (p.count >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
+    p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_BOOL, 0, last, 0, 0.0};
+    out_program->program.version = FOREVER_IR_VERSION;
+    out_program->program.register_count = p.registers;
+    out_program->program.instructions = storage;
+    out_program->program.instruction_count = p.count;
+    out_program->register_types = type_storage;
+    out_program->type_count = p.registers;
+    return 1;
 }
 
 int forever_ir_compile_boolean_expression(const char *source,
