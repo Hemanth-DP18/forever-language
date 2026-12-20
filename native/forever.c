@@ -63,19 +63,21 @@ typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
 typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT } ValueKind;
+typedef enum { H_STRING, H_LIST, H_DICT } HeapKind;
+typedef struct HeapObject { HeapKind kind; unsigned char marked; struct HeapObject *next; } HeapObject;
 typedef struct List List;
 typedef struct Dict Dict;
 typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; } Value;
-struct List { Value *items; size_t length, capacity; };
+struct List { HeapObject heap; Value *items; size_t length, capacity; };
 typedef struct { char *key; Value value; } DictEntry;
-struct Dict { DictEntry *items; size_t length, capacity; };
+struct Dict { HeapObject heap; DictEntry *items; size_t length, capacity; };
 typedef struct { char *name; Value value; char *type_name; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
 typedef struct {
     Token *tokens; size_t count, pos;
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
-    int failed; int call_depth; int returning; Value return_value;
+    int failed; int call_depth; int execution_depth; int returning; Value return_value;
     char error_message[256]; int error_line;
     char root_dir[PATH_MAX];
     char current_file[PATH_MAX];
@@ -84,6 +86,99 @@ typedef struct {
     char *imported_sources[256];
     char *importing[128]; size_t importing_count;
 } Parser;
+
+static HeapObject *heap_objects = NULL;
+static size_t heap_object_count = 0;
+static size_t heap_collected_count = 0;
+
+static void *heap_allocate(size_t size, HeapKind kind) {
+    if (size > SIZE_MAX - sizeof(HeapObject)) return NULL;
+    HeapObject *object = (HeapObject *)calloc(1, size);
+    if (!object) return NULL;
+    object->kind = kind;
+    object->next = heap_objects;
+    heap_objects = object;
+    heap_object_count++;
+    return object;
+}
+static char *heap_string(const char *text, size_t length) {
+    if (length > SIZE_MAX - sizeof(HeapObject) - 1) return NULL;
+    HeapObject *object = (HeapObject *)heap_allocate(sizeof(HeapObject) + length + 1, H_STRING);
+    if (!object) return NULL;
+    char *data = (char *)(object + 1);
+    if (length) memcpy(data, text, length);
+    data[length] = '\0';
+    return data;
+}
+static List *heap_list_new(void) {
+    return (List *)heap_allocate(sizeof(List), H_LIST);
+}
+static Dict *heap_dict_new(void) {
+    return (Dict *)heap_allocate(sizeof(Dict), H_DICT);
+}
+static HeapObject *heap_object_from_string(const char *text) {
+    return text ? ((HeapObject *)text) - 1 : NULL;
+}
+static void heap_mark_value(Value value, unsigned depth);
+static void heap_mark_object(HeapObject *object, unsigned depth) {
+    if (!object || object->marked || depth > 4096) return;
+    object->marked = 1;
+    if (object->kind == H_LIST) {
+        List *list = (List *)object;
+        for (size_t i = 0; i < list->length; i++) heap_mark_value(list->items[i], depth + 1);
+    } else if (object->kind == H_DICT) {
+        Dict *dict = (Dict *)object;
+        for (size_t i = 0; i < dict->length; i++) heap_mark_value(dict->items[i].value, depth + 1);
+    }
+}
+static void heap_mark_value(Value value, unsigned depth) {
+    if (depth > 4096) return;
+    if (value.kind == V_STR) heap_mark_object(heap_object_from_string(value.string), depth + 1);
+    else if (value.kind == V_LIST) heap_mark_object(value.list ? &value.list->heap : NULL, depth + 1);
+    else if (value.kind == V_DICT) heap_mark_object(value.dict ? &value.dict->heap : NULL, depth + 1);
+}
+static void heap_collect(Parser *parser) {
+    if (!parser) return;
+    for (size_t i = 0; i < parser->var_count; i++) heap_mark_value(parser->vars[i].value, 0);
+    heap_mark_value(parser->return_value, 0);
+    HeapObject **link = &heap_objects;
+    while (*link) {
+        HeapObject *object = *link;
+        if (!object->marked) {
+            *link = object->next;
+            if (object->kind == H_LIST) {
+                List *list = (List *)object;
+                free(list->items);
+            } else if (object->kind == H_DICT) {
+                Dict *dict = (Dict *)object;
+                for (size_t i = 0; i < dict->length; i++) free(dict->items[i].key);
+                free(dict->items);
+            }
+            free(object);
+            heap_object_count--;
+            heap_collected_count++;
+        } else {
+            object->marked = 0;
+            link = &object->next;
+        }
+    }
+}
+static void heap_destroy_all(void) {
+    HeapObject *object = heap_objects;
+    while (object) {
+        HeapObject *next = object->next;
+        if (object->kind == H_LIST) free(((List *)object)->items);
+        else if (object->kind == H_DICT) {
+            Dict *dict = (Dict *)object;
+            for (size_t i = 0; i < dict->length; i++) free(dict->items[i].key);
+            free(dict->items);
+        }
+        free(object);
+        object = next;
+    }
+    heap_objects = NULL;
+    heap_object_count = 0;
+}
 
 static void error_at(Parser *p, const char *message) {
     if (!p->failed) {
@@ -201,7 +296,7 @@ static Value number_value(double n) { Value v = {.kind=V_NUM, .number=n}; return
 static Value bool_value(int b) { Value v = {.kind=V_BOOL, .boolean=!!b}; return v; }
 static Value nil_value(void) { Value v = {.kind=V_NIL}; return v; }
 static Value dict_value(void) {
-    Value v = {.kind=V_DICT, .dict=(Dict *)calloc(1, sizeof(Dict))};
+    Value v = {.kind=V_DICT, .dict=heap_dict_new()};
     return v;
 }
 static int dict_set(Dict *dict, const char *key, Value value) {
@@ -227,7 +322,7 @@ static int dict_find(Dict *dict, const char *key) {
         if (!strcmp(dict->items[i].key, key)) return (int)i;
     return -1;
 }
-static Value string_value(const char *s) { Value v = {.kind=V_STR, .string=copy_text(s, strlen(s))}; return v; }
+static Value string_value(const char *s) { Value v = {.kind=V_STR, .string=heap_string(s, strlen(s))}; return v; }
 static int truthy(Value v) {
     if (v.kind == V_BOOL) return v.boolean;
     if (v.kind == V_NUM) return v.number != 0;
@@ -285,7 +380,9 @@ static int string_character_at(const char *text, long long requested, Value *res
     if (!utf8_decode_width((const unsigned char *)text + offset, bytes - offset, &width)) return 0;
     char *character = copy_text(text + offset, width);
     if (!character) return 0;
-    *result = (Value){.kind=V_STR,.string=character};
+    *result = (Value){.kind=V_STR,.string=heap_string(character, width)};
+    free(character);
+    if (!result->string) return 0;
     return 1;
 }
 static int list_append(List *list, Value value) {
@@ -503,7 +600,7 @@ static Value json_read_value(JsonReader *reader, int depth) {
     }
     if (ch == '[') {
         reader->position++;
-        List *list = (List *)calloc(1, sizeof(List));
+        List *list = heap_list_new();
         if (!list) { reader->failed = 1; return nil_value(); }
         json_skip_space(reader);
         if (reader->source[reader->position] == ']') { reader->position++; return (Value){.kind=V_LIST,.list=list}; }
@@ -1950,9 +2047,17 @@ static Value expression(Parser *p, int min_prec) {
         int operator_line = current(p)->line;
         p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
         if (!strcmp(op, "+") && left.kind == V_STR && right.kind == V_STR) {
-            size_t n = strlen(left.string) + strlen(right.string) + 1;
-            result.kind = V_STR; result.string = (char *)malloc(n);
-            if (result.string) snprintf(result.string, n, "%s%s", left.string, right.string);
+            size_t left_length = strlen(left.string), right_length = strlen(right.string);
+            if (right_length <= SIZE_MAX - left_length)
+                result = (Value){.kind=V_STR,.string=heap_string("", 0)};
+            if (left_length <= SIZE_MAX - right_length - 1) {
+                size_t total = left_length + right_length;
+                result.string = heap_string("", total);
+                if (result.string) {
+                    memcpy(result.string, left.string, left_length);
+                    memcpy(result.string + left_length, right.string, right_length + 1);
+                }
+            }
         } else if (left.kind == V_NUM && right.kind == V_NUM) {
             double a = left.number, b = right.number;
             if (!strcmp(op, "+")) result = number_value(a + b);
@@ -2220,14 +2325,20 @@ static void statement(Parser *p) {
     error_at(p, "unsupported statement in native MVP");
 }
 static void statements(Parser *p, size_t stop) {
+    int outermost = p->execution_depth++ == 0;
     while (!p->failed && !p->returning && p->pos < stop && current(p)->kind != T_END) {
         skip_lines(p); if (p->pos >= stop) break;
         statement(p);
         if (current(p)->kind != T_NEWLINE && p->pos < stop && !is_sym(p, "}")) {
-            error_at(p, "expected end of statement"); return;
+            error_at(p, "expected end of statement");
+            break;
         }
         skip_lines(p);
+        /* Collect only after a complete outermost statement. At this point
+         * expression temporaries have been committed to variables or dropped. */
+        if (outermost && p->call_depth == 0) heap_collect(p);
     }
+    p->execution_depth--;
 }
 static char *read_file(const char *path) {
     FILE *f = fopen(path, "rb"); if (!f) return NULL;
@@ -2264,6 +2375,7 @@ int main(int argc, char **argv) {
                 parser.error_line, parser.error_message[0] ? parser.error_message : "runtime error");
     for (size_t i = 0; i < list.count; i++) free(list.items[i].text);
     free(list.items); free(source);
+    heap_destroy_all();
     runtime_memory_cleanup();
     return parser.failed ? 1 : 0;
 }
