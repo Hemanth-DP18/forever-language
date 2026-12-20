@@ -79,5 +79,10 @@ class TypeCheckerTests(unittest.TestCase):
     def test_uninferred_generic_type_remains_dynamic(self):
         source = 'fn echo<T>(value) -> T { return 1 }\nint result = echo(unknown_value)'
         self.assertEqual(check_source(source), [])
+    def test_checker_infers_destructured_list_items(self):
+        self.assertEqual(check_source("let [first, second] = [1, 2]\\nint total = first + second"), [])
+        diagnostics = check_source('let [first, second] = "no" ')
+        self.assertTrue(any("requires a list" in str(item) for item in diagnostics))
+
 if __name__ == "__main__":
     unittest.main()
