@@ -78,6 +78,7 @@ typedef struct {
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
     int failed; int call_depth; int execution_depth; int returning; Value return_value;
+    int loop_depth; int loop_control;
     Value temporary_roots[256]; size_t temporary_root_count; int gc_defer_depth;
     char error_message[256]; int error_line;
     char root_dir[PATH_MAX];
@@ -420,6 +421,18 @@ static int string_character_at(const char *text, long long requested, Value *res
     free(character);
     if (!result->string) return 0;
     return 1;
+}
+static size_t string_character_count(const char *text) {
+    if (!text) return SIZE_MAX;
+    size_t bytes = strlen(text), characters = 0;
+    for (size_t offset = 0; offset < bytes;) {
+        size_t width = 0;
+        if (!utf8_decode_width((const unsigned char *)text + offset, bytes - offset, &width)) return SIZE_MAX;
+        offset += width;
+        if (characters == SIZE_MAX) return SIZE_MAX;
+        characters++;
+    }
+    return characters;
 }
 static int list_append(List *list, Value value) {
     if (list->length == list->capacity) {
@@ -2268,6 +2281,13 @@ static void statement(Parser *p) {
         p->pos = catch_close + 1;
         return;
     }
+    if (is_word(p, "break") || is_word(p, "continue")) {
+        int is_break = is_word(p, "break");
+        if (p->loop_depth == 0) { error_at(p, is_break ? "'break' can only be used inside a loop" : "'continue' can only be used inside a loop"); return; }
+        p->loop_control = is_break ? 1 : 2;
+        p->pos++;
+        return;
+    }
     if (is_word(p, "fn")) {
         p->pos++;
         Token *name = current(p);
@@ -2323,6 +2343,66 @@ static void statement(Parser *p) {
         if (!p->failed) { print_value(v); putchar('\n'); }
         return;
     }
+    if (is_word(p, "for")) {
+        p->pos++;
+        if (!accept_sym(p, "(")) { error_at(p, "expected '(' after for"); return; }
+        Token *name = current(p);
+        if (name->kind != T_IDENT) { error_at(p, "expected loop variable after for"); return; }
+        char *loop_name = copy_text(name->text, strlen(name->text));
+        if (!loop_name) { error_at(p, "out of memory storing loop variable"); return; }
+        p->pos++;
+        if (!is_word(p, "in")) { free(loop_name); error_at(p, "expected 'in' after loop variable"); return; }
+        p->pos++;
+        Value iterable = expression(p, 0);
+        if (!accept_sym(p, ")")) { free(loop_name); error_at(p, "expected ')' after for iterable"); return; }
+        size_t open = p->pos;
+        if (!is_sym(p, "{")) { free(loop_name); error_at(p, "expected '{' after for header"); return; }
+        size_t close = matching_brace(p, open);
+        if (close >= p->count) { free(loop_name); error_at(p, "unterminated for block"); return; }
+        if (iterable.kind != V_LIST && iterable.kind != V_STR && iterable.kind != V_DICT) {
+            free(loop_name); error_at(p, "'for' loop requires a list, string, or dictionary"); return;
+        }
+        size_t string_count = 0;
+        if (iterable.kind == V_STR) {
+            string_count = string_character_count(iterable.string);
+            if (string_count == SIZE_MAX) { free(loop_name); error_at(p, "'for' loop string is not valid UTF-8"); return; }
+        }
+        int rooted_iterable = heap_root_push(p, iterable);
+        if (!rooted_iterable) p->gc_defer_depth++;
+        p->loop_depth++;
+        size_t index = 0;
+        for (;;) {
+            if (p->failed || p->returning || p->loop_control) break;
+            Value item = nil_value();
+            if (iterable.kind == V_LIST) {
+                if (!iterable.list || index >= iterable.list->length) break;
+                item = iterable.list->items[index++];
+            } else if (iterable.kind == V_DICT) {
+                if (!iterable.dict || index >= iterable.dict->length) break;
+                item = string_value(iterable.dict->items[index++].key);
+            } else {
+                if (index >= string_count) break;
+                if (!string_character_at(iterable.string, (long long)index, &item)) {
+                    error_at(p, "'for' loop could not decode UTF-8 string item"); break;
+                }
+                index++;
+            }
+            int existing = find_var(p, loop_name);
+            if (!set_var(p, loop_name, item, existing < 0)) break;
+            p->pos = open + 1;
+            statements(p, close);
+            if (p->loop_control == 1) { p->loop_control = 0; break; }
+            if (p->loop_control == 2) p->loop_control = 0;
+            if (!p->failed && !p->returning && p->call_depth == 0 &&
+                p->gc_defer_depth == 0 && heap_object_count >= HEAP_COLLECTION_THRESHOLD)
+                heap_collect(p);
+        }
+        p->loop_depth--;
+        if (rooted_iterable) heap_root_pop(p); else p->gc_defer_depth--;
+        p->pos = close + 1;
+        free(loop_name);
+        return;
+    }
     if (is_word(p, "if") || is_word(p, "while")) {
         int loop = is_word(p, "while"); p->pos++; size_t cond_start = p->pos;
         Value condition = expression(p, 0); size_t open = p->pos;
@@ -2332,11 +2412,14 @@ static void statement(Parser *p) {
         int rooted_condition = heap_root_push(p, condition);
         if (!rooted_condition) p->gc_defer_depth++;
         if (loop) {
+            p->loop_depth++;
             while (!p->failed && !p->returning) {
                 p->pos = cond_start; condition = expression(p, 0);
                 if (rooted_condition) heap_root_update(p, condition);
                 if (!truthy(condition)) break;
                 p->pos = open + 1; statements(p, close);
+                if (p->loop_control == 1) { p->loop_control = 0; break; }
+                if (p->loop_control == 2) p->loop_control = 0;
                 /* The loop body has returned, so its expression and call
                  * temporaries are gone. Root active enclosing conditions
                  * before reclaiming objects between iterations. */
@@ -2345,6 +2428,7 @@ static void statement(Parser *p) {
                     heap_object_count >= HEAP_COLLECTION_THRESHOLD)
                     heap_collect(p);
             }
+            p->loop_depth--;
             p->pos = close + 1;
         } else {
             size_t after_then = close + 1;
@@ -2374,7 +2458,7 @@ static void statement(Parser *p) {
 }
 static void statements(Parser *p, size_t stop) {
     int outermost = p->execution_depth++ == 0;
-    while (!p->failed && !p->returning && p->pos < stop && current(p)->kind != T_END) {
+    while (!p->failed && !p->returning && !p->loop_control && p->pos < stop && current(p)->kind != T_END) {
         skip_lines(p); if (p->pos >= stop) break;
         statement(p);
         if (current(p)->kind != T_NEWLINE && p->pos < stop && !is_sym(p, "}")) {
