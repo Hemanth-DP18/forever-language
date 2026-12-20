@@ -91,6 +91,18 @@ int main(void) {
                 strstr(error.message, "buffer") != NULL,
                 "reject insufficient compiler output capacity");
 
+
+    const ForeverIRInstruction subtraction[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 9.0},
+        {FOREVER_IR_CONST_F64, 1, 0, 0, 4.0},
+        {FOREVER_IR_SUB_F64, 2, 0, 1, 0.0},
+        {FOREVER_IR_RETURN_F64, 0, 2, 0, 0.0}
+    };
+    ForeverIRProgram subtraction_program = {FOREVER_IR_VERSION, 3, subtraction, 4};
+    result = 0.0;
+    ok &= check(forever_ir_execute(&subtraction_program, NULL, NULL, &result, &error) &&
+                result == 5.0, "execute IR subtraction opcode");
+
     const ForeverIRInstruction use_before_def[] = {
         {FOREVER_IR_ADD_F64, 1, 0, 0, 0.0},
         {FOREVER_IR_RETURN_F64, 0, 1, 0, 0.0}
