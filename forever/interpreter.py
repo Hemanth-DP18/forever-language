@@ -923,15 +923,11 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 raise ForeverRuntimeError(f"{label} must be a signed 64-bit integer")
             return value
         if type_name == "f64":
-            if isinstance(value, bool) or not isinstance(value, (int, float)):
-                raise ForeverRuntimeError(f"{label} must be a 64-bit number")
-            try:
-                converted = float(value)
-            except (OverflowError, ValueError) as exc:
-                raise ForeverRuntimeError(f"{label} must be finite") from exc
-            if not math.isfinite(converted):
+            if type(value) is not float:
+                raise ForeverRuntimeError(f"{label} must be a floating-point number")
+            if not math.isfinite(value):
                 raise ForeverRuntimeError(f"{label} must be finite")
-            return converted
+            return value
         if type_name == "bool":
             if not isinstance(value, bool):
                 raise ForeverRuntimeError(f"{label} must be a Boolean")
