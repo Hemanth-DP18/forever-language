@@ -122,6 +122,10 @@ class BytecodeCompiler:
             self.emit("DUP")
             end_jumps = []
             for expected, body in node[2]:
+                if isinstance(expected, tuple):
+                    raise BytecodeCompileError(
+                        "Structural match patterns are not yet supported by the bytecode compiler."
+                    )
                 constant = self.constant(expected)
                 self.emit("MATCH_EQ", constant)
                 skip = self.emit("JUMP_IF_FALSE", None)
