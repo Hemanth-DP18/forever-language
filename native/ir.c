@@ -564,8 +564,8 @@ typedef struct {
 } IRBooleanCompiler;
 
 static void boolean_skip_space(IRBooleanCompiler *p) {
-    while (p->source[p->position] == ' ' || p->source[p->position] == '\\t' ||
-           p->source[p->position] == '\\r' || p->source[p->position] == '\\n')
+    while (p->source[p->position] == ' ' || p->source[p->position] == '\t' ||
+           p->source[p->position] == '\r' || p->source[p->position] == '\n')
         p->position++;
 }
 static int boolean_emit(IRBooleanCompiler *p, ForeverIROp op, uint32_t lhs,
@@ -660,7 +660,7 @@ int forever_ir_compile_boolean_expression(const char *source,
                                           ForeverIRError *error) {
     IRBooleanCompiler p = {0};
     uint32_t result = 0;
-    if (error) { error->instruction_index = 0; error->message[0] = '\\0'; }
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !type_storage || !out_program)
         return fail(error, 0, "invalid Boolean compiler argument");
@@ -670,7 +670,7 @@ int forever_ir_compile_boolean_expression(const char *source,
     p.error = error;
     if (!boolean_or(&p, &result)) return 0;
     boolean_skip_space(&p);
-    if (source[p.position] != '\\0')
+    if (source[p.position] != '\0')
         return fail(error, p.position, "unexpected token in Boolean expression");
     if (p.count >= p.capacity)
         return fail(error, p.position, "IR instruction buffer is too small");
