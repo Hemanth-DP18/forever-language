@@ -41,3 +41,16 @@ Initial ABI types are `i64`, `f64`, `bool`, `string` and `void`. Integer ranges,
 Tests must cover default denial, unregistered library/symbol, wrong arity, invalid argument/return types, integer overflow, non-finite floats, malformed Unicode, host failure, call budget exhaustion, audit records and shared limits across module namespaces.
 
 Out of scope: arbitrary dynamic loading, pointer ownership, memory mapping, callbacks, async FFI, struct layout, C++ ABI, native build plugins and remote library retrieval.
+
+## Implemented v1.43 subset
+
+The Python reference runtime now accepts a host-provided `ffi_registry` and explicit `ffi_enabled=True` through `Interpreter`, `run_source` and `ForeverSession`. Source calls the registered function with `ffi_call(library, symbol, arguments)`.
+
+- FFI is disabled by default.
+- Registry entries are logical names and callable host functions with exact argument/return signatures and a capability label.
+- `i64`, `f64`, `bool`, `string` and `void` are validated on the boundary.
+- Call count and audit log are shared across isolated module interpreters.
+- Audit records include library, symbol and capability, never argument values.
+- No shared library is loaded and no native symbol is discovered by Forever source.
+
+Native C11 FFI registration and bytecode compiler support are not implemented. This milestone's FFI is Python-host integration only.
