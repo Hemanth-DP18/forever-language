@@ -20,7 +20,7 @@ jobs:
         run: make native
       - name: Test standalone native runtime
         run: make native-test
-      - name: Test native IR compiler, verifier and executor
+      - name: Test native source compiler, IR verifier and executor
         run: make native-ir-test
       - name: Check native shared-language conformance
         run: python tests/native_conformance.py ./build/forever-native
