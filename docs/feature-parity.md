@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 42 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 46 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -57,7 +57,7 @@ The native runner's explicit allowlist is intentional: unsupported shared fixtur
 ## FLS 1.0 conformance status
 
 - `docs/FLS-1.0.md` is the normative source-language contract for the 1.x reference profile.
-- `tests/conformance/core.json` is the executable shared fixture set (42 cases at this baseline).
+- `tests/conformance/core.json` is the executable shared fixture set (46 cases at this baseline).
 - `tests/test_conformance.py` runs every shared fixture against the Python reference interpreter.
 - `tests/native_conformance.py` deliberately selects only the shared cases currently supported by the C11 runtime and adds native-specific boundary tests.
 - Passing the Python fixture suite does not establish native parity; passing the native allowlist does not establish full FLS 1.0 conformance.
