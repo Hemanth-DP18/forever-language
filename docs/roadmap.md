@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.21.0  
+**Baseline:** Forever 1.22.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -18,7 +18,7 @@ The roadmap follows the project's priority order. Core language work receives th
 
 - [x] Record compatibility, implementation, permission and bootstrap decisions.
 - [x] Establish the prioritized roadmap and completion gates.
-- [ ] Reconcile the full specification and EBNF with the v1.21.0 parser and runtime.
+- [ ] Reconcile the full specification and EBNF with the v1.22.0 parser and runtime.
 - [x] Inventory Python/native feature parity and make the gap machine-readable (see feature-parity.md).
 - [x] Require CI to run shared conformance cases against every implementation that claims support; the existing workflow runs the Python fixture suite and the native runner's explicit shared-fixture allowlist.
 
