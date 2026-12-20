@@ -21,7 +21,7 @@ The initial backend emits WebAssembly Text (WAT), not a `.wasm` binary. It does 
 - `print` of numeric/Boolean values;
 - `if`/`else`, `while`, C-style `for`, `break` and `continue`.
 
-Conditions use zero/non-zero truthiness. Boolean values are represented as i64 0 or 1. Comparison results are widened from WebAssembly i32 to i64 so all Forever expression values use one local representation.
+Conditions use zero/non-zero truthiness. Boolean values are represented as i64 0 or 1. Comparison results are widened from WebAssembly i32 to i64 so all Forever expression values use one local representation. Addition, subtraction and multiplication emit signed-overflow checks and trap rather than silently wrapping.
 
 ## Explicit limitations
 
