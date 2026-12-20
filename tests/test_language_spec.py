@@ -8,7 +8,7 @@ from forever.interpreter import run_source
 
 class LanguageSpecTests(unittest.TestCase):
     def test_version_is_current_release(self):
-        self.assertEqual(__version__, "1.39.0")
+        self.assertEqual(__version__, "1.40.0")
 
     def test_semicolon_and_comment(self):
         output = []
