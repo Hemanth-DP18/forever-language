@@ -38,6 +38,7 @@ typedef enum {
     FOREVER_IR_NOT_BOOL = 17,
     FOREVER_IR_AND_BOOL = 18,
     FOREVER_IR_OR_BOOL = 19,
+    /* Typed control flow: immediate stores a forward instruction index. */
     FOREVER_IR_BRANCH_FALSE_BOOL = 20,
     FOREVER_IR_JUMP = 21
 } ForeverIROp;
