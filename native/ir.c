@@ -114,7 +114,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     return 1;
 }
 
-typedef struct { const char *source; size_t position; ForeverIRInstruction *storage; size_t capacity; size_t count; uint32_t registers; ForeverIRError *error; } IRCompiler;
+typedef struct { const char *source; size_t position; ForeverIRInstruction *storage; size_t capacity; size_t count; uint32_t registers; size_t nesting_depth; ForeverIRError *error; } IRCompiler;
 
 static void compiler_skip_space(IRCompiler *p) {
     while (p->source[p->position] == ' ' || p->source[p->position] == '\t' || p->source[p->position] == '\r' || p->source[p->position] == '\n') p->position++;
@@ -132,11 +132,16 @@ static int compiler_term(IRCompiler *p, uint32_t *result);
 static int compiler_primary(IRCompiler *p, uint32_t *result) {
     compiler_skip_space(p);
     if (p->source[p->position] == '(') {
+        if (p->nesting_depth >= 256)
+            return compiler_fail(p, "numeric expression nesting limit exceeded");
+        p->nesting_depth++;
         p->position++;
         if (!compiler_expression(p, result)) return 0;
         compiler_skip_space(p);
-        if (p->source[p->position] != ')') return compiler_fail(p, "expected ')' in numeric expression");
+        if (p->source[p->position] != ')')
+            return compiler_fail(p, "expected ')' in numeric expression");
         p->position++;
+        p->nesting_depth--;
         return 1;
     }
     errno = 0;
@@ -196,7 +201,7 @@ int forever_ir_compile_numeric_expression(const char *source, ForeverIRInstructi
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !out_program) return fail(error, 0, "invalid compiler argument");
-    IRCompiler compiler = {source, 0, storage, capacity, 0, 0, error};
+    IRCompiler compiler = {source, 0, storage, capacity, 0, 0, 0, error};
     uint32_t result = 0;
     if (!compiler_expression(&compiler, &result)) return 0;
     compiler_skip_space(&compiler);
