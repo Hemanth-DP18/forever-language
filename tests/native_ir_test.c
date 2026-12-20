@@ -101,6 +101,17 @@ int main(void) {
     ok &= check(!forever_ir_compile_additive_expression("",
                 compiled_storage, 32, &compiled, &error),
                 "reject empty numeric expression");
+
+    char deeply_nested[520];
+    size_t deep_pos = 0;
+    for (size_t i = 0; i < 257; i++) deeply_nested[deep_pos++] = '(';
+    deeply_nested[deep_pos++] = '1';
+    for (size_t i = 0; i < 257; i++) deeply_nested[deep_pos++] = ')';
+    deeply_nested[deep_pos] = '\0';
+    ok &= check(!forever_ir_compile_numeric_expression(deeply_nested,
+                compiled_storage, 32, &compiled, &error) &&
+                strstr(error.message, "nesting limit") != NULL,
+                "reject excessive numeric expression nesting");
     ok &= check(!forever_ir_compile_additive_expression("1e9999",
                 compiled_storage, 32, &compiled, &error) &&
                 strstr(error.message, "out of range") != NULL,
