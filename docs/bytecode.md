@@ -48,8 +48,8 @@ Instructions operate on one operand stack per call frame. Unless specified other
 | `PRINT` | — | pop and emit value |
 | `JUMP` | target index | set instruction pointer |
 | `JUMP_IF_FALSE` | target index | pop condition; jump if false |\n| `JUMP_IF_TRUE` | target index | pop condition; jump if true |
-| `ITER_INIT` | — | replace iterable with iterator |
-| `ITER_NEXT` | `(name, end_target)` | push next item and bind name; jump on exhaustion |
+| `ITER_INIT` | — | consume iterable and open an iterator context |
+| `ITER_NEXT` | `(name, end_target)` | bind next item to name; jump to cleanup on exhaustion; leaves stack unchanged |\n| `ITER_END` | — | close the innermost iterator context |
 | `RETURN` | — | return top value, or null if stack empty |
 | `MATCH_EQ` | constant index | compare top value with constant; push Boolean |
 
@@ -67,7 +67,7 @@ AST forms requiring runtime-specific environments or additional semantic contrac
 - Preserve short-circuit behavior for `and` and `or`.
 - Preserve existing dynamic value types and arithmetic/error semantics; bytecode does not introduce implicit conversions.
 - Loop control targets the nearest enclosing loop.
-- A `continue` in a foreach loop advances the iterator; `break` exits without requesting another item.
+- A `continue` in a foreach loop advances the iterator; `break` exits without requesting another item. The iterator context is closed by `ITER_END` on both normal exhaustion and break.
 - A match selector is evaluated once; first matching primitive literal wins; default runs only when no case matches; no fallthrough.
 - Compilation is side-effect free. Host tools, file APIs, agents, and hardware are not invoked during compilation.
 - Unsupported nodes fail closed; no partial code object is returned.
