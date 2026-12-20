@@ -157,3 +157,13 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing compiler APIs and generated expression IR are unchanged. The new API requires a print callback at execution time.
 - **Validation:** Tests cover compile, verify, execute, callback output, missing callback and insufficient output capacity.
 - **Limitations:** This API compiles one numeric print expression, not a complete multi-statement source file.
+
+
+## ADR-0018 — Bound IR register allocation by instruction count
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The IR verifier rejects a program whose declared register count exceeds its instruction count before allocating verifier state or executor registers.
+- **Reason:** Every valid register is single-assignment and therefore requires a defining instruction. A larger register declaration cannot describe a valid program and must not trigger an unnecessarily large allocation.
+- **Compatibility:** All structurally valid IR v1 programs remain valid. Only impossible or malformed register declarations are rejected earlier.
+- **Validation:** A regression test uses `UINT32_MAX` as the declared register count with a two-instruction stream and verifies deterministic rejection.
