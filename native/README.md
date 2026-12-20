@@ -51,4 +51,4 @@ The first compiler-foundation component is a small, versioned, register-based IR
 - `PRINT_F64`: emit a previously defined register through a future backend's output operation.
 - `RETURN_F64`: return a previously defined register and terminate the program.
 
-`forever_ir_verify` checks version compatibility, register bounds, definition-before-use, single assignment, known opcodes and terminal return placement. This is a deliberately narrow foundation, not yet a source-to-IR compiler or bytecode executor. Run its independent C tests with `make native-ir-test`.
+`forever_ir_verify` checks version compatibility, register bounds, definition-before-use, single assignment, known opcodes and terminal return placement. `forever_ir_execute` executes verified programs using a caller-supplied print callback and returns the final numeric value. The executor owns a temporary register array, does not mutate IR, and reports missing or failing callbacks. This remains a deliberately narrow numeric IR: it is not yet a source-to-IR compiler, typed IR, or control-flow-capable bytecode. Run its independent C tests with `make native-ir-test`.
