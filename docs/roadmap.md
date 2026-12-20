@@ -57,6 +57,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - Modularize native lexer, parser, value model, evaluator, memory manager and runtime APIs.
 - Use shared fixtures for all portable behavior.
 - Define a stable intermediate representation and type-checking boundary.
+- [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
 - Keep the Python reference runtime working during migration.
 
