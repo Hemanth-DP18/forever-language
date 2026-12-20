@@ -162,3 +162,13 @@ This file records durable language and implementation decisions. New records are
 - **Security:** The server reads only document text sent by the editor. It does not run workspace code, access the network, install packages, or invoke FFI/agent tools. Workspace filesystem features require a later explicit capability design.
 - **Reason:** A small dependency-free LSP gives editor integration without adding runtime dependencies or granting an editor process extra authority.
 - **Consequences:** Test framing, message dispatch, malformed messages, document versioning, diagnostics, completion, hover and shutdown behavior. Semantic tokens, rename, go-to-definition, formatting and workspace indexing are deferred.
+## ADR-0018 — Comment-preserving formatter and conservative linter
+
+- **Status:** Accepted for v1.46 initial tooling
+- **Date:** 2026-12-20
+- **Decision:** Add a deterministic source formatter that validates with the parser and formats the token stream while preserving line comments. The lexer gains an opt-in comment-preservation mode; normal parser tokenization remains unchanged.
+- **Formatting:** Normalize indentation to four spaces, spacing around operators/separators, braces and line endings. Preserve string values and comments. Blank-line layout may be compacted. The formatter must produce parseable, idempotent output.
+- **Linting:** Combine the gradual type checker's diagnostics with conservative warnings for empty blocks, no-effect literal/variable expression statements, unreachable statements after return/break/continue, and loop control outside loops. Warnings do not alter execution.
+- **CLI:** `forever fmt file.fr` prints; `--write` rewrites; `--check` checks without writing. `forever lint file.fr` reports warnings; `--strict` returns failure when warnings exist.
+- **Reason:** Reliable formatting and actionable static warnings improve language usability without adding dependencies or changing runtime semantics.
+- **Consequences:** Add idempotence, comment preservation, AST round-trip, CLI and lint behavior tests. Exact nested source spans, unused-variable analysis, autofixes and formatter configuration are deferred.

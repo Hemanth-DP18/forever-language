@@ -118,5 +118,27 @@ class CLITests(unittest.TestCase):
         self.assertEqual(response["id"], 1)
         self.assertEqual(response["result"]["serverInfo"]["name"], "Forever Language Server")
 
+    def test_fmt_cli_check_and_write_modes(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "main.fr"
+            source.write_text("let answer=40+2\nprint answer", encoding="utf-8")
+            check = subprocess.run([sys.executable, "-m", "forever.cli", "fmt", "--check", str(source)], capture_output=True, text=True)
+            self.assertEqual(check.returncode, 1)
+            write = subprocess.run([sys.executable, "-m", "forever.cli", "fmt", "--write", str(source)], capture_output=True, text=True)
+            self.assertEqual(write.returncode, 0, write.stderr)
+            self.assertIn("answer = 40 + 2", source.read_text(encoding="utf-8"))
+            check_again = subprocess.run([sys.executable, "-m", "forever.cli", "fmt", "--check", str(source)], capture_output=True, text=True)
+            self.assertEqual(check_again.returncode, 0, check_again.stderr)
+
+    def test_lint_cli_reports_warnings_and_strict_mode(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory) / "main.fr"
+            source.write_text("42\n", encoding="utf-8")
+            normal = subprocess.run([sys.executable, "-m", "forever.cli", "lint", str(source)], capture_output=True, text=True)
+            strict = subprocess.run([sys.executable, "-m", "forever.cli", "lint", "--strict", str(source)], capture_output=True, text=True)
+            self.assertEqual(normal.returncode, 0)
+            self.assertEqual(strict.returncode, 1)
+            self.assertIn("no-effect", normal.stdout)
+
 if __name__ == "__main__":
     unittest.main()
