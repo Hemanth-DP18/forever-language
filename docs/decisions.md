@@ -93,3 +93,14 @@ This file records durable language and implementation decisions. New records are
 - **Validation:** The verifier rejects unsupported versions/opcodes, invalid register indexes, use-before-definition, duplicate assignments, instructions after return and missing returns.
 - **Compatibility:** The existing interpreter and `.fr` syntax are unchanged. IR v1 is an internal native compiler interface and is version-tagged.
 - **Limitations:** No source compiler, control-flow graph, type system, serialization format or IR executor is claimed yet. Those require separate designs and tests.
+
+
+## ADR-0012 — Execute verified native IR through a host callback
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** IR v1 gains a small interpreter that first verifies the complete program, then executes constants, floating-point addition, print and return in instruction order. Printing is delegated to a caller-provided callback; the executor does not own standard output or other host capabilities.
+- **Reason:** Executable IR creates a testable semantic boundary before source lowering or machine-code generation. A callback keeps effects explicit and makes the executor embeddable.
+- **Validation:** Tests cover arithmetic and return values, callback output, missing callbacks, callback failure, null result pointers and all verifier rejection cases.
+- **Compatibility:** The .fr grammar and existing runtimes are unchanged. The IR version remains 1 because this adds execution semantics for already-defined opcodes without changing their representation.
+- **Limitations:** No source-to-IR compiler, type checker, branches, calls, serialization or machine-code backend is provided.
