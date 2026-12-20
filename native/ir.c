@@ -197,22 +197,55 @@ static int compiler_expression(IRCompiler *p, uint32_t *result) {
         *result = combined;
     }
 }
-int forever_ir_compile_numeric_expression(const char *source, ForeverIRInstruction *storage, size_t capacity, ForeverIRProgram *out_program, ForeverIRError *error) {
+static int compile_numeric_expression_mode(const char *source,
+                                             ForeverIRInstruction *storage,
+                                             size_t capacity,
+                                             ForeverIRProgram *out_program,
+                                             ForeverIRError *error,
+                                             int print_result) {
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
-    if (!source || !storage || capacity == 0 || !out_program) return fail(error, 0, "invalid compiler argument");
+    if (!source || !storage || capacity == 0 || !out_program)
+        return fail(error, 0, "invalid compiler argument");
     IRCompiler compiler = {source, 0, storage, capacity, 0, 0, 0, error};
     uint32_t result = 0;
     if (!compiler_expression(&compiler, &result)) return 0;
     compiler_skip_space(&compiler);
-    if (source[compiler.position] != '\0') return compiler_fail(&compiler, "unexpected token in numeric expression");
-    if (compiler.count >= compiler.capacity) return compiler_fail(&compiler, "IR instruction buffer is too small");
-    storage[compiler.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_F64, 0, result, 0, 0.0};
+    if (source[compiler.position] != '\0')
+        return compiler_fail(&compiler, "unexpected token in numeric expression");
+    if (print_result) {
+        if (compiler.count >= compiler.capacity)
+            return compiler_fail(&compiler, "IR instruction buffer is too small");
+        storage[compiler.count++] =
+            (ForeverIRInstruction){FOREVER_IR_PRINT_F64, 0, result, 0, 0.0};
+    }
+    if (compiler.count >= compiler.capacity)
+        return compiler_fail(&compiler, "IR instruction buffer is too small");
+    storage[compiler.count++] =
+        (ForeverIRInstruction){FOREVER_IR_RETURN_F64, 0, result, 0, 0.0};
     out_program->version = FOREVER_IR_VERSION;
     out_program->register_count = compiler.registers;
     out_program->instructions = storage;
     out_program->instruction_count = compiler.count;
     return 1;
+}
+
+int forever_ir_compile_numeric_expression(const char *source,
+                                          ForeverIRInstruction *storage,
+                                          size_t capacity,
+                                          ForeverIRProgram *out_program,
+                                          ForeverIRError *error) {
+    return compile_numeric_expression_mode(source, storage, capacity,
+                                           out_program, error, 0);
+}
+
+int forever_ir_compile_print_expression(const char *source,
+                                        ForeverIRInstruction *storage,
+                                        size_t capacity,
+                                        ForeverIRProgram *out_program,
+                                        ForeverIRError *error) {
+    return compile_numeric_expression_mode(source, storage, capacity,
+                                           out_program, error, 1);
 }
 
 int forever_ir_compile_additive_expression(const char *source, ForeverIRInstruction *storage,
