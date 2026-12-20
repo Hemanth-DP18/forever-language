@@ -81,5 +81,5 @@ This file records durable language and implementation decisions. New records are
 - **Date:** 2026-12-20
 - **Decision:** The native runtime exposes `heap_stats()` as a read-only snapshot containing total managed objects, counts of strings/lists/dictionaries, and the automatic collection threshold. It does not trigger collection.
 - **Reason:** Runtime memory behavior should be testable and observable before adding more complex memory-management controls.
-- **Compatibility:** The function is additive and takes no arguments. The snapshot includes unreachable objects that have not yet been reclaimed at a safe point; the returned dictionary is allocated after the snapshot.
+- **Compatibility:** The function is additive and takes no arguments. The snapshot includes unreachable objects that have not yet been reclaimed at a safe point; the object count is captured before allocating the returned dictionary.
 - **Consequences:** Native tests must cover object-kind counts and argument validation. Manual collection remains unavailable until all expression temporaries have a complete rooting discipline.
