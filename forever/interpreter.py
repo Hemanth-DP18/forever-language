@@ -517,6 +517,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                     except _ContinueSignal:
                         continue
                     except _BreakSignal:
+                        self._close_iterator(iterator)
                         break
             finally:
                 self.loop_depth -= 1
@@ -530,6 +531,12 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if isinstance(value, dict):
             return ForeverIterator(list(value.keys()))
         raise ForeverRuntimeError("iter expects a list, string, dictionary, or iterator")
+
+    @staticmethod
+    def _close_iterator(iterator):
+        close = getattr(iterator, "close", None)
+        if close is not None:
+            close()
 
     def _iterator_next(self, iterator):
         if isinstance(iterator, ForeverGenerator):
@@ -632,6 +639,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                         except _ContinueSignal:
                             continue
                         except _BreakSignal:
+                            self._close_iterator(iterator)
                             break
                 finally:
                     self.loop_depth -= 1
@@ -649,6 +657,12 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                         self.execute(statement[3])
                 finally:
                     self.loop_depth -= 1
+            elif kind == "try":
+                try:
+                    yield from self._run_generator_statements(statement[1], base_depth)
+                except ForeverError as exc:
+                    self._set_variable(statement[2], str(exc), declare=True)
+                    yield from self._run_generator_statements(statement[3], base_depth)
             elif kind == "match":
                 selected = self.evaluate(statement[1])
                 body = statement[3]
