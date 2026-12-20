@@ -834,5 +834,15 @@ print work["history"]"""
         self.assertEqual(output, [[12, "value=12"]])
 
 
+    def test_list_destructuring_binds_values(self):
+        self.assertEqual(self.run_program("let [first, second] = [10, 20]\\nprint first\\nprint second"), [10, 20])
+
+    def test_list_destructuring_rejects_wrong_shape(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "exactly 2 item"):
+            self.run_program("let [first, second] = [10]")
+
+    def test_list_destructuring_evaluates_rhs_once(self):
+        source = "let calls = 0\\nfn values() {\\n calls = calls + 1\\n return [3, 4]\\n}\\nlet [left, right] = values()\\nprint calls\\nprint left + right"
+        self.assertEqual(self.run_program(source), [1, 7])
 if __name__ == "__main__":
     unittest.main()
