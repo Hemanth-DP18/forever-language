@@ -16,7 +16,7 @@
 | Version | Status | Tests / evidence | PR | Blockers / remaining |
 |---|---|---|---|---|
 | 1.35 | Implementation complete; PR open | Run [50582479793](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582479793): 250 Python tests passed; CLI passed; native build/smoke passed; 31 shared + 23 native-specific + 4 malformed UTF-8 cases passed | [PR #48](https://github.com/Hemanth-DP18/forever-language/pull/48) | Review/merge pending; compiler intentionally covers documented subset only |
-| 1.36 | In progress | v1.35 compiler CI passed; v1.36 VM CI pending | — | Python VM execution/equivalence verification |
+| 1.36 | In progress | v1.35 CI passed; v1.36 CI pending | — | Python VM execution/equivalence verification |
 | 1.37 | Not started | — | — | Native C bytecode VM; shared fixtures |
 | 1.38 | Not started | — | — | Native memory/leak/stress tests |
 | 1.39 | Not started | — | — | Optimizer and reproducible benchmarks |
