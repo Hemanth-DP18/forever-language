@@ -206,6 +206,13 @@
       "output": [
         10
       ]
+    },
+    {
+      "name": "match-identifier-reassignment",
+      "source": "let match = 1\nmatch = 2\nprint match",
+      "output": [
+        2
+      ]
     }
   ]
 }
