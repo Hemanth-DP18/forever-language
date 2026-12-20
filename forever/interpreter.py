@@ -1437,9 +1437,9 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 raise ForeverRuntimeError(f"Cannot evaluate operation {op!r}: {exc}") from exc
         raise ForeverRuntimeError(f"Unknown expression type: {kind}")
 
-def run_source(source, output=print, base_dir=None, tools=None, max_tool_calls=100):
+def run_source(source, output=print, base_dir=None, tools=None, max_tool_calls=100, ffi_registry=None, ffi_enabled=False, max_ffi_calls=100):
     from .lexer import Lexer
     from .parser import Parser
     root = Path(base_dir or Path.cwd()).resolve()
     statements = Parser(Lexer(source).tokenize()).parse()
-    Interpreter(output=output, project_root=root, tools=tools, max_tool_calls=max_tool_calls).run(statements)
+    Interpreter(output=output, project_root=root, tools=tools, max_tool_calls=max_tool_calls, ffi_registry=ffi_registry, ffi_enabled=ffi_enabled, max_ffi_calls=max_ffi_calls).run(statements)
