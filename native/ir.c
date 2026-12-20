@@ -107,6 +107,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
             case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64:
             case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
             case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
+                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
                     free(defined);
