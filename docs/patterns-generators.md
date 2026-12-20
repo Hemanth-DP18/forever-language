@@ -1,6 +1,6 @@
 # Pattern matching, destructuring and generators (v1.41)
 
-This document defines the intended v1.41 additions. The design is accepted; syntax is not considered implemented until parser, runtime, tests and examples land.
+This document defines the v1.41 additions. The initial list-destructuring declaration is implemented in the Python reference parser/runtime and covered by tests. Structural match patterns and lazy generators below remain design targets until their parser, runtime, tests and examples land.
 
 ## Structural match patterns
 
@@ -38,6 +38,8 @@ match pair {
 Or-patterns, guards, rest patterns, dictionary patterns and object patterns are deferred.
 
 ## List destructuring
+
+<text>Implemented slice: fixed-length list binding through `let [name, name] = expression`.</text>
 
 ```fr
 let [first, second] = [10, 20]
