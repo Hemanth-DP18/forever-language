@@ -202,8 +202,43 @@ def lint_main(argv=None):
     return 1 if arguments.strict and diagnostics else 0
 
 
+def debug_main(argv=None):
+    """Run the interactive source-level debugger."""
+    from .debugger import Debugger, DebuggerQuit
+    from .errors import ForeverError
+    from .interpreter import Interpreter
+    from .lexer import Lexer
+    from .parser import Parser
+
+    parser = argparse.ArgumentParser(prog="forever debug")
+    parser.add_argument("source")
+    arguments = parser.parse_args(argv)
+    path = Path(arguments.source)
+    try:
+        source = path.read_text(encoding="utf-8")
+        source_parser = Parser(Lexer(source).tokenize())
+        statements = source_parser.parse()
+        debugger = Debugger(source)
+        interpreter = Interpreter(
+            project_root=path.resolve().parent,
+            debugger=debugger,
+            source_locations=source_parser.locations,
+        )
+        try:
+            interpreter.run(statements)
+        except DebuggerQuit:
+            return 0
+    except (OSError, ForeverError) as exc:
+        print(f"Forever debugger error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "debug":
+        return debug_main(arguments[1:])
+
     if arguments and arguments[0] == "fmt":
         return format_main(arguments[1:])
 
