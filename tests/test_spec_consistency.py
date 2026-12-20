@@ -35,13 +35,13 @@ class SpecificationConsistencyTests(unittest.TestCase):
             self.spec,
         )
         self.assertIn(f"Forever {project_version.group(1)} documentation audit", self.parity)
-        self.assertIn(f"baseline for the {project_version.group(1)} baseline", self.roadmap)
+        self.assertIn(f"contract for the {project_version.group(1)} baseline", self.roadmap)
 
     def test_specification_documents_parser_sensitive_constructs(self):
         self.assertIn("multiple `elif` branches", self.spec)
         self.assertIn("Dictionary literal identifier keys are string keys", self.spec)
         self.assertIn("Lexing and parsing happen before execution", self.spec)
-        self.assertIn("Only named functions can be called", self.spec)
+        self.assertIn("A call suffix cannot be applied to an arbitrary expression", self.spec)
 
     def test_specification_separates_implemented_and_deferred_features(self):
         self.assertIn("## 1. Scope and conformance", self.spec)
