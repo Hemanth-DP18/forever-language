@@ -131,3 +131,14 @@ This file records durable language and implementation decisions. New records are
 - **Registry and security:** The local registry is data supplied by the project/host, not an automatic network service. No HTTP access, shell commands, arbitrary install scripts, native build hooks or implicit code execution occur during resolution/install. A remote registry transport requires a separate permission and signature decision.
 - **Reason:** Deterministic package identity and content verification are prerequisites for safe modules, portable builds and later remote distribution.
 - **Consequences:** Preserve legacy imports and global behavior. Add tests for version selection, deterministic locks, stale manifests, tampered package trees, path/symlink escapes, export isolation, namespace calls, duplicate/circular dependencies and offline operation. Native package import parity is not claimed until shared fixtures are supported by the C11 runtime.
+## ADR-0015 — Host-registered, permission-gated C FFI
+
+- **Status:** Accepted for v1.43 design; implementation in progress
+- **Date:** 2026-12-20
+- **Decision:** Foreign calls are available only through a host-provided registry of named library/symbol entries with fixed signatures. Forever source cannot load arbitrary shared libraries, resolve arbitrary symbols, pass raw pointers or grant itself FFI permission.
+- **Capability:** FFI is disabled by default. The embedding host must explicitly enable it and provide an allowlist registry. Each entry declares argument types, return type and a capability label. Module interpreters share the same registry, call budget and audit log.
+- **Initial ABI types:** signed 64-bit integer, finite 64-bit float, Boolean, UTF-8 string and void. Values are checked before crossing the boundary and results are validated on return. No implicit coercions, pointers, structs, unions, callbacks, variadic calls or function pointers.
+- **Safety:** No language-level `dlopen`, filesystem library search, arbitrary symbol lookup, raw memory access or native build hooks. Host call failures become structured Forever runtime errors. Calls are counted and audit records contain library/symbol/capability metadata, not argument values.
+- **Native boundary:** The C11 host API will accept an explicitly constructed function table and per-entry signatures. It must not load libraries or expose pointers unless a later ADR defines a memory-safe ownership model.
+- **Reason:** FFI is inherently powerful; host-controlled registration provides interoperability without allowing an untrusted program to expand its own authority.
+- **Consequences:** Add denial-by-default, allowlist, signature, range, UTF-8, result-validation, budget, audit and module-isolation tests. Python FFI support does not imply native C11 parity.
