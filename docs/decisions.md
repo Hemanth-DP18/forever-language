@@ -105,3 +105,17 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing `fn name(parameters) { ... }` syntax remains valid. The interpreter must accept annotated declarations while ignoring static metadata at runtime. Methods and interface signatures remain unchanged in this extension unless separately specified.
 - **Reason:** A small, inferable generic function system provides useful static guarantees without committing Forever to a full nominal or higher-kinded type system.
 - **Consequences:** Tests must cover primitive and nested generic inference, repeated type variables, wrong arity, argument and return mismatches, recursion/forward references, dynamic escape hatches, and unchanged runtime behavior. Unsupported generic cases must be documented, not silently described as checked.
+
+
+
+## ADR-0013 — Structural patterns, destructuring and lazy iteration
+
+- **Status:** Accepted for v1.41 design; implementation in progress
+- **Date:** 2026-12-20
+- **Decision:** Extend the existing contextual `match` statement with structural list patterns, wildcard patterns and binding patterns. Add fixed-length list destructuring declarations. Preserve the existing literal `case` syntax and its first-match/no-fallthrough behavior.
+- **Pattern semantics:** A bare identifier in a pattern binds a value; `_` is a wildcard; primitive literals compare using the existing match equality rules; list patterns match only lists of the same length and recursively match each element. A pattern's bindings are local to its case body. Duplicate binding names in one pattern are parse errors. Alternative/or patterns, rest patterns, dictionary/object patterns and guards are deferred.
+- **Destructuring:** `let [first, second] = values` binds exactly two values. The right side is evaluated once. A non-list or length mismatch raises a runtime error before any binding is made. Existing `let name = expression` remains unchanged.
+- **Generators:** A function containing `yield expression` is a generator function. Calling it creates a lazy iterator; it does not execute the body immediately. Each `next(iterator)` resumes until the next yield. Exhaustion is represented by a stable explicit iterator result rather than conflating exhaustion with a yielded `null`. `for (item in iterable)` consumes the iterator and closes it on loop exit where supported.
+- **Compatibility:** Existing list/string/dictionary foreach behavior and literal match behavior must remain unchanged. Generator functions are additive. The interpreter must reject `yield` outside a function and prevent a generator from being resumed after completion.
+- **Reason:** Structural patterns and lazy iteration add expressive control flow without requiring a new object/type system or eager collection expansion.
+- **Consequences:** Add parser diagnostics, runtime tests for atomic destructuring, nested patterns, scope isolation, lazy/resumed execution, early loop exit and exhaustion. Native C11 parity is not claimed until shared fixtures execute in the native runtime.
