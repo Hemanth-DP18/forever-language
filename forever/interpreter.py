@@ -186,6 +186,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.module_exports = {}
         self.output = output
         self.project_root = Path(project_root or Path.cwd()).resolve()
+        self.module_origin = None
         self._module_state = _module_state or {
             "stack": [], "loading": set(), "cache": {}, "tool_calls": [0],
         }
@@ -256,7 +257,11 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             except PackageError as exc:
                 raise ForeverRuntimeError(str(exc)) from exc
         else:
-            base = self.module_stack[-1].parent if self.module_stack else self.project_root
+            base = (
+                self.module_stack[-1].parent if self.module_stack
+                else self.module_origin.parent if self.module_origin
+                else self.project_root
+            )
             requested = (base / relative_path).resolve()
             if requested.suffix != ".fr":
                 raise ForeverRuntimeError("Imported modules must use the .fr extension")
@@ -294,6 +299,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 max_tool_calls=self.max_tool_calls,
                 _module_state=self._module_state,
             )
+            child.module_origin = requested
             child.tool_call_count = self.tool_call_count
             try:
                 child.run(statements)
