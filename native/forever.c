@@ -2355,7 +2355,11 @@ static void statement(Parser *p) {
         (p->tokens[p->pos + 1].kind == T_NUM || p->tokens[p->pos + 1].kind == T_STR ||
          p->tokens[p->pos + 1].kind == T_IDENT ||
          (p->tokens[p->pos + 1].kind == T_SYM &&
-          (!strcmp(p->tokens[p->pos + 1].text, "[") || !strcmp(p->tokens[p->pos + 1].text, "{"))));
+          (!strcmp(p->tokens[p->pos + 1].text, "[") || !strcmp(p->tokens[p->pos + 1].text, "{"))) ||
+         (p->tokens[p->pos + 1].kind == T_SYM &&
+          (!strcmp(p->tokens[p->pos + 1].text, "-") || !strcmp(p->tokens[p->pos + 1].text, "+")) &&
+          p->pos + 3 < p->count && p->tokens[p->pos + 2].kind == T_NUM &&
+          p->tokens[p->pos + 3].kind == T_SYM && !strcmp(p->tokens[p->pos + 3].text, "{")));
     if (is_word(p, "match") && match_selector_starts) {
         p->pos++;
         Value selected = expression(p, 0);
