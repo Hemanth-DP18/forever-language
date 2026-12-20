@@ -12,9 +12,9 @@ extern "C" {
  * Forever's version-1 native intermediate representation.
  *
  * Registers are single-assignment. Instructions execute in array order.
- * The initial portable subset is deliberately numeric and side-effect-light;
- * later versions can add typed values, basic blocks and explicit effects
- * without changing the meaning of these opcodes.
+ * The original numeric opcodes remain stable. Additive typed opcodes provide
+ * Boolean constants and numeric comparisons; typed execution uses a separate
+ * value API so existing numeric callers keep their ABI.
  */
 #define FOREVER_IR_VERSION 1u
 
@@ -84,7 +84,7 @@ typedef int (*ForeverIRPrintFn)(double value, void *context);
  * Verify structural and register invariants.
  * Returns 1 for a valid program and 0 on failure. On failure, error (when
  * non-NULL) identifies the first invalid instruction. No program memory is
- * modified. A valid program has exactly one final RETURN_F64 instruction.
+ * modified. A valid program has exactly one final F64 or BOOL return instruction.
  */
 int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
 
@@ -142,7 +142,7 @@ int forever_ir_compile_additive_expression(const char *source,
                                              ForeverIRProgram *out_program,
                                              ForeverIRError *error);
 
-/* Execute verified IR v1; PRINT_F64 requires a successful host callback. */
+/* Execute the original numeric IR subset; PRINT_F64 requires a host callback. */
 int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
                        void *print_context, double *result, ForeverIRError *error);
 
