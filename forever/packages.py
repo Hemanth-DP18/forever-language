@@ -84,7 +84,9 @@ def tree_digest(directory):
                 raise PackageError(f"Package tree contains a symlink: {path}")
         for name in names:
             path = current_path / name
-            if path.is_symlink() or not path.is_file():
+            if path.is_symlink():
+                raise PackageError(f"Package tree contains a symlink: {path}")
+            if not path.is_file():
                 raise PackageError(f"Package tree contains a non-regular file: {path}")
             files.append(path)
     for path in sorted(files, key=lambda item: item.relative_to(directory).as_posix()):
@@ -216,7 +218,7 @@ def load_lock(root):
 def install_packages(root):
     root = Path(root).resolve()
     lock = load_lock(root)
-    registry = load_registry(root)
+    registry = load_registry(root) if lock["packages"] else {}
     prepared = []
     for item in lock["packages"]:
         source = _safe_path(root, item["source"], f"Locked source for {item['name']}")
