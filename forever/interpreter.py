@@ -360,6 +360,16 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if not self.scopes:
                 raise ForeverRuntimeError("'return' can only be used inside a function")
             raise _ReturnSignal(self.evaluate(statement[1]))
+        elif kind == "destructure_let":
+            value = self.evaluate(statement[2])
+            names = statement[1]
+            if not isinstance(value, list) or len(value) != len(names):
+                raise ForeverRuntimeError(
+                    f"List destructuring expects a list with exactly {len(names)} item(s)"
+                )
+            # Validate the entire shape before binding anything.
+            for name, item in zip(names, value):
+                self._set_variable(name, item, declare=True)
         elif kind == "let":
             self._set_variable(statement[1], self.evaluate(statement[2]), declare=True)
         elif kind == "typed_let":
