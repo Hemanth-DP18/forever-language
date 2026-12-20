@@ -186,15 +186,18 @@ class WasmCompiler:
             loop_id = self.next_loop_id
             self.next_loop_id += 1
             break_label, loop_label = f"$break{loop_id}", f"$loop{loop_id}"
+            continue_label = f"$continue{loop_id}"
             before = set(self.initialized)
             self._emit(f"block {break_label}", indent)
             self._emit(f"loop {loop_label}", indent + 1)
             self._condition(node[2], indent + 2)
             self._emit(f"br_if {break_label}", indent + 2)
-            self.loop_stack.append((break_label, loop_label))
+            self._emit(f"block {continue_label}", indent + 2)
+            self.loop_stack.append((break_label, continue_label))
             self.initialized = set(before)
-            self._statements(node[4], indent + 2)
+            self._statements(node[4], indent + 3)
             self.loop_stack.pop()
+            self._emit("end", indent + 2)
             self.initialized = before
             self._statement(node[3], indent + 2)
             self._emit(f"br {loop_label}", indent + 2)
