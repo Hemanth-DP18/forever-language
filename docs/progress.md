@@ -15,7 +15,7 @@
 
 | Version | Status | Tests / evidence | PR | Blockers / remaining |
 |---|---|---|---|---|
-| 1.35 | In progress | Baseline CI passed; milestone CI pending | — | Bytecode compiler scope and verification |
+| 1.35 | Implementation complete; PR open | Run [50582479793](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582479793): 250 Python tests passed; CLI passed; native build/smoke passed; 31 shared + 23 native-specific + 4 malformed UTF-8 cases passed | [PR #48](https://github.com/Hemanth-DP18/forever-language/pull/48) | Review/merge pending; compiler intentionally covers documented subset only |
 | 1.36 | Not started | — | — | Python bytecode VM; tree-walker equivalence |
 | 1.37 | Not started | — | — | Native C bytecode VM; shared fixtures |
 | 1.38 | Not started | — | — | Native memory/leak/stress tests |
@@ -43,7 +43,7 @@
 
 ## Current milestone notes
 
-The v1.35 work is on `v1.35-bytecode-design`, based on `main`. The bytecode compiler is additive: the existing tree-walking interpreter remains the compatibility reference and normal execution path. The first compiler increment will explicitly reject AST constructs not yet represented in the bytecode contract; it will not silently change their execution path.
+The v1.35 work is on `v1.35-bytecode-design`, based on `main`, with PR #48 open. CI run 50582479793 passed all 250 Python tests, CLI check, native build and smoke tests, 31 shared core fixtures, 23 native-specific cases, and 4 malformed UTF-8 cases. The bytecode compiler is additive: the existing tree-walking interpreter remains the compatibility reference and normal execution path. The compiler explicitly rejects AST constructs not yet represented in the bytecode contract; it does not silently change their execution path.
 
 ## Update policy
 
