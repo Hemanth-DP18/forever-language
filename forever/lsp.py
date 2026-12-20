@@ -234,10 +234,16 @@ class LanguageServer:
         uri = document.get("uri")
         current = self.documents.get(uri)
         changes = params.get("contentChanges", [])
-        if current is None or not changes:
+        if current is None or not isinstance(changes, list) or not changes:
             return
         version = document.get("version")
+        if version is not None and (
+            not isinstance(version, int) or isinstance(version, bool)
+        ):
+            return
         if version is not None and current["version"] is not None and version <= current["version"]:
+            return
+        if not isinstance(changes[-1], dict):
             return
         text = changes[-1].get("text")
         if not isinstance(text, str):
@@ -249,7 +255,13 @@ class LanguageServer:
     def _dispatch(self, message):
         request_id = message.get("id")
         method = message.get("method")
-        params = message.get("params") or {}
+        params = message.get("params")
+        if params is None:
+            params = {}
+        if not isinstance(params, dict):
+            if "id" in message:
+                self._error(request_id, -32602, "Request params must be an object")
+            return
         if message.get("jsonrpc") != "2.0" or not isinstance(method, str):
             if "id" in message:
                 self._error(request_id, -32600, "Invalid JSON-RPC request")
