@@ -45,6 +45,11 @@ def main():
         raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
 
     native_cases = [
+        ("string-indexing", 'let word = "Forever"\\nprint word[0]\\nprint word[3]\\nprint word[length(word) - 1]', "F\\ne\\nr", None),
+        ("string-indexing-negative", 'print "Forever"[-1]', "r", None),
+        ("string-indexing-unicode", 'print "café"[3]\\nprint "😀x"[0]', "é\\n😀", None),
+        ("string-indexing-out-of-range", 'print "abc"[3]', None, "Cannot access item"),
+        ("string-indexing-fraction-rejected", 'print "abc"[1.5]', None, "string index must be an integer"),
         ("typed-dictionary-int", 'dict<string,int> scores = {"math": 90, "science": 95}\nprint scores["math"]\nprint scores["science"]', "90\n95", None),
         ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\nprint labels["status"]', "ready", None),
         ("typed-dictionary-rejects-wrong-value", 'dict<string,int> scores = {"math": "high"}', None, "value does not match declared variable type"),
