@@ -1,7 +1,7 @@
 # Forever engineering roadmap
 
 **Baseline:** Forever 1.31.0  
-**Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
+**Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present. FLS 1.0 is now the authoritative documented contract for the 1.31.0 baseline; parser/grammar differential validation remains open.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
 
