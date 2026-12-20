@@ -1,9 +1,9 @@
 # Development progress
 
-**Current development baseline:** 1.45.0 (feature branch; not yet merged to `main`)  
-**Active branch:** `v1.45-language-server` (stacked on `v1.44-wasm-compilation-target`)  
-**Latest verified implementation commit:** [7083fa03](https://github.com/Hemanth-DP18/forever-language/commit/7083fa031f7510e1458e6f9b1b1bd636e264e536)  
-**Latest verified CI:** [Run 50590686485](https://github.com/Hemanth-DP18/forever-language/actions/runs/50590686485) — passed: 372 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Current development baseline:** 1.46.0 (feature branch; not yet merged to `main`)  
+**Active branch:** `v1.46-formatter-linter` (stacked on `v1.45-language-server`)  
+**Latest verified implementation commit:** [680144e9](https://github.com/Hemanth-DP18/forever-language/commit/680144e9c0781921b6a17c493e2135b3d1882c72)  
+**Latest verified CI:** [Run 50591323074](https://github.com/Hemanth-DP18/forever-language/actions/runs/50591323074) — passed: 383 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
 **Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#55 remain open and must merge in dependency order.
 
 ## Release inventory
@@ -27,7 +27,7 @@
 | 1.43 | In progress; feature branch | Run [50589473425](https://github.com/Hemanth-DP18/forever-language/actions/runs/50589473425): 349 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | PR pending | Host-registered FFI is implemented in Python with default denial, fixed signatures, type validation, shared module call budget and audit metadata; native C11 FFI and bytecode support remain outstanding |
 | 1.44 | Not started | — | — | Native or WASM target |
 | 1.45 | Not started | — | — | LSP |
-| 1.46 | Not started | — | — | Formatter and linter |
+| 1.46 | In progress; feature branch | Run [50591323074](https://github.com/Hemanth-DP18/forever-language/actions/runs/50591323074): 383 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | PR pending | Comment-preserving idempotent formatter, fmt check/write CLI, conservative linter with type/control-flow/no-effect diagnostics and strict mode; nested source spans, unused-variable analysis, autofixes and configurable rules remain outstanding |
 | 1.47 | Not started | — | — | CLI debugger |
 | 1.48 | Not started | — | — | Generated docs site, tour, stdlib reference |
 | 1.49 | Not started | — | — | VS Code and syntax grammar |
