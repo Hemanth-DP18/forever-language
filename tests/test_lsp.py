@@ -147,5 +147,11 @@ class LanguageServerTests(unittest.TestCase):
         self.assertEqual(len(messages), 1)
         self.assertEqual(server.documents["file:///safe.fr"]["version"], 1)
 
+    def test_hover_positions_follow_utf16_code_units(self):
+        line = 'print "😀" + length("x")'
+        position = len(line[:line.index("length")].encode("utf-16-le")) // 2
+        self.assertEqual(LanguageServer._word_at(line, {"line": 0, "character": position}), "length")
+        self.assertEqual(LanguageServer._python_column_to_utf16(line, line.index("length")), position)
+
 if __name__ == "__main__":
     unittest.main()
