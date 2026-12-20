@@ -118,6 +118,54 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     return 1;
 }
 
+int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
+                            ForeverIRError *error) {
+    const ForeverIRProgram *program;
+    if (error) {
+        error->instruction_index = 0;
+        error->message[0] = '\0';
+    }
+    if (!typed) return fail(error, 0, "typed program is null");
+    program = &typed->program;
+    if (!forever_ir_verify(program, error)) return 0;
+    if (!typed->register_types)
+        return fail(error, 0, "register type table is null");
+    if (typed->type_count != (size_t)program->register_count)
+        return fail(error, 0, "register type count does not match register count");
+
+    for (size_t i = 0; i < typed->type_count; i++) {
+        if (typed->register_types[i] != FOREVER_IR_TYPE_F64 &&
+            typed->register_types[i] != FOREVER_IR_TYPE_BOOL)
+            return fail(error, i, "unknown register type");
+    }
+
+    for (size_t i = 0; i < program->instruction_count; i++) {
+        const ForeverIRInstruction *ins = &program->instructions[i];
+        switch (ins->op) {
+            case FOREVER_IR_CONST_F64:
+            case FOREVER_IR_ADD_F64:
+            case FOREVER_IR_SUB_F64:
+            case FOREVER_IR_MUL_F64:
+            case FOREVER_IR_DIV_F64:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64)
+                    return fail(error, i, "numeric opcode destination must have F64 type");
+                if (ins->op != FOREVER_IR_CONST_F64 &&
+                    (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64 ||
+                     typed->register_types[ins->rhs] != FOREVER_IR_TYPE_F64))
+                    return fail(error, i, "numeric opcode operands must have F64 type");
+                break;
+            case FOREVER_IR_PRINT_F64:
+            case FOREVER_IR_RETURN_F64:
+                if (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64)
+                    return fail(error, i, "numeric effect operand must have F64 type");
+                break;
+            default:
+                return fail(error, i, "unknown opcode in typed verification");
+        }
+    }
+    return 1;
+}
+
 typedef struct {
     char name[64];
     uint32_t reg;
