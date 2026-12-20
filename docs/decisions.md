@@ -281,3 +281,14 @@ This file records durable language and implementation decisions. New records are
 - **Semantics:** A false condition jumps to the target; a true condition continues. An unconditional jump transfers directly to its target. The typed executor interprets the instruction pointer accordingly.
 - **Limitations:** Register definitions after the first branch/jump, backward edges, loops, phi nodes and source-level conditional compilation are not supported by this increment.
 - **Validation:** Native tests exercise both branch paths, jump behavior, invalid targets and undefined conditions; existing numeric and typed IR tests remain in the same suite.
+
+
+
+## ADR-0030 — First source-level Boolean if/else lowering
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Extend the typed Boolean statement compiler with one final `if (condition) { print expression } else { print expression }` statement. Parse and emit pure expression calculations before the branch, then emit a conditional branch, true print, jump, false print and the existing Boolean return.
+- **Reason:** This provides real source-level conditional effects while respecting the current forward-only IR v1 invariant that register definitions precede control flow. It avoids weakening definite-definition verification or introducing incomplete phi-node semantics.
+- **Limitations:** Exactly one final conditional is supported; each block contains one print statement. Nested blocks, branch-local declarations/assignments, merged values and following statements are not supported. Both pure expressions are evaluated before branching; only the print is conditional.
+- **Validation:** Source compiler tests cover both condition outcomes, missing else and rejected block declarations.
