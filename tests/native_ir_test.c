@@ -80,13 +80,14 @@ static int run_boolean_program(const char *source, int expected, const char *nam
     ForeverIRType types[256];
     ForeverIRTypedProgram program;
     ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
     ForeverIRError error;
     if (!forever_ir_compile_boolean_program(source, instructions, 256, types, 256,
                                             &program, &error)) {
         fprintf(stderr, "compile failed for %s: %s at %zu\n", name, error.message, error.instruction_index);
         return 0;
     }
-    return check(forever_ir_execute_typed(&program, NULL, NULL, &result, &error) &&
+    return check(forever_ir_execute_typed(&program, capture_typed, &printed, &result, &error) &&
                  result.type == FOREVER_IR_TYPE_BOOL && result.as.boolean == expected, name);
 }
 
