@@ -27,6 +27,10 @@ class BytecodeCompilerTests(unittest.TestCase):
         self.assertIn("CALL", opcodes)
         self.assertLess(opcodes.index("JUMP_IF_FALSE"), opcodes.index("CALL"))
 
+    def test_or_uses_true_branch_jump(self):
+        code = compile_source("print true or missing()")
+        self.assertIn("JUMP_IF_TRUE", [item.opcode for item in code.instructions])
+
     def test_if_else_jump_targets_are_patched(self):
         code = compile_source("if true { print 1 } else { print 2 }")
         for index, item in enumerate(code.instructions):
