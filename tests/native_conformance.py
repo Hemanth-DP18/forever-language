@@ -20,6 +20,12 @@ SUPPORTED_CASES = {
     "string-escapes",
     "boolean-comparison",
     "undefined-variable-error",
+    "for-each-list",
+    "for-each-unicode-string",
+    "for-each-dictionary-keys",
+    "for-break-continue",
+    "break-outside-loop",
+    "continue-outside-loop",
 }
 
 
