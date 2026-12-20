@@ -82,6 +82,12 @@ int main(void) {
     ok &= run_boolean_source("2 <= 2 && 3 > 2", 1, "compile comparison operators with logical AND");
     ok &= run_boolean_source("4 >= 5 || 7 != 7", 0, "compile greater-equal and not-equal comparisons");
     ok &= run_boolean_source("1 + 2 * 3 == 7", 1, "numeric comparison uses arithmetic precedence");
+    ok &= run_boolean_source("(1 + 2) * 3 == 9", 1, "parenthesized numeric left operand");
+    ok &= run_boolean_source("((2 + 3) * 2) >= 10 && (8 - 3) == 5", 1,
+                             "nested numeric parentheses compose with Boolean logic");
+    ok &= run_boolean_source("(1 + 2) > 4", 0, "parenthesized numeric comparison false case");
+    ok &= run_boolean_source("((true || false)) && (2 + 2 == 4)", 1,
+                             "Boolean grouping remains distinct from numeric grouping");
     ok &= run_boolean_source("!(5 - 2 >= 3)", 0, "negate numeric comparison");
     ok &= reject_boolean_source("1 + 2", "reject numeric expression without comparison");
     ok &= reject_boolean_source("true < false", "reject Boolean comparison against numeric operators");
