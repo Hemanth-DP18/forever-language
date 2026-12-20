@@ -55,14 +55,14 @@ comparison       = additive, { ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), additi
 additive         = multiplicative, { ( "+" | "-" ), multiplicative } ;
 multiplicative   = unary, { ( "*" | "/" | "%" ), unary } ;
 unary            = ( "+" | "-" | "not" ), unary | postfix ;
-postfix          = primary, { member_suffix | call_suffix | index_suffix } ;
+postfix          = primary, { member_suffix | index_suffix } ;
 member_suffix    = ".", identifier, [ argument_list ] ;
-call_suffix      = argument_list ;
 argument_list    = "(", [ expression, { ",", expression } ], ")" ;
 index_suffix     = "[", expression, "]" ;
 primary          = number | string | "true" | "false" | "null"
-                  | identifier | object_creation | list_literal
+                  | identifier_primary | object_creation | list_literal
                   | dictionary_literal | "(", expression, ")" ;
+identifier_primary = identifier, [ argument_list ] ;
 object_creation  = "new", identifier, argument_list ;
 list_literal     = "[", [ expression, { ",", expression }, [ "," ] ], "]" ;
 dictionary_literal = "{", [ dictionary_entry, { ",", dictionary_entry }, [ "," ] ], "}" ;
@@ -75,8 +75,7 @@ number           = digit, { digit }, [ ".", digit, { digit } ] ;
 string           = double_quoted_string | single_quoted_string ;
 double_quoted_string = '"', { string_character | escape }, '"' ;
 single_quoted_string = "'", { string_character | escape }, "'" ;
-escape           = "\\n" | "\\t" | "\\r" | "\\\\"
-                  | "\\\"" | "\\'" ;
+escape           = "\\n" | "\\t" | "\\r" | "\\\\" | escaped_active_quote ;
 comment          = "#", { any_character_except_newline }
                   | "//", { any_character_except_newline } ;
 digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
@@ -85,6 +84,7 @@ digit            = "0" | "1" | "2" | "3" | "4" | "5" | "6" | "7" | "8" | "9" ;
    Identifiers use Python's Unicode isalpha/isalnum behavior in the reference lexer.
    Numeric literals are decimal integer or decimal fraction only; exponent, hex and
    binary literals are not part of the 1.21.0 syntax. Strings cannot cross a newline.
+   An escaped quote must match the quote delimiter of that string literal.
    The parser permits named-function calls and method calls, but not arbitrary
    function-valued expressions. Object field assignment is supported; indexed
    assignment is not. The parser's current print-call special case requires the
