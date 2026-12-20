@@ -151,5 +151,20 @@ class CLITests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("> 1:1", result.stdout)
 
+    def test_docs_cli_generates_and_checks_site(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "site"
+            generated = subprocess.run(
+                [sys.executable, "-m", "forever.cli", "docs", "--output", str(output)],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(generated.returncode, 0, generated.stderr)
+            self.assertTrue((output / "index.md").is_file())
+            checked = subprocess.run(
+                [sys.executable, "-m", "forever.cli", "docs", "--output", str(output), "--check"],
+                capture_output=True, text=True, check=False,
+            )
+            self.assertEqual(checked.returncode, 0, checked.stderr)
+
 if __name__ == "__main__":
     unittest.main()
