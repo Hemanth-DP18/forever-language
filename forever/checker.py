@@ -211,14 +211,16 @@ class TypeChecker:
         elif actual not in ("any", "dynamic") and not _compatible(expected, actual):
             self._error(f"generic argument expects {expected}, got {actual}")
 
-    def _substitute(self, type_name, substitutions):
+    def _substitute(self, type_name, substitutions, variables=()):
+        if type_name in variables:
+            return substitutions.get(type_name, "any")
         if type_name in substitutions:
             return substitutions[type_name]
         generic = _split_generic(type_name)
         if not generic:
             return type_name
         return generic[0] + "<" + ",".join(
-            self._substitute(part, substitutions) for part in generic[1]
+            self._substitute(part, substitutions, variables) for part in generic[1]
         ) + ">"
 
     def _expression(self, node, environment):
@@ -314,7 +316,7 @@ class TypeChecker:
                     self._error(
                         f"argument {index + 1} to {node[1]!r} expects {expected}, got {actual}"
                     )
-            return self._substitute(return_type, substitutions) if return_type else "any"
+            return self._substitute(return_type, substitutions, set(type_parameters)) if return_type else "any"
         if kind == "new":
             for argument in node[2]:
                 self._expression(argument, environment)
