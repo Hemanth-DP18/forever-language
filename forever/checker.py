@@ -41,6 +41,10 @@ def _compatible(expected, actual):
         return True
     expected_generic = _split_generic(expected)
     actual_generic = _split_generic(actual)
+    if actual_generic and actual_generic[0] == "union":
+        return all(_compatible(expected, member) for member in actual_generic[1])
+    if expected_generic and expected_generic[0] == "union":
+        return any(_compatible(member, actual) for member in expected_generic[1])
     if not expected_generic or not actual_generic:
         return False
     if expected_generic[0] != actual_generic[0]:
@@ -57,8 +61,10 @@ def _join_types(types):
     known = [item for item in types if item not in ("any", "dynamic")]
     if not known:
         return "any"
-    first = known[0]
-    return first if all(item == first for item in known) else "any"
+    unique = sorted(set(known))
+    if len(unique) == 1:
+        return unique[0]
+    return "union<" + ",".join(unique) + ">"
 
 
 class TypeChecker:
