@@ -2149,6 +2149,14 @@ static size_t matching_brace(Parser *p, size_t open) {
     }
     return p->count;
 }
+static size_t matching_parenthesis(Parser *p, size_t open) {
+    int depth = 0;
+    for (size_t i = open; i < p->count; i++) {
+        if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, "(")) depth++;
+        else if (p->tokens[i].kind == T_SYM && !strcmp(p->tokens[i].text, ")")) { depth--; if (!depth) return i; }
+    }
+    return p->count;
+}
 static void statements(Parser *p, size_t stop);
 static char *read_file(const char *path);
 static int path_is_inside_root(const char *root, const char *path) {
@@ -2351,7 +2359,15 @@ static void statement(Parser *p) {
         if (!p->failed) { print_value(v); putchar('\n'); }
         return;
     }
-    int match_selector_starts = p->pos + 1 < p->count &&
+    int parenthesized_match_selector = 0;
+    if (p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_SYM &&
+        !strcmp(p->tokens[p->pos + 1].text, "(")) {
+        size_t close_paren = matching_parenthesis(p, p->pos + 1);
+        parenthesized_match_selector = close_paren + 1 < p->count &&
+            p->tokens[close_paren + 1].kind == T_SYM &&
+            !strcmp(p->tokens[close_paren + 1].text, "{");
+    }
+    int match_selector_starts = parenthesized_match_selector || (p->pos + 1 < p->count &&
         (p->tokens[p->pos + 1].kind == T_NUM || p->tokens[p->pos + 1].kind == T_STR ||
          p->tokens[p->pos + 1].kind == T_IDENT ||
          (p->tokens[p->pos + 1].kind == T_SYM &&
