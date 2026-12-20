@@ -93,14 +93,28 @@ static void error_at(Parser *p, const char *message) {
         p->failed = 1;
     }
 }
+static int checked_buffer_capacity(size_t current, size_t required, size_t element_size, size_t *result) {
+    if (!result || element_size == 0 || required > SIZE_MAX / element_size) return 0;
+    size_t capacity = current ? current : 8;
+    while (capacity < required) {
+        if (capacity > SIZE_MAX / 2) { capacity = required; break; }
+        capacity *= 2;
+    }
+    if (capacity > SIZE_MAX / element_size) capacity = required;
+    if (capacity > SIZE_MAX / element_size) return 0;
+    *result = capacity;
+    return 1;
+}
 static char *copy_text(const char *s, size_t n) {
+    if (n == SIZE_MAX) return NULL;
     char *out = (char *)malloc(n + 1);
     if (!out) return NULL;
     memcpy(out, s, n); out[n] = '\0'; return out;
 }
 static int add_token(TokenList *list, Token token) {
     if (list->count == list->capacity) {
-        size_t next = list->capacity ? list->capacity * 2 : 128;
+        size_t next;
+        if (!checked_buffer_capacity(list->capacity, list->count + 1, sizeof(Token), &next)) return 0;
         Token *items = (Token *)realloc(list->items, next * sizeof(Token));
         if (!items) return 0;
         list->items = items; list->capacity = next;
@@ -152,7 +166,14 @@ static int tokenize(const char *source, TokenList *out) {
                     else if (e == '\\' || e == quote) c = e;
                     else { free(buf); return 0; }
                 }
-                if (len + 2 > cap) { cap *= 2; char *b = (char *)realloc(buf, cap); if (!b) { free(buf); return 0; } buf = b; }
+                if (len > SIZE_MAX - 2) { free(buf); return 0; }
+                if (len + 2 > cap) {
+                    size_t next;
+                    if (!checked_buffer_capacity(cap, len + 2, 1, &next)) { free(buf); return 0; }
+                    char *b = (char *)realloc(buf, next);
+                    if (!b) { free(buf); return 0; }
+                    buf = b; cap = next;
+                }
                 buf[len++] = c;
             }
             if (!closed) { free(buf); return 0; }
@@ -189,7 +210,8 @@ static int dict_set(Dict *dict, const char *key, Value value) {
         if (!strcmp(dict->items[i].key, key)) { dict->items[i].value = value; return 1; }
     }
     if (dict->length == dict->capacity) {
-        size_t next = dict->capacity ? dict->capacity * 2 : 8;
+        size_t next;
+        if (!checked_buffer_capacity(dict->capacity, dict->length + 1, sizeof(DictEntry), &next)) return 0;
         DictEntry *items = (DictEntry *)realloc(dict->items, next * sizeof(DictEntry));
         if (!items) return 0;
         dict->items = items; dict->capacity = next;
@@ -268,7 +290,8 @@ static int string_character_at(const char *text, long long requested, Value *res
 }
 static int list_append(List *list, Value value) {
     if (list->length == list->capacity) {
-        size_t next = list->capacity ? list->capacity * 2 : 8;
+        size_t next;
+        if (!checked_buffer_capacity(list->capacity, list->length + 1, sizeof(Value), &next)) return 0;
         Value *items = (Value *)realloc(list->items, next * sizeof(Value));
         if (!items) return 0;
         list->items = items; list->capacity = next;
@@ -299,12 +322,11 @@ static void print_value(Value value) {
 }
 typedef struct { char *data; size_t length, capacity; } JsonBuffer;
 static int json_append(JsonBuffer *buffer, const char *data, size_t length) {
-    if (buffer->length + length + 1 > buffer->capacity) {
-        size_t next = buffer->capacity ? buffer->capacity : 64;
-        while (next < buffer->length + length + 1) {
-            if (next > SIZE_MAX / 2) return 0;
-            next *= 2;
-        }
+    if (length > SIZE_MAX - buffer->length - 1) return 0;
+    size_t required = buffer->length + length + 1;
+    if (required > buffer->capacity) {
+        size_t next;
+        if (!checked_buffer_capacity(buffer->capacity, required, 1, &next)) return 0;
         char *grown = (char *)realloc(buffer->data, next);
         if (!grown) return 0;
         buffer->data = grown;
@@ -777,11 +799,14 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
                     if (ch == ',' || ch == '\n' || ch == '\r') break;
                     pos++;
                 }
+                if (used > SIZE_MAX - 2) { free(field); error_at(p, "CSV field is too large"); field = NULL; break; }
                 if (used + 2 > capacity) {
-                    capacity *= 2;
-                    char *grown = (char *)realloc(field, capacity);
+                    size_t next;
+                    if (!checked_buffer_capacity(capacity, used + 2, 1, &next)) { free(field); error_at(p, "CSV field is too large"); field = NULL; break; }
+                    char *grown = (char *)realloc(field, next);
                     if (!grown) { free(field); error_at(p, "out of memory loading CSV field"); field = NULL; break; }
                     field = grown;
+                    capacity = next;
                 }
                 field[used++] = ch;
             }
@@ -2026,7 +2051,7 @@ static int import_module(Parser *p, const char *relative_path) {
 }
 static int append_type_text(char *out, size_t capacity, size_t *length, const char *text) {
     size_t n = strlen(text);
-    if (*length + n + 1 > capacity) return 0;
+    if (*length >= capacity || n > capacity - *length - 1) return 0;
     memcpy(out + *length, text, n); *length += n; out[*length] = '\0';
     return 1;
 }
@@ -2208,6 +2233,7 @@ static char *read_file(const char *path) {
     FILE *f = fopen(path, "rb"); if (!f) return NULL;
     if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return NULL; }
     long n = ftell(f); if (n < 0 || fseek(f, 0, SEEK_SET) != 0) { fclose(f); return NULL; }
+    if ((uintmax_t)n >= (uintmax_t)SIZE_MAX) { fclose(f); return NULL; }
     char *data = (char *)malloc((size_t)n + 1); if (!data) { fclose(f); return NULL; }
     size_t got = fread(data, 1, (size_t)n, f); fclose(f); data[got] = '\0'; return data;
 }
