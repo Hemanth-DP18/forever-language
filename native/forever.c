@@ -360,6 +360,14 @@ static int dict_find(Dict *dict, const char *key) {
     return -1;
 }
 static Value string_value(const char *s) { Value v = {.kind=V_STR, .string=heap_string(s, strlen(s))}; return v; }
+static int match_values_equal(Value left, Value right) {
+    if (left.kind != right.kind) return 0;
+    if (left.kind == V_NUM) return left.number == right.number;
+    if (left.kind == V_STR) return left.string && right.string && !strcmp(left.string, right.string);
+    if (left.kind == V_BOOL) return left.boolean == right.boolean;
+    if (left.kind == V_NIL) return 1;
+    return 0;
+}
 static int truthy(Value v) {
     if (v.kind == V_BOOL) return v.boolean;
     if (v.kind == V_NUM) return v.number != 0;
@@ -2341,6 +2349,64 @@ static void statement(Parser *p) {
     if (is_word(p, "print")) {
         p->pos++; Value v = expression(p, 0);
         if (!p->failed) { print_value(v); putchar('\n'); }
+        return;
+    }
+    if (is_word(p, "match")) {
+        p->pos++;
+        Value selected = expression(p, 0);
+        size_t open = p->pos;
+        if (!is_sym(p, "{")) { error_at(p, "expected '{' after match value"); return; }
+        size_t close = matching_brace(p, open);
+        if (close >= p->count) { error_at(p, "unterminated match statement"); return; }
+        int rooted_selected = heap_root_push(p, selected);
+        if (!rooted_selected) p->gc_defer_depth++;
+        int matched = 0, has_default = 0;
+        size_t default_open = 0, default_close = 0;
+        p->pos = open + 1;
+        while (!p->failed && p->pos < close) {
+            skip_lines(p);
+            if (p->pos >= close) break;
+            if (is_word(p, "case")) {
+                p->pos++;
+                Token *pattern_token = current(p);
+                int literal = pattern_token->kind == T_NUM || pattern_token->kind == T_STR ||
+                    is_word(p, "true") || is_word(p, "false") || is_word(p, "null") ||
+                    (is_sym(p, "-") && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_NUM) ||
+                    (is_sym(p, "+") && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_NUM);
+                if (!literal) { error_at(p, "match cases must use literal values"); break; }
+                Value pattern = expression(p, 0);
+                size_t case_open = p->pos;
+                if (!is_sym(p, "{")) { error_at(p, "expected '{' after match case value"); break; }
+                size_t case_close = matching_brace(p, case_open);
+                if (case_close >= close) { error_at(p, "unterminated match case block"); break; }
+                if (!matched && match_values_equal(selected, pattern)) {
+                    matched = 1;
+                    p->pos = case_open + 1;
+                    statements(p, case_close);
+                }
+                p->pos = case_close + 1;
+                skip_lines(p);
+            } else if (is_word(p, "default")) {
+                if (has_default) { error_at(p, "a match statement may contain only one default clause"); break; }
+                has_default = 1;
+                p->pos++;
+                if (!is_sym(p, "{")) { error_at(p, "expected '{' after default"); break; }
+                default_open = p->pos;
+                default_close = matching_brace(p, default_open);
+                if (default_close >= close) { error_at(p, "unterminated default block"); break; }
+                p->pos = default_close + 1;
+                skip_lines(p);
+            } else {
+                error_at(p, "expected case or default in match statement");
+                break;
+            }
+        }
+        if (!p->failed && !matched && has_default) {
+            p->pos = default_open + 1;
+            statements(p, default_close);
+        }
+        if (rooted_selected) heap_root_pop(p); else p->gc_defer_depth--;
+        p->pos = close + 1;
         return;
     }
     if (is_word(p, "for")) {
