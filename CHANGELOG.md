@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.43.0 — Permission-gated C FFI (in development)
+
+- Add host-registered `ffi_call(library, symbol, arguments)` to the Python reference runtime.
+- Keep FFI disabled by default; the host must explicitly enable it and supply an exact-signature allowlist.
+- Validate signed 64-bit integers, finite 64-bit floats, Booleans, UTF-8 strings and void returns.
+- Share FFI call budgets and metadata-only audit logs across module namespaces.
+- Arbitrary dynamic loading, raw pointers, callbacks and native C11 FFI parity are not implemented.
+
+
 ## 1.42.0 — Module system v2 and packages (in development)
 
 - Add `forever.json` project manifests, deterministic `forever.lock.json` lockfiles, and an offline local registry index.
