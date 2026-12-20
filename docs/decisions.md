@@ -172,3 +172,13 @@ This file records durable language and implementation decisions. New records are
 - **CLI:** `forever fmt file.fr` prints; `--write` rewrites; `--check` checks without writing. `forever lint file.fr` reports warnings; `--strict` returns failure when warnings exist.
 - **Reason:** Reliable formatting and actionable static warnings improve language usability without adding dependencies or changing runtime semantics.
 - **Consequences:** Add idempotence, comment preservation, AST round-trip, CLI and lint behavior tests. Exact nested source spans, unused-variable analysis, autofixes and formatter configuration are deferred.
+## ADR-0019 — Source-level interactive debugger
+
+- **Status:** Accepted for v1.47 initial debugger
+- **Date:** 2026-12-20
+- **Decision:** Add parser-recorded one-based statement source locations and a debugger hook at interpreter statement boundaries. The interactive debugger supports step, next, continue, line breakpoints, variable inspection, locals, source location, help and quit.
+- **Stepping:** Step enters executed nested statements. Next uses interpreter function-call depth to step over ordinary function calls. Continue runs until a breakpoint. Breakpoints use one-based source line numbers.
+- **Inspection:** The debugger may display visible variable values and scopes but does not evaluate arbitrary expressions or execute user-provided debugger code.
+- **Scope:** Initial CLI debugger runs the Python reference interpreter. Imported module internals, generators, native C11 runtime, bytecode VM and WASM output are not fully debugged in this milestone.
+- **Reason:** Source-level stepping and safe variable inspection provide a usable debugging foundation without exposing an eval-like command surface.
+- **Consequences:** Add tests for nested source locations, step/next behavior, breakpoints, inspection and quit. Call stacks, conditional breakpoints, watches, exception breakpoints and persistent debug sessions are deferred.
