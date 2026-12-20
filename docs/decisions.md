@@ -115,3 +115,14 @@ This file records durable language and implementation decisions. New records are
 - **Validation:** Tests compile and execute nested arithmetic, verify generated IR, reject trailing unsupported tokens and reject insufficient output capacity.
 - **Compatibility:** Existing .fr execution and grammar are unchanged; this API compiles a documented subset of valid Forever expressions only.
 - **Limitations:** No variables, identifiers, multiplication, division, comparisons, statements, source spans, type checking or full-file compilation.
+
+
+## ADR-0014 — Precedence-aware native numeric expressions
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Extend native IR v1 with multiplication and division opcodes and expand the bounded source compiler to support `+`, `-`, `*`, `/`, unary signs and parentheses. Multiplication and division bind more tightly than addition and subtraction; operators at the same precedence level associate left-to-right.
+- **Reason:** A useful numeric compiler must preserve ordinary arithmetic precedence rather than evaluate a flat sequence of operations.
+- **Validation:** Compiler tests cover precedence, parentheses, left associativity, division by zero, and non-finite arithmetic results. The verifier continues to enforce register bounds, single assignment, definition-before-use and terminal return.
+- **Compatibility:** Existing IR v1 opcodes and the `forever_ir_compile_additive_expression` C API remain valid. That API is retained as a backward-compatible wrapper around the expanded compiler; the new preferred API is `forever_ir_compile_numeric_expression`.
+- **Limitations:** Identifiers, variables, function calls, comparisons, statements, type checking and full-file compilation remain unsupported by this compiler API.
