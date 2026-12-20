@@ -1,0 +1,98 @@
+# Forever engineering roadmap
+
+**Baseline:** Forever 1.21.0  
+**Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
+
+The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
+
+## Workstream allocation
+
+| Priority | Workstream | Approximate effort |
+|---|---|---:|
+| 1 | Core language and compiler architecture | 45% |
+| 2 | Everyday standard library | 25% |
+| 3 | AI/ML and controlled agents | 15% |
+| 4 | Optional hardware module | 10–15% |
+
+## Milestone 0 — Contract and architecture baseline
+
+- [x] Record compatibility, implementation, permission and bootstrap decisions.
+- [x] Establish the prioritized roadmap and completion gates.
+- [ ] Reconcile the full specification and EBNF with the v1.21.0 parser and runtime.
+- [ ] Inventory Python/native feature parity and make the gap machine-readable.
+- [ ] Require CI to run shared conformance cases against every implementation that claims support.
+
+**Exit gate:** No ambiguity about which behavior is already implemented, planned, or implementation-specific.
+
+## Milestone 1 — Core language completeness
+
+Deliver incrementally, with shared tests and matching diagnostics:
+
+1. Loop control and selection: foreach consistency, break/continue parity, switch/match.
+2. Numeric and binary data: explicit-width integers, floating-point semantics, bytes, bitwise operators and radix literals.
+3. Text: slicing, formatting, interpolation and fully specified Unicode behavior.
+4. Data types: tuples, sets, optionals, enums and structs.
+5. Functions: function values, lambdas, closures and higher-order calls.
+6. Generics: collection and function type parameters with compile-time or well-defined runtime checking.
+7. Modules: explicit exports, package manifest, dependency/version resolution and deterministic import behavior.
+8. Errors: structured error values, source spans, line/column diagnostics and stack traces.
+9. Concurrency: a small, deterministic task/channel model with documented cancellation and failure propagation.
+10. Formal language definition: complete EBNF plus normative lexical, typing, evaluation and error semantics.
+
+**Exit gate:** A portable core program has the same specified result and error behavior on every conforming runtime.
+
+## Milestone 2 — Everyday standard library
+
+- Math, strings, collections, date/time and random.
+- Safe path operations and file I/O.
+- JSON and CSV compatibility.
+- Regex, logging and built-in testing.
+- HTTP client/server and networking under explicit capabilities.
+- Process and environment access under explicit capabilities.
+
+**Exit gate:** Common application programs can be written without reaching into the host implementation.
+
+## Milestone 3 — Native runtime parity and compiler foundation
+
+- Modularize native lexer, parser, value model, evaluator, memory manager and runtime APIs.
+- Use shared fixtures for all portable behavior.
+- Define a stable intermediate representation and type-checking boundary.
+- Add deterministic native builds, diagnostics and runtime API tests.
+- Keep the Python reference runtime working during migration.
+
+**Exit gate:** The native runtime passes the complete supported core conformance suite and has no undocumented semantic differences.
+
+## Milestone 4 — AI/ML and controlled agents
+
+- Preserve existing neural-network, regression, agent, task, allowlist and reviewable-update behavior.
+- Add tensor values and efficient numerical storage.
+- Add useful layers, optimizers, model persistence and integration interfaces.
+- Let agents invoke any permitted standard-library or hardware capability through the same allowlist and permission mechanism.
+
+**Exit gate:** AI/ML and agents are ordinary Forever programs using shared types, errors, modules and capability controls.
+
+## Milestone 5 — Optional hardware module
+
+Expose hardware through an optional ordinary module, planned as `import "hw"`:
+
+- GPIO mode/read/write, PWM and ADC.
+- I²C, SPI and UART.
+- Sleep and monotonic millisecond clock.
+- Optional pin-change callbacks built on the general event/task model.
+
+**Exit gate:** Core programs run without the hardware module; hardware APIs use ordinary Forever types, errors and permissions.
+
+## Milestone 6 — Self-hosting and controlled self-upgrade
+
+- Implement the compiler in Forever.
+- Bootstrap it with the trusted reference/native toolchain.
+- Rebuild the compiler with itself and compare deterministic outputs.
+- Run the complete conformance suite against bootstrap stages.
+- Sign/version release artifacts and preserve rollback.
+- Keep generated updates reviewable; a running program cannot silently replace its own trusted toolchain.
+
+**Exit gate:** A reproducible self-hosting bootstrap passes in CI and can be independently repeated from a tagged source release.
+
+## Versioning policy
+
+The repository's existing 1.x releases are preserved. New milestones are delivered as small, backward-compatible releases rather than one large rewrite. Exact release numbers are assigned when each milestone's scope and compatibility tests are ready. A feature is never called complete merely because it parses; it must execute correctly, have conformance coverage, be documented and pass CI.
