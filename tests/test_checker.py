@@ -44,5 +44,37 @@ class TypeCheckerTests(unittest.TestCase):
             run_source(source, output=lambda _value: None)
 
 
+    def test_annotated_function_parameters_and_returns(self):
+        self.assertEqual(check_source('fn add(left: int, right: int) -> int { return left + right }\nlet total = add(2, 3)'), [])
+        diagnostics = check_source('fn add(left: int, right: int) -> int { return left + right }\nlet total = add("2", 3)')
+        self.assertTrue(any("expects int" in str(item) for item in diagnostics))
+
+    def test_generic_function_infers_primitive_type(self):
+        source = 'fn identity<T>(value: T) -> T { return value }\nint answer = identity(42)'
+        self.assertEqual(check_source(source), [])
+
+    def test_generic_function_infers_nested_collection_type(self):
+        source = 'fn first<T>(values: list<T>) -> T { return values[0] }\nint answer = first([1, 2, 3])'
+        self.assertEqual(check_source(source), [])
+
+    def test_generic_repeated_type_parameter_must_agree(self):
+        source = 'fn same<T>(left: T, right: T) -> T { return left }\nlet value = same(1, "text")'
+        diagnostics = check_source(source)
+        self.assertTrue(any("inferred inconsistently" in str(item) for item in diagnostics))
+
+    def test_annotated_function_return_is_checked(self):
+        diagnostics = check_source('fn wrong() -> int { return "not an int" }')
+        self.assertTrue(any("function return expects int" in str(item) for item in diagnostics))
+
+    def test_forward_and_recursive_function_signatures(self):
+        source = 'fn first(value: int) -> int { return second(value) }\nfn second(value: int) -> int { if value == 0 { return 0 } return first(value - 1) }'
+        self.assertEqual(check_source(source), [])
+
+    def test_annotated_function_syntax_keeps_runtime_behavior(self):
+        output = []
+        source = 'fn identity<T>(value: T) -> T { return value }\nprint identity(42)'
+        run_source(source, output=output.append)
+        self.assertEqual(output, [42])
+
 if __name__ == "__main__":
     unittest.main()
