@@ -76,5 +76,8 @@ class TypeCheckerTests(unittest.TestCase):
         run_source(source, output=output.append)
         self.assertEqual(output, [42])
 
+    def test_uninferred_generic_type_remains_dynamic(self):
+        source = 'fn echo<T>(value) -> T { return 1 }\nint result = echo(unknown_value)'
+        self.assertEqual(check_source(source), [])
 if __name__ == "__main__":
     unittest.main()
