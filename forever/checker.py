@@ -67,6 +67,20 @@ def _join_types(types):
     return "union<" + ",".join(unique) + ">"
 
 
+def _pattern_environment(pattern, expected_type):
+    kind = pattern[0]
+    if kind == "bind":
+        return {pattern[1]: expected_type}
+    if kind == "list_pattern":
+        generic = _split_generic(expected_type)
+        item_type = generic[1][0] if generic and generic[0] == "list" else "any"
+        result = {}
+        for child in pattern[1]:
+            result.update(_pattern_environment(child, item_type))
+        return result
+    return {}
+
+
 class TypeChecker:
     """Check known types while treating unannotated values as dynamic."""
 
@@ -171,9 +185,10 @@ class TypeChecker:
             for name in set(environment) & set(loop_env):
                 environment[name] = _join_types([environment[name], loop_env[name]])
         elif kind == "match":
-            self._expression(node[1], environment)
-            for _pattern, body in node[2]:
+            selector_type = self._expression(node[1], environment)
+            for pattern, body in node[2]:
                 branch = dict(environment)
+                branch.update(_pattern_environment(pattern, selector_type))
                 self._statements(body, branch)
             if node[3] is not None:
                 branch = dict(environment)
