@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.49.0 — Visual Studio Code extension (in development)
+
+- Add .fr language registration, TextMate grammar, editor bracket/indentation settings and snippets.
+- Add an LSP client that launches the configured Forever CLI with an argument array.
+- Pin the extension-only language client dependency; no new core runtime dependency.
+- Marketplace publishing, debugger adapter, semantic tokens, formatting and code actions remain outstanding.
+
+
 ## 1.48.0 — Generated documentation site (in development)
 
 - Add a deterministic Markdown documentation generator using the Python standard library.
