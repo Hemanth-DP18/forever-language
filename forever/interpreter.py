@@ -40,6 +40,35 @@ class ForeverIterator:
         return value
 
 
+@dataclass
+class ForeverGenerator:
+    iterator: object
+    done: bool = False
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.done:
+            raise StopIteration
+        try:
+            return next(self.iterator)
+        except StopIteration:
+            self.done = True
+            raise
+        except Exception:
+            self.done = True
+            raise
+
+    def close(self):
+        if self.done:
+            return
+        self.done = True
+        close = getattr(self.iterator, "close", None)
+        if close is not None:
+            close()
+
+
 def _validate_json_value(value, depth=0, active=None):
     if depth > 64:
         raise ValueError("JSON nesting exceeds maximum depth 64")
@@ -399,6 +428,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if not self.scopes:
                 raise ForeverRuntimeError("'return' can only be used inside a function")
             raise _ReturnSignal(self.evaluate(statement[1]))
+        elif kind == "yield":
+            raise ForeverRuntimeError("'yield' can only be used while resuming a generator")
         elif kind == "destructure_let":
             value = self.evaluate(statement[2])
             names = statement[1]
@@ -492,7 +523,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
 
     @staticmethod
     def _make_iterator(value):
-        if isinstance(value, ForeverIterator):
+        if isinstance(value, (ForeverIterator, ForeverGenerator)):
             return value
         if isinstance(value, (list, tuple, str)):
             return ForeverIterator(value)
@@ -500,8 +531,14 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             return ForeverIterator(list(value.keys()))
         raise ForeverRuntimeError("iter expects a list, string, dictionary, or iterator")
 
-    @staticmethod
-    def _iterator_next(iterator):
+    def _iterator_next(self, iterator):
+        if isinstance(iterator, ForeverGenerator):
+            if iterator.done:
+                return {"done": True, "value": None}
+            try:
+                return {"done": False, "value": next(iterator)}
+            except StopIteration:
+                return {"done": True, "value": None}
         if iterator.done:
             return {"done": True, "value": None}
         source = iterator.source
@@ -511,6 +548,129 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         value = source[iterator.index]
         iterator.index += 1
         return {"done": False, "value": value}
+
+    @staticmethod
+    def _contains_yield(statements):
+        for node in statements:
+            kind = node[0]
+            if kind == "yield":
+                return True
+            if kind == "if":
+                if Interpreter._contains_yield(node[2]) or (
+                    node[3] is not None and Interpreter._contains_yield(node[3])
+                ):
+                    return True
+            elif kind == "while":
+                if Interpreter._contains_yield(node[2]):
+                    return True
+            elif kind == "for":
+                if Interpreter._contains_yield(node[3]):
+                    return True
+            elif kind == "for_c":
+                if Interpreter._contains_yield(node[4]):
+                    return True
+            elif kind == "match":
+                if any(Interpreter._contains_yield(body) for _pattern, body in node[2]):
+                    return True
+                if node[3] is not None and Interpreter._contains_yield(node[3]):
+                    return True
+            elif kind == "try":
+                if Interpreter._contains_yield(node[1]) or Interpreter._contains_yield(node[3]):
+                    return True
+        return False
+
+    def _generator_body(self, local_scope, statements):
+        base_depth = len(self.scopes)
+        self.scopes.append(local_scope)
+        try:
+            try:
+                yield from self._run_generator_statements(statements, base_depth)
+            except _ReturnSignal:
+                return
+        finally:
+            if len(self.scopes) > base_depth:
+                del self.scopes[base_depth:]
+
+    def _run_generator_statements(self, statements, base_depth):
+        for statement in statements:
+            kind = statement[0]
+            if kind == "yield":
+                value = self.evaluate(statement[1])
+                suspended_scopes = self.scopes[base_depth:]
+                del self.scopes[base_depth:]
+                try:
+                    yield value
+                finally:
+                    self.scopes.extend(suspended_scopes)
+            elif kind == "if":
+                branch = statement[2] if self.evaluate(statement[1]) else statement[3]
+                if branch is not None:
+                    yield from self._run_generator_statements(branch, base_depth)
+            elif kind == "while":
+                self.loop_depth += 1
+                try:
+                    while self.evaluate(statement[1]):
+                        try:
+                            yield from self._run_generator_statements(statement[2], base_depth)
+                        except _ContinueSignal:
+                            continue
+                        except _BreakSignal:
+                            break
+                finally:
+                    self.loop_depth -= 1
+            elif kind == "for":
+                iterator = self._make_iterator(self.evaluate(statement[2]))
+                self.loop_depth += 1
+                try:
+                    while True:
+                        result = self._iterator_next(iterator)
+                        if result["done"]:
+                            break
+                        self._set_variable(statement[1], result["value"], declare=True)
+                        try:
+                            yield from self._run_generator_statements(statement[3], base_depth)
+                        except _ContinueSignal:
+                            continue
+                        except _BreakSignal:
+                            break
+                finally:
+                    self.loop_depth -= 1
+            elif kind == "for_c":
+                self.execute(statement[1])
+                self.loop_depth += 1
+                try:
+                    while self.evaluate(statement[2]):
+                        try:
+                            yield from self._run_generator_statements(statement[4], base_depth)
+                        except _ContinueSignal:
+                            pass
+                        except _BreakSignal:
+                            break
+                        self.execute(statement[3])
+                finally:
+                    self.loop_depth -= 1
+            elif kind == "match":
+                selected = self.evaluate(statement[1])
+                body = statement[3]
+                bindings = {}
+                for pattern, case_body in statement[2]:
+                    matched = _match_pattern(pattern, selected)
+                    if matched is not None:
+                        body, bindings = case_body, matched
+                        break
+                if body is not None:
+                    if bindings:
+                        scope = dict(bindings)
+                        self.scopes.append(scope)
+                        try:
+                            yield from self._run_generator_statements(body, base_depth)
+                        finally:
+                            if self.scopes and self.scopes[-1] is scope:
+                                self.scopes.pop()
+                    else:
+                        yield from self._run_generator_statements(body, base_depth)
+            else:
+                self.execute(statement)
 
     @staticmethod
     def _number(value, label="value"):
@@ -829,11 +989,11 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if len(arguments) != 1:
                 raise ForeverRuntimeError("iter expects one list, string, dictionary, or iterator")
             value = arguments[0]
-            if isinstance(value, ForeverIterator):
+            if isinstance(value, (ForeverIterator, ForeverGenerator)):
                 return value
             return self._make_iterator(value)
         if name == "next":
-            if len(arguments) != 1 or not isinstance(arguments[0], ForeverIterator):
+            if len(arguments) != 1 or not isinstance(arguments[0], (ForeverIterator, ForeverGenerator)):
                 raise ForeverRuntimeError("next expects one iterator")
             return self._iterator_next(arguments[0])
         if name == "length":
@@ -950,6 +1110,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 f"Function {name!r} expects {len(parameters)} argument(s), got {len(arguments)}"
             )
         local_scope = dict(zip(parameters, arguments))
+        if self._contains_yield(body):
+            return ForeverGenerator(self._generator_body(local_scope, body))
         self.scopes.append(local_scope)
         try:
             try:
