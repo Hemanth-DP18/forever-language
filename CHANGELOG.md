@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.41.0 — Pattern matching, destructuring and generators (in development)
+
+- Added fixed-length list destructuring declarations with right-hand evaluation exactly once and validation before binding.
+- Extended the Python reference interpreter's existing literal `match` statement with wildcard, nested fixed-length list and local binding patterns.
+- Preserved the existing literal-match AST payload for bytecode compatibility; the bytecode compiler explicitly rejects structural match patterns until its instruction contract is extended.
+- Added checker inference for destructured list items and match-bound list elements.
+- Lazy generators and iterator exhaustion semantics remain unimplemented.
+
+
 ## 1.35.0 — Bytecode compiler foundation
 
 - Added an implementation-neutral initial bytecode contract in `docs/bytecode.md`.
