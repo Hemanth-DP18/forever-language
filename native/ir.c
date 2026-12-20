@@ -596,6 +596,44 @@ static int boolean_keyword(IRBooleanCompiler *p, const char *word) {
     return 1;
 }
 static int boolean_or(IRBooleanCompiler *p, uint32_t *result);
+
+static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
+    IRCompiler numeric = {0};
+    uint32_t left = 0, right = 0, compared = 0;
+    ForeverIROp op;
+    size_t start = p->position;
+    numeric.source = p->source;
+    numeric.position = start;
+    numeric.storage = p->storage + p->count;
+    numeric.capacity = p->capacity - p->count;
+    numeric.registers = p->registers;
+    numeric.error = p->error;
+    if (!compiler_expression(&numeric, &left)) {
+        if (p->error) p->error->instruction_index = start;
+        return 0;
+    }
+    p->position = numeric.position;
+    p->count += numeric.count;
+    p->registers = numeric.registers;
+    boolean_skip_space(p);
+    if (strncmp(p->source + p->position, "==", 2) == 0) op = FOREVER_IR_EQ_F64;
+    else if (strncmp(p->source + p->position, "!=", 2) == 0) op = FOREVER_IR_NE_F64;
+    else if (strncmp(p->source + p->position, "<=", 2) == 0) op = FOREVER_IR_LE_F64;
+    else if (strncmp(p->source + p->position, ">=", 2) == 0) op = FOREVER_IR_GE_F64;
+    else if (p->source[p->position] == '<') op = FOREVER_IR_LT_F64;
+    else if (p->source[p->position] == '>') op = FOREVER_IR_GT_F64;
+    else return fail(p->error, p->position, "numeric expression in Boolean source requires a comparison operator");
+    p->position += (op == FOREVER_IR_LT_F64 || op == FOREVER_IR_GT_F64) ? 1 : 2;
+    numeric.position = p->position;
+    numeric.count = 0;
+    numeric.registers = p->registers;
+    if (!compiler_expression(&numeric, &right)) return 0;
+    p->position = numeric.position;
+    p->count += numeric.count;
+    p->registers = numeric.registers;
+    return boolean_emit(p, op, left, right, 0.0, &compared) ? (*result = compared, 1) : 0;
+}
+
 static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
     boolean_skip_space(p);
     if (p->source[p->position] == '(') {
@@ -615,7 +653,11 @@ static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
         return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 1.0, result);
     if (boolean_keyword(p, "false"))
         return boolean_emit(p, FOREVER_IR_CONST_BOOL, 0, 0, 0.0, result);
-    return fail(p->error, p->position, "expected true, false or '(' in Boolean expression");
+    if ((p->source[p->position] >= '0' && p->source[p->position] <= '9') ||
+        p->source[p->position] == '.' || p->source[p->position] == '+' ||
+        p->source[p->position] == '-')
+        return boolean_numeric_comparison(p, result);
+    return fail(p->error, p->position, "expected Boolean literal, numeric comparison or '(' in Boolean expression");
 }
 static int boolean_unary(IRBooleanCompiler *p, uint32_t *result) {
     boolean_skip_space(p);
