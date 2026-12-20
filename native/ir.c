@@ -132,13 +132,53 @@ typedef struct {
     size_t count;
     uint32_t registers;
     size_t nesting_depth;
+    int statement_mode;
     ForeverIRError *error;
     IRVariable variables[64];
     size_t variable_count;
 } IRCompiler;
 
 static void compiler_skip_space(IRCompiler *p) {
-    while (p->source[p->position] == ' ' || p->source[p->position] == '\t' || p->source[p->position] == '\r' || p->source[p->position] == '\n') p->position++;
+    while (p->source[p->position] == ' ' || p->source[p->position] == '\t' ||
+           p->source[p->position] == '\r' ||
+           (!p->statement_mode && p->source[p->position] == '\n'))
+        p->position++;
+}
+
+static void compiler_skip_statement_separators(IRCompiler *p) {
+    for (;;) {
+        compiler_skip_space(p);
+        if (p->source[p->position] == ';' || p->source[p->position] == '\n') {
+            p->position++;
+            continue;
+        }
+        if (p->source[p->position] == '#' ||
+            (p->source[p->position] == '/' && p->source[p->position + 1] == '/')) {
+            while (p->source[p->position] != '\0' &&
+                   p->source[p->position] != '\n')
+                p->position++;
+            continue;
+        }
+        break;
+    }
+}
+
+static int compiler_finish_statement(IRCompiler *p, const char *message) {
+    compiler_skip_space(p);
+    if (p->source[p->position] == ';' || p->source[p->position] == '\n') {
+        p->position++;
+        return 1;
+    }
+    if (p->source[p->position] == '#' ||
+        (p->source[p->position] == '/' && p->source[p->position + 1] == '/')) {
+        while (p->source[p->position] != '\0' &&
+               p->source[p->position] != '\n')
+            p->position++;
+        if (p->source[p->position] == '\n') p->position++;
+        return 1;
+    }
+    if (p->source[p->position] == '\0') return 1;
+    return compiler_fail(p, message);
 }
 static int compiler_fail(IRCompiler *p, const char *message) { return fail(p->error, p->position, message); }
 static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t rhs, double immediate, uint32_t *dst) {
@@ -314,10 +354,11 @@ int forever_ir_compile_program(const char *source,
     p.storage = storage;
     p.capacity = capacity;
     p.error = error;
+    p.statement_mode = 1;
     for (;;) {
         char name[64];
         uint32_t value = 0;
-        compiler_skip_space(&p);
+        compiler_skip_statement_separators(&p);
         if (p.source[p.position] == '\0') break;
         int mutable_binding = 0;
         if (compiler_match_keyword(&p, "let") ||
@@ -334,10 +375,9 @@ int forever_ir_compile_program(const char *source,
                 return compiler_fail(&p, "expected '=' after variable name");
             p.position++;
             if (!compiler_expression(&p, &value)) return 0;
-            compiler_skip_space(&p);
-            if (p.source[p.position] != ';')
-                return compiler_fail(&p, "expected ';' after variable declaration");
-            p.position++;
+            if (!compiler_finish_statement(&p,
+                    "expected statement separator after variable declaration"))
+                return 0;
             (void)snprintf(p.variables[p.variable_count].name,
                            sizeof(p.variables[p.variable_count].name), "%s", name);
             p.variables[p.variable_count].reg = value;
@@ -347,10 +387,9 @@ int forever_ir_compile_program(const char *source,
             have_value = 1;
         } else if (compiler_match_keyword(&p, "print")) {
             if (!compiler_expression(&p, &value)) return 0;
-            compiler_skip_space(&p);
-            if (p.source[p.position] != ';')
-                return compiler_fail(&p, "expected ';' after print statement");
-            p.position++;
+            if (!compiler_finish_statement(&p,
+                    "expected statement separator after print statement"))
+                return 0;
             if (p.count >= p.capacity)
                 return compiler_fail(&p, "IR instruction buffer is too small");
             p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_F64, 0, value, 0, 0.0};
@@ -369,10 +408,9 @@ int forever_ir_compile_program(const char *source,
                 return compiler_fail(&p, "expected '=' in assignment statement");
             p.position++;
             if (!compiler_expression(&p, &value)) return 0;
-            compiler_skip_space(&p);
-            if (p.source[p.position] != ';')
-                return compiler_fail(&p, "expected ';' after assignment");
-            p.position++;
+            if (!compiler_finish_statement(&p,
+                    "expected statement separator after assignment"))
+                return 0;
             p.variables[variable_index].reg = value;
             last_value = value;
             have_value = 1;
