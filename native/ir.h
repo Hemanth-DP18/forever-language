@@ -13,7 +13,7 @@ extern "C" {
  *
  * Registers are single-assignment. Instructions execute in array order.
  * The original numeric opcodes remain stable. Additive typed opcodes provide
- * Boolean constants and numeric comparisons; typed execution uses a separate
+ * Boolean constants, numeric comparisons and Boolean logical operations; typed execution uses a separate
  * value API so existing numeric callers keep their ABI.
  */
 #define FOREVER_IR_VERSION 1u
