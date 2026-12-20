@@ -353,6 +353,29 @@ static int dict_set(Dict *dict, const char *key, Value value) {
     dict->items[dict->length++] = (DictEntry){copy, value};
     return 1;
 }
+static Value heap_stats_builtin(Parser *p, size_t argc) {
+    if (argc != 0) {
+        error_at(p, "heap_stats expects no arguments");
+        return nil_value();
+    }
+    size_t strings = 0, lists = 0, dictionaries = 0;
+    for (HeapObject *object = heap_objects; object; object = object->next) {
+        if (object->kind == H_STRING) strings++;
+        else if (object->kind == H_LIST) lists++;
+        else if (object->kind == H_DICT) dictionaries++;
+    }
+    Value stats = dict_value();
+    if (!stats.dict ||
+        !dict_set(stats.dict, "objects", number_value((double)heap_object_count)) ||
+        !dict_set(stats.dict, "strings", number_value((double)strings)) ||
+        !dict_set(stats.dict, "lists", number_value((double)lists)) ||
+        !dict_set(stats.dict, "dictionaries", number_value((double)dictionaries)) ||
+        !dict_set(stats.dict, "collection_threshold", number_value((double)HEAP_COLLECTION_THRESHOLD))) {
+        error_at(p, "could not create heap statistics");
+        return nil_value();
+    }
+    return stats;
+}
 static int dict_find(Dict *dict, const char *key) {
     if (!dict || !key) return -1;
     for (size_t i = 0; i < dict->length; i++)
@@ -1760,7 +1783,9 @@ static Value primary(Parser *p) {
             }
             Value builtin_result = nil_value();
             int is_builtin = 1;
-            if (!strcmp(name, "read_text") || !strcmp(name, "write_text") || !strcmp(name, "file_exists")) {
+            if (!strcmp(name, "heap_stats")) {
+                builtin_result = heap_stats_builtin(p, argc);
+            } else if (!strcmp(name, "read_text") || !strcmp(name, "write_text") || !strcmp(name, "file_exists")) {
                 Value result = file_builtin(p, name, args, argc);
                 free(name); return result;
             } else if (!strcmp(name, "load_csv")) {
