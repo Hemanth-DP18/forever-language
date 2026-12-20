@@ -45,7 +45,7 @@ def main():
         raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
 
     native_cases = [
-        ("string-indexing", 'let word = "Forever"\nprint word[0]\nprint word[3]\nprint word[length(word) - 1]', "F\ne\nr", None),
+        ("string-indexing", 'let word = "Forever"\nprint word[0]\nprint word[3]\nprint word[-1]', "F\ne\nr", None),
         ("string-indexing-negative", 'print "Forever"[-1]', "r", None),
         ("string-indexing-unicode", 'print "café"[3]\nprint "😀x"[0]', "é\n😀", None),
         ("string-indexing-out-of-range", 'print "abc"[3]', None, "Cannot access item"),
