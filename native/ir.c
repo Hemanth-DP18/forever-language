@@ -131,6 +131,7 @@ int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_f
                 registers[ins->dst] = ins->immediate;
                 break;
             case FOREVER_IR_ADD_F64:
+            case FOREVER_IR_SUB_F64:
                 registers[ins->dst] = ins->op == FOREVER_IR_ADD_F64 ?
                     registers[ins->lhs] + registers[ins->rhs] :
                     registers[ins->lhs] - registers[ins->rhs];
