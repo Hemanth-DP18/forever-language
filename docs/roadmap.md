@@ -19,8 +19,8 @@ The roadmap follows the project's priority order. Core language work receives th
 - [x] Record compatibility, implementation, permission and bootstrap decisions.
 - [x] Establish the prioritized roadmap and completion gates.
 - [ ] Reconcile the full specification and EBNF with the v1.21.0 parser and runtime.
-- [ ] Inventory Python/native feature parity and make the gap machine-readable.
-- [ ] Require CI to run shared conformance cases against every implementation that claims support.
+- [x] Inventory Python/native feature parity and make the gap machine-readable (see feature-parity.md).
+- [x] Require CI to run shared conformance cases against every implementation that claims support; the existing workflow runs the Python fixture suite and the native runner's explicit shared-fixture allowlist.
 
 **Exit gate:** No ambiguity about which behavior is already implemented, planned, or implementation-specific.
 
