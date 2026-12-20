@@ -246,6 +246,25 @@ def install_packages(root):
     return installed
 
 
+
+def resolve_package_entry(root, package_name):
+    """Return the verified installed entry file for a locked package."""
+    if not isinstance(package_name, str) or not _NAME.fullmatch(package_name):
+        raise PackageError(f"Invalid package name: {package_name!r}")
+    root = Path(root).resolve()
+    lock = load_lock(root)
+    matches = [item for item in lock["packages"] if item["name"] == package_name]
+    if not matches:
+        raise PackageError(f"Package {package_name!r} is not present in forever.lock.json")
+    item = matches[0]
+    package_root = _safe_path(root, f"vendor/{item['name']}/{item['version']}", "Installed package")
+    if tree_digest(package_root) != item["sha256"]:
+        raise PackageError(f"Installed package verification failed: {package_name}@{item['version']}")
+    entry = _safe_path(package_root, item["entry"], "Installed package entry")
+    if not entry.is_file() or entry.suffix != ".fr":
+        raise PackageError(f"Installed package entry missing: {package_name}@{item['version']}")
+    return entry
+
 def verify_packages(root):
     root = Path(root).resolve()
     lock = load_lock(root)
