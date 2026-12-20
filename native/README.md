@@ -39,3 +39,8 @@ cc -std=c11 -Wall -Wextra -Werror -O2 native/forever.c -lm -o forever-native
 ```
 
 The Python interpreter remains the complete reference implementation for now. Selected shared core cases are checked by `python tests/native_conformance.py ./build/forever-native` in CI. The selection is explicit: unsupported fixtures are not silently treated as passing. Native support will expand in small tested increments against `tests/conformance/core.json`. Do not use this prototype as a replacement for the full runtime yet.
+
+
+## Memory verification (v1.38)
+
+The native runtime uses a tracing mark-and-sweep heap for managed strings, lists and dictionaries, plus a tracked process-lifetime arena for other runtime allocations. At process shutdown the managed heap and allocation arena are explicitly destroyed. CI now builds a second native binary with AddressSanitizer and UndefinedBehaviorSanitizer, enables leak detection, and runs both the native smoke suite and the expanded allocation/GC conformance stress cases. This is evidence for the exercised paths, not a proof that all possible programs are leak-free. The collector remains non-moving and conservative at documented safe points; non-managed allocations are retained until process shutdown.
