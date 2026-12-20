@@ -83,3 +83,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Runtime memory behavior should be testable and observable before adding more complex memory-management controls.
 - **Compatibility:** The function is additive and takes no arguments. The snapshot includes unreachable objects that have not yet been reclaimed at a safe point; the object count is captured before allocating the returned dictionary.
 - **Consequences:** Native tests must cover object-kind counts and argument validation. Manual collection remains unavailable until all expression temporaries have a complete rooting discipline.
+
+## ADR-0011 — Versioned register-based native IR
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Introduce a versioned, linear, register-based native IR. Registers are single-assignment; the initial instruction set supports numeric constants, addition, print and return.
+- **Reason:** A small explicit representation creates a stable boundary between parsing/type checking and future native backends without requiring a risky rewrite of the working interpreter.
+- **Validation:** The verifier rejects unsupported versions/opcodes, invalid register indexes, use-before-definition, duplicate assignments, instructions after return and missing returns.
+- **Compatibility:** The existing interpreter and `.fr` syntax are unchanged. IR v1 is an internal native compiler interface and is version-tagged.
+- **Limitations:** No source compiler, control-flow graph, type system, serialization format or IR executor is claimed yet. Those require separate designs and tests.
