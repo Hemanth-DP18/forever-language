@@ -165,21 +165,38 @@ static int truthy(Value v) {
     if (v.kind == V_DICT) return v.dict && v.dict->length > 0;
     return 0;
 }
-static size_t utf8_width(unsigned char lead) {
-    if (lead < 0x80) return 1;
-    if ((lead & 0xe0) == 0xc0) return 2;
-    if ((lead & 0xf0) == 0xe0) return 3;
-    if ((lead & 0xf8) == 0xf0) return 4;
-    return 0;
+static int utf8_decode_width(const unsigned char *text, size_t remaining, size_t *width_out) {
+    if (!text || !width_out || remaining == 0) return 0;
+    unsigned char lead = text[0];
+    if (lead < 0x80) { *width_out = 1; return 1; }
+
+    size_t width;
+    unsigned codepoint, minimum;
+    if (lead >= 0xc2 && lead <= 0xdf) {
+        width = 2; codepoint = lead & 0x1f; minimum = 0x80;
+    } else if (lead >= 0xe0 && lead <= 0xef) {
+        width = 3; codepoint = lead & 0x0f; minimum = 0x800;
+    } else if (lead >= 0xf0 && lead <= 0xf4) {
+        width = 4; codepoint = lead & 0x07; minimum = 0x10000;
+    } else return 0;
+    if (remaining < width) return 0;
+
+    for (size_t i = 1; i < width; i++) {
+        unsigned char continuation = text[i];
+        if ((continuation & 0xc0) != 0x80) return 0;
+        codepoint = (codepoint << 6) | (continuation & 0x3f);
+    }
+    if (codepoint < minimum || codepoint > 0x10ffff ||
+        (codepoint >= 0xd800 && codepoint <= 0xdfff)) return 0;
+    *width_out = width;
+    return 1;
 }
 static int string_character_at(const char *text, long long requested, Value *result) {
     if (!text || !result) return 0;
     size_t bytes = strlen(text), characters = 0;
     for (size_t offset = 0; offset < bytes;) {
-        size_t width = utf8_width((unsigned char)text[offset]);
-        if (!width || offset + width > bytes) return 0;
-        for (size_t j = 1; j < width; j++)
-            if (((unsigned char)text[offset + j] & 0xc0) != 0x80) return 0;
+        size_t width = 0;
+        if (!utf8_decode_width((const unsigned char *)text + offset, bytes - offset, &width)) return 0;
         offset += width;
         characters++;
     }
@@ -189,10 +206,12 @@ static int string_character_at(const char *text, long long requested, Value *res
         index += (long long)characters;
     }
     if (index < 0 || (unsigned long long)index >= (unsigned long long)characters) return 0;
-    size_t offset = 0;
-    for (long long current_index = 0; current_index < index; current_index++)
-        offset += utf8_width((unsigned char)text[offset]);
-    size_t width = utf8_width((unsigned char)text[offset]);
+    size_t offset = 0, width = 0;
+    for (long long current_index = 0; current_index < index; current_index++) {
+        if (!utf8_decode_width((const unsigned char *)text + offset, bytes - offset, &width)) return 0;
+        offset += width;
+    }
+    if (!utf8_decode_width((const unsigned char *)text + offset, bytes - offset, &width)) return 0;
     char *character = copy_text(text + offset, width);
     if (!character) return 0;
     *result = (Value){.kind=V_STR,.string=character};
