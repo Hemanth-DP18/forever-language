@@ -239,3 +239,14 @@ This file records durable language and implementation decisions. New records are
 - **Semantics:** Precedence is ! > && > ||; binary operators are left-associative. Parentheses group Boolean expressions and nesting is capped at 256. Both logical operands are evaluated in the current linear IR; short-circuit behavior is not guaranteed.
 - **Limitations:** This first source grammar has no identifiers, numeric comparisons or statement-level Boolean bindings. Those will be added only with explicit type checking and conformance coverage.
 - **Validation:** Native IR tests cover literals, negation, precedence, grouping, associativity, malformed expressions, trailing tokens and rejection of numeric truthiness.
+
+
+## ADR-0026 — Numeric comparisons compose with Boolean source expressions
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Extend the dedicated Boolean expression compiler to accept numeric arithmetic expressions followed by one of the six typed numeric comparisons. Comparison results are BOOL registers; arithmetic temporaries remain F64 in the type table.
+- **Reason:** This makes the existing numeric comparison opcodes reachable from source text without conflating numeric and Boolean values or changing the legacy numeric compiler API.
+- **Grammar and precedence:** Numeric arithmetic uses the existing F64 expression grammar. Comparisons bind more tightly than && and ||; ! applies to a Boolean comparison or grouped Boolean expression. Boolean grouping uses parentheses. A numeric left operand starts with a digit, decimal point or unary sign; a parenthesized numeric expression wrapping the whole left operand is not yet accepted as a comparison primary.
+- **Limitations:** Chained comparisons, Boolean identifiers, mixed typed variables and conditional statements remain unsupported. Logical operations are eager in linear IR and do not short-circuit.
+- **Validation:** Native tests cover all six comparison operators, arithmetic precedence within comparisons, negated comparisons, comparison/logical composition, and rejection of numeric truthiness and missing comparisons.
