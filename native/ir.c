@@ -652,8 +652,33 @@ static int boolean_numeric_comparison(IRBooleanCompiler *p, uint32_t *result) {
     return boolean_emit(p, op, left, right, 0.0, &compared) ? (*result = compared, 1) : 0;
 }
 
+static int boolean_parenthesized_numeric_comparison(const IRBooleanCompiler *p) {
+    size_t i = p->position;
+    size_t depth = 0;
+    if (p->source[i] != '(') return 0;
+    do {
+        if (p->source[i] == '(') depth++;
+        else if (p->source[i] == ')') {
+            if (depth == 0) return 0;
+            depth--;
+        }
+        if (p->source[i] == '\0') return 0;
+        i++;
+    } while (depth != 0);
+    while (p->source[i] == ' ' || p->source[i] == '\t' ||
+           p->source[i] == '\r' || p->source[i] == '\n') i++;
+    return strncmp(p->source + i, "==", 2) == 0 ||
+           strncmp(p->source + i, "!=", 2) == 0 ||
+           strncmp(p->source + i, "<=", 2) == 0 ||
+           strncmp(p->source + i, ">=", 2) == 0 ||
+           p->source[i] == '<' || p->source[i] == '>';
+}
+
 static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
     boolean_skip_space(p);
+    if (p->source[p->position] == '(' &&
+        boolean_parenthesized_numeric_comparison(p))
+        return boolean_numeric_comparison(p, result);
     if (p->source[p->position] == '(') {
         if (p->depth >= 256)
             return fail(p->error, p->position, "Boolean expression nesting limit exceeded");
