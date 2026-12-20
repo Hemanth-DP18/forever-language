@@ -111,3 +111,11 @@ Expose hardware through an optional ordinary module, planned as `import "hw"`:
 ## Versioning policy
 
 The repository's existing 1.x releases are preserved. New milestones are delivered as small, backward-compatible releases rather than one large rewrite. Exact release numbers are assigned when each milestone's scope and compatibility tests are ready. A feature is never called complete merely because it parses; it must execute correctly, have conformance coverage, be documented and pass CI.
+
+
+## Native typed-IR compiler increment
+
+- [x] Boolean names in a typed multi-statement IR source program.
+- [x] Immutable `let`, mutable `var`, reassignment, Boolean expression use, and typed Boolean printing.
+- [ ] Branch and jump IR with control-flow-aware verification and execution.
+- [ ] Compile `if/else` source statements to verified control flow.
