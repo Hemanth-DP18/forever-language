@@ -15,8 +15,9 @@ KEYWORDS = {"let": "LET", "var": "LET", "print": "PRINT", "true": "TRUE", "false
             "try": "TRY", "catch": "CATCH", "for": "FOR", "in": "IN", "break": "BREAK", "continue": "CONTINUE", "and": "AND", "or": "OR", "not": "NOT", "int": "TYPE_INT", "float": "TYPE_FLOAT", "string": "TYPE_STRING", "bool": "TYPE_BOOL", "list": "TYPE_LIST", "dict": "TYPE_DICT"}
 
 class Lexer:
-    def __init__(self, source: str):
+    def __init__(self, source: str, preserve_comments: bool = False):
         self.source = source
+        self.preserve_comments = preserve_comments
         self.index = 0
         self.line = 1
         self.column = 1
@@ -50,8 +51,12 @@ class Lexer:
                 tokens.append(Token("NEWLINE", "\n", line, col))
                 continue
             if ch == "#" or (ch == "/" and self._peek(1) == "/"):
+                line, col = self.line, self.column
+                comment = []
                 while self._peek() not in ("\n", "\0"):
-                    self._advance()
+                    comment.append(self._advance())
+                if self.preserve_comments:
+                    tokens.append(Token("COMMENT", "".join(comment), line, col))
                 continue
             if ch.isdigit():
                 tokens.append(self._number())
