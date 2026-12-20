@@ -167,3 +167,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Every valid register is single-assignment and therefore requires a defining instruction. A larger register declaration cannot describe a valid program and must not trigger an unnecessarily large allocation.
 - **Compatibility:** All structurally valid IR v1 programs remain valid. Only impossible or malformed register declarations are rejected earlier.
 - **Validation:** A regression test uses `UINT32_MAX` as the declared register count with a two-instruction stream and verifies deterministic rejection.
+
+
+## ADR-0019 — Immutable locals in the first native source compiler
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The first multi-statement IR v1 compiler supports `let name = expression;` and `print expression;`. A declared name resolves to the SSA register produced by its initializer and is visible only after its declaration. Reassignment is deliberately excluded from this first step.
+- **Reason:** Immutable bindings map directly onto the existing single-assignment register model without changing IR v1 layout or opcode meanings. This provides real identifier resolution and multi-statement lowering while preserving the verifier contract.
+- **Limits:** ASCII identifiers, 64 declarations, numeric expressions only, semicolon-terminated statements, no scopes or shadowing. This API is a documented subset, not a claim of full `.fr` compilation.
+- **Validation:** Tests cover declarations, expression references, print effects, forward-reference rejection, duplicate names, missing terminators, empty programs and bounded output storage.
