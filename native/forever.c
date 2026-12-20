@@ -358,6 +358,7 @@ static Value heap_stats_builtin(Parser *p, size_t argc) {
         error_at(p, "heap_stats expects no arguments");
         return nil_value();
     }
+    size_t objects = heap_object_count;
     size_t strings = 0, lists = 0, dictionaries = 0;
     for (HeapObject *object = heap_objects; object; object = object->next) {
         if (object->kind == H_STRING) strings++;
@@ -366,7 +367,7 @@ static Value heap_stats_builtin(Parser *p, size_t argc) {
     }
     Value stats = dict_value();
     if (!stats.dict ||
-        !dict_set(stats.dict, "objects", number_value((double)heap_object_count)) ||
+        !dict_set(stats.dict, "objects", number_value((double)objects)) ||
         !dict_set(stats.dict, "strings", number_value((double)strings)) ||
         !dict_set(stats.dict, "lists", number_value((double)lists)) ||
         !dict_set(stats.dict, "dictionaries", number_value((double)dictionaries)) ||
