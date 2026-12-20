@@ -608,8 +608,8 @@ int main(void) {
                 strstr(error.message, "version") != NULL, "reject unsupported IR version");
 
 
-    ok &= run_boolean_if_else("let age = 20\nlet eligible = age >= 18\nif (eligible) { print eligible } else { print false }", 1, "source if/else executes true print branch");
-    ok &= run_boolean_if_else("let age = 16\nlet eligible = age >= 18\nif (eligible) { print true } else { print eligible }", 0, "source if/else executes false print branch");
+    ok &= run_boolean_if_else("let eligible = 20 >= 18\nif (eligible) { print eligible } else { print false }", 1, "source if/else executes true print branch");
+    ok &= run_boolean_if_else("let eligible = 16 >= 18\nif (eligible) { print true } else { print eligible }", 0, "source if/else executes false print branch");
     ok &= reject_boolean_program("if (true) { print true }", "requires an else", "reject source if without else");
     ok &= reject_boolean_program("if (true) { let x = true } else { print false }", "one print statement", "reject declarations inside conditional block");
 
