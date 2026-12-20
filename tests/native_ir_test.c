@@ -84,7 +84,7 @@ int main(void) {
                 result == 5.0, "execute compiled Forever expression");
     ok &= check(!forever_ir_compile_additive_expression("2 + unknown",
                 compiled_storage, 32, &compiled, &error) &&
-                strstr(error.message, "unexpected token") != NULL,
+                strstr(error.message, "numeric literal") != NULL,
                 "reject unsupported source expression token");
     ok &= check(!forever_ir_compile_additive_expression("1 + 2",
                 compiled_storage, 2, &compiled, &error) &&
