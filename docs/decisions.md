@@ -84,3 +84,12 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** A small explicit contract can be tested before either VM exists, while avoiding premature serialization, ABI, GC, or native representation commitments.
 - **Compatibility:** No existing source behavior or runtime path changes. Unsupported constructs continue to work in the interpreter and fail explicitly only when a caller requests bytecode compilation.
 - **Consequences:** The Python VM in 1.36 and native VM in 1.37 must implement the documented stack effects and semantic requirements. Source spans, function frames, serialized bytecode and exception tables remain future work.
+
+
+## ADR-0011 — Python bytecode VM reuses the reference runtime services
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The Python bytecode VM executes the v1 bytecode instruction stream while delegating built-ins, variables, object model, host tools and permission checks to the existing `Interpreter` runtime object. The VM does not duplicate these service implementations.
+- **Reason:** This keeps observable language and capability behavior aligned while the execution engine changes. It also avoids a second standard-library implementation.
+- **Consequences:** The VM is an alternate engine for the compiler-supported subset, not a replacement for the tree-walking interpreter. Unsupported AST forms fail during compilation before execution. A configurable instruction limit bounds runaway VM loops.
