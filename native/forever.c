@@ -2103,6 +2103,11 @@ static Value expression(Parser *p, int min_prec) {
     Value left;
     if (accept_sym(p, "-")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary minus requires a number"); left.number = -left.number; }
     else if (accept_sym(p, "+")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary plus requires a number"); }
+    else if (is_word(p, "not")) {
+        p->pos++;
+        Value operand = expression(p, 4);
+        left = bool_value(!truthy(operand));
+    }
     else left = primary(p);
     while (current(p)->kind == T_SYM) {
         if (accept_sym(p, "[")) {
