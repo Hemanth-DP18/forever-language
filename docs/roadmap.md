@@ -60,6 +60,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Execute verified numeric IR v1 with an explicit host print callback.
 - [x] Lower a bounded additive numeric-expression subset of Forever source into executable IR.
 - [x] Add multiplication/division opcodes and precedence-aware numeric-expression lowering, retaining the previous compiler API as a compatibility wrapper.
+- [x] Enforce finite numeric constants at IR verification boundaries and cover NaN/infinity rejection.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
