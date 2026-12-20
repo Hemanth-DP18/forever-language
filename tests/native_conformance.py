@@ -36,6 +36,8 @@ SUPPORTED_CASES = {
     "match-identifier-reassignment",
     "match-parenthesized-expression",
     "match-word-as-function-name",
+    "c-style-for-loop",
+    "c-style-for-loop-break-continue",
 }
 
 
