@@ -126,3 +126,13 @@ This file records durable language and implementation decisions. New records are
 - **Validation:** Compiler tests cover precedence, parentheses, left associativity, division by zero, and non-finite arithmetic results. The verifier continues to enforce register bounds, single assignment, definition-before-use and terminal return.
 - **Compatibility:** Existing IR v1 opcodes and the `forever_ir_compile_additive_expression` C API remain valid. That API is retained as a backward-compatible wrapper around the expanded compiler; the new preferred API is `forever_ir_compile_numeric_expression`.
 - **Limitations:** Identifiers, variables, function calls, comparisons, statements, type checking and full-file compilation remain unsupported by this compiler API.
+
+
+## ADR-0015 — Finite constants are an IR invariant
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The IR verifier rejects `CONST_F64` instructions whose immediate is NaN or positive/negative infinity. This applies to manually constructed IR as well as compiler output.
+- **Reason:** The executor already rejects non-finite arithmetic results; allowing a non-finite constant to bypass that rule creates inconsistent numeric semantics.
+- **Compatibility:** Valid finite IR v1 programs are unchanged. Invalid non-finite constants now fail verification before execution.
+- **Validation:** Regression tests cover both infinity and NaN constants.
