@@ -60,3 +60,16 @@ The first compiler-foundation component is a small, versioned, register-based IR
 ### Bounded multi-statement source compiler
 
 `forever_ir_compile_program` currently accepts a deliberately small numeric program grammar: `let name = expression`, `var name = expression`, `name = expression` reassignment of a previously declared `var`, and `print expression`. Statements may end with a semicolon or newline; the final statement may end at end of file. Blank lines and `#` / `//` line comments are accepted between statements and after a statement. Expressions are single-line. See [`examples/native_ir_multiline.fr`](../examples/native_ir_multiline.fr) for a runnable newline-separated example, also exercised by the native smoke test. A declared name can be referenced by later expressions. Names are ASCII identifiers, declaration order is enforced, duplicate declarations are rejected, and at most 64 variables are accepted. Mutable assignments create new single-assignment IR register versions; assigning to a `let` binding is rejected. The program returns the last evaluated expression value. This is an initial native source-to-IR milestone, not full `.fr` file compilation; blocks, branches, functions, strings and other types remain outside this API.
+
+
+## Typed IR verification boundary
+
+IR v1 keeps its existing instruction and program layouts. An optional
+`ForeverIRTypedProgram` pairs an ordinary program with one type annotation
+per register, and `forever_ir_verify_typed` checks the annotations after
+ordinary structural verification. The initial type vocabulary is `F64` and
+`BOOL`; current v1 opcodes still produce and consume only `F64`. Therefore
+a Boolean annotation on a numeric result is rejected. `BOOL` is reserved for
+future comparison and condition opcodes, not evidence that Boolean execution
+is already implemented. Existing `forever_ir_verify` and
+`forever_ir_execute` APIs remain unchanged.
