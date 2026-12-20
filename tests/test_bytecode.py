@@ -49,6 +49,7 @@ class BytecodeCompilerTests(unittest.TestCase):
         code = compile_source("for (item in [1, 2]) { print item }")
         self.assertIn("ITER_INIT", [item.opcode for item in code.instructions])
         self.assertIn("ITER_NEXT", [item.opcode for item in code.instructions])
+        self.assertEqual([item.opcode for item in code.instructions].count("ITER_END"), 1)
 
     def test_match_compiles_literal_comparisons(self):
         code = compile_source('match 2 { case 1 { print "one" } case 2 { print "two" } }')
