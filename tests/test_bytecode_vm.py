@@ -69,5 +69,11 @@ class BytecodeVMTests(unittest.TestCase):
         self.assertEqual(vm.iterators, [])
 
 
+    def test_explicit_collection_iterators_match_tree_walker(self):
+        source = """let cursor = iter([null, 2])
+for (value in cursor) { print value }
+print next(cursor)["done"]"""
+        self.run_both(source)
+
 if __name__ == "__main__":
     unittest.main()
