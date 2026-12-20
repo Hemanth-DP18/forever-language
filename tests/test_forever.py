@@ -853,5 +853,33 @@ print work["history"]"""
             interpreter.run(statements)
         self.assertEqual(interpreter.variables, {})
 
+    def test_match_supports_list_binding_patterns(self):
+        source = """match [4, 9] {
+    case [first, second] {
+        print first + second
+    }
+    default { print 0 }
+}"""
+        self.assertEqual(self.run_program(source), [13])
+
+    def test_match_supports_nested_patterns_and_wildcards(self):
+        source = """match [1, [2, 3]] {
+    case [0, [_, _]] { print "no" }
+    case [outer, [middle, inner]] { print outer + middle + inner }
+    default { print "miss" }
+}"""
+        self.assertEqual(self.run_program(source), [6])
+
+    def test_match_bindings_do_not_escape_case_scope(self):
+        source = """match [5] { case [value] { print value } }
+print value"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined variable: value"):
+            self.run_program(source)
+
+    def test_match_rejects_duplicate_pattern_bindings(self):
+        source = "match [1, 2] { case [value, value] { print value } }"
+        with self.assertRaisesRegex(Exception, "duplicate binding"):
+            self.run_program(source)
+
 if __name__ == "__main__":
     unittest.main()
