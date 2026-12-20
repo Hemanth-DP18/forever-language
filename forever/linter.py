@@ -46,56 +46,57 @@ def lint_source(source):
         line = starts[top_index] if top_index < len(starts) else 0
         diagnostics.append(LintDiagnostic(line, severity, code, message))
 
-    def visit_block(block, top_index, loop_depth=0, function_depth=0, owner="block"):
+    def visit_block(block, top_index, loop_depth=0, function_depth=0, owner="block", top_level=False):
         if not block:
             report(top_index, "warning", "empty-block", f"Empty {owner}.")
             return
         terminated = False
-        for statement in block:
+        for local_index, statement in enumerate(block):
+            current_top = local_index if top_level else top_index
             kind = statement[0]
             if terminated:
-                report(top_index, "warning", "unreachable", "Statement is unreachable after a terminating statement.")
+                report(current_top, "warning", "unreachable", "Statement is unreachable after a terminating statement.")
             if kind == "expr" and statement[1][0] in ("literal", "variable"):
-                report(top_index, "warning", "no-effect", "Expression statement has no observable effect.")
+                report(current_top, "warning", "no-effect", "Expression statement has no observable effect.")
             if kind == "return":
                 if function_depth == 0:
-                    report(top_index, "warning", "return-outside-function", "Return appears outside a function.")
+                    report(current_top, "warning", "return-outside-function", "Return appears outside a function.")
                 terminated = True
             elif kind in ("break", "continue"):
                 if loop_depth == 0:
-                    report(top_index, "warning", "loop-control-outside-loop", f"{kind} appears outside a loop.")
+                    report(current_top, "warning", "loop-control-outside-loop", f"{kind} appears outside a loop.")
                 terminated = True
             elif kind == "if":
-                visit_block(statement[2], top_index, loop_depth, function_depth, "if branch")
+                visit_block(statement[2], current_top, loop_depth, function_depth, "if branch")
                 if statement[3] is not None:
-                    visit_block(statement[3], top_index, loop_depth, function_depth, "else branch")
+                    visit_block(statement[3], current_top, loop_depth, function_depth, "else branch")
             elif kind == "while":
-                visit_block(statement[2], top_index, loop_depth + 1, function_depth, "while body")
+                visit_block(statement[2], current_top, loop_depth + 1, function_depth, "while body")
             elif kind == "for":
-                visit_block(statement[3], top_index, loop_depth + 1, function_depth, "for body")
+                visit_block(statement[3], current_top, loop_depth + 1, function_depth, "for body")
             elif kind == "for_c":
-                visit_block(statement[4], top_index, loop_depth + 1, function_depth, "for body")
+                visit_block(statement[4], current_top, loop_depth + 1, function_depth, "for body")
             elif kind == "function":
-                visit_block(statement[3], top_index, loop_depth, function_depth + 1, "function body")
+                visit_block(statement[3], current_top, loop_depth, function_depth + 1, "function body")
             elif kind == "try":
-                visit_block(statement[1], top_index, loop_depth, function_depth, "try body")
-                visit_block(statement[3], top_index, loop_depth, function_depth, "catch body")
+                visit_block(statement[1], current_top, loop_depth, function_depth, "try body")
+                visit_block(statement[3], current_top, loop_depth, function_depth, "catch body")
             elif kind == "match":
                 for _pattern, body in statement[2]:
-                    visit_block(body, top_index, loop_depth, function_depth, "match case")
+                    visit_block(body, current_top, loop_depth, function_depth, "match case")
                 if statement[3] is not None:
-                    visit_block(statement[3], top_index, loop_depth, function_depth, "match default")
+                    visit_block(statement[3], current_top, loop_depth, function_depth, "match default")
             elif kind == "class":
                 for method in statement[3]:
                     if len(method) > 2 and isinstance(method[-1], list):
-                        visit_block(method[-1], top_index, loop_depth, function_depth + 1, "method body")
-            elif kind in ("export",):
-                visit_block([statement[1]], top_index, loop_depth, function_depth, owner)
+                        visit_block(method[-1], current_top, loop_depth, function_depth + 1, "method body")
+            elif kind == "export":
+                visit_block([statement[1]], current_top, loop_depth, function_depth, owner)
             if kind in ("return", "break", "continue"):
                 terminated = True
 
-    for index, statement in enumerate(statements):
-        visit_block([statement], index)
+    visit_block(statements, 0, top_level=True)
+
     for diagnostic in check_ast(statements):
         line = starts[diagnostic.statement_index] if diagnostic.statement_index < len(starts) else 0
         diagnostics.append(LintDiagnostic(line, "warning", "type", str(diagnostic)))
