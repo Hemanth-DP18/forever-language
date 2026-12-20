@@ -205,9 +205,10 @@ def load_lock(root):
     _, lock = _read_json(_project_file(root, "forever.lock.json"), "package lockfile")
     if not isinstance(lock, dict) or lock.get("format") != 1 or not isinstance(lock.get("packages"), list):
         raise PackageError("forever.lock.json has an unsupported format")
-    manifest_raw, _ = load_manifest(root)
+    manifest_raw, manifest = load_manifest(root)
     if lock.get("manifest_sha256") != _sha256(manifest_raw):
         raise PackageError("Lockfile is stale; run 'forever package lock'")
+    dependencies = manifest.get("dependencies", {})
     names = set()
     for item in lock["packages"]:
         if not isinstance(item, dict):
@@ -218,6 +219,8 @@ def load_lock(root):
         _parse_version(version)
         if name in names:
             raise PackageError(f"Duplicate package in lockfile: {name}")
+        if name not in dependencies or not _satisfies(version, dependencies[name]):
+            raise PackageError(f"Locked version for {name} does not satisfy the manifest constraint")
         names.add(name)
         _safe_path(root, item.get("source"), f"Locked source for {name}")
         _safe_path(root, item.get("entry"), f"Locked entry for {name}")
@@ -242,7 +245,12 @@ def install_packages(root):
         if not isinstance(versions, dict):
             raise PackageError(f"Package {item['name']!r} is missing from the local registry")
         metadata = versions.get(item["version"])
-        if not isinstance(metadata, dict) or metadata.get("sha256") != item["sha256"] or metadata.get("entry") != item["entry"]:
+        if (
+            not isinstance(metadata, dict)
+            or metadata.get("sha256") != item["sha256"]
+            or metadata.get("entry") != item["entry"]
+            or metadata.get("source") != item["source"]
+        ):
             raise PackageError(f"Registry metadata changed for {item['name']}@{item['version']}")
         prepared.append((item, source))
     vendor = root / "vendor"
