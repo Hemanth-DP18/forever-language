@@ -58,7 +58,11 @@ def format_source(source):
             current += " "
         current += value
 
+    skip_next = False
     for index, token in enumerate(tokens):
+        if skip_next:
+            skip_next = False
+            continue
         if token.kind == "EOF":
             break
         value = _token_text(token)
@@ -134,6 +138,11 @@ def format_source(source):
             else:
                 append_word(value)
         elif token.kind == "OP":
+            if value == "-" and index + 1 < len(tokens) and tokens[index + 1].value == ">":
+                current = current.rstrip() + " -> "
+                previous = tokens[index + 1]
+                skip_next = True
+                continue
             if value in ("+", "-") and (
                 previous is None
                 or previous.kind in ("OP", "NEWLINE")
