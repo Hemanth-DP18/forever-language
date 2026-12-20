@@ -270,3 +270,14 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** This establishes typed local binding and statement semantics without pretending linear IR can execute conditional branches. It avoids introducing control-flow instructions before the verifier and executor can validate them correctly.
 - **Compatibility:** Additive API only; existing IR v1 instructions and compiler entry points retain their behavior. Boolean variables resolve to immutable SSA register values; reassignment updates the source name's current register mapping.
 - **Limitations:** This increment is Boolean-only. Numeric/Boolean mixed local variables and source-level `if/else` remain unsupported by this API. Conditional control flow requires a later CFG-aware IR design.
+
+
+## ADR-0029 — Forward-only typed control flow with pre-branch register definitions
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add `BRANCH_FALSE_BOOL` and `JUMP` as additive typed IR v1 operations. Their target instruction index is stored as an exactly integral finite value in the existing immediate field. Targets must be strictly forward and within the instruction stream.
+- **Reason:** Forward-only control flow supports conditional execution without introducing loops, block arguments or a new IR layout. Requiring all register definitions before the first control-flow instruction means every register use in either path is definitely initialized under the existing linear verifier model.
+- **Semantics:** A false condition jumps to the target; a true condition continues. An unconditional jump transfers directly to its target. The typed executor interprets the instruction pointer accordingly.
+- **Limitations:** Register definitions after the first branch/jump, backward edges, loops, phi nodes and source-level conditional compilation are not supported by this increment.
+- **Validation:** Native tests exercise both branch paths, jump behavior, invalid targets and undefined conditions; existing numeric and typed IR tests remain in the same suite.
