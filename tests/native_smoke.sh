@@ -352,4 +352,9 @@ if "$binary" "$invalid_program" >/dev/null 2>&1; then
   exit 1
 fi
 rm -f build/native-nn-model.json
+actual_multiline="$("$binary" examples/native_ir_multiline.fr)"
+if [ "$actual_multiline" != '11' ]; then
+  printf 'native multiline source example mismatch: expected 11, got %s\\n' "$actual_multiline" >&2
+  exit 1
+fi
 echo "native runtime smoke tests passed"
