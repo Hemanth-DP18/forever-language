@@ -32,7 +32,7 @@
 | Agent/task/allowlisted host tools | Implemented in Python host runtime | Not implemented | Python-only |
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native managed-heap statistics | Not applicable | Implemented with `heap_stats()` snapshot | Native-only |
-| Native IR v1 verifier | Not applicable | Implemented for numeric register instructions | Native compiler foundation |
+| Native IR v1 verifier and executor | Not applicable | Implemented for numeric constants, addition, callback-based print and return | Native compiler foundation; not yet source compiled |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |
 | Package manager | Not implemented | Not implemented | Missing |
