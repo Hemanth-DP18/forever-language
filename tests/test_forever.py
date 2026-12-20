@@ -1,6 +1,8 @@
 import unittest
 from forever.errors import RuntimeError as ForeverRuntimeError
-from forever.interpreter import run_source
+from forever.interpreter import Interpreter, run_source
+from forever.lexer import Lexer
+from forever.parser import Parser
 
 class ForeverTests(unittest.TestCase):
     def run_program(self, source):
@@ -844,5 +846,12 @@ print work["history"]"""
     def test_list_destructuring_evaluates_rhs_once(self):
         source = "let calls = 0\nfn values() {\n calls = calls + 1\n return [3, 4]\n}\nlet [left, right] = values()\nprint calls\nprint left + right"
         self.assertEqual(self.run_program(source), [1, 7])
+    def test_list_destructuring_failure_creates_no_partial_bindings(self):
+        statements = Parser(Lexer("let [first, second] = [10]").tokenize()).parse()
+        interpreter = Interpreter(output=lambda _value: None)
+        with self.assertRaisesRegex(ForeverRuntimeError, "exactly 2 item"):
+            interpreter.run(statements)
+        self.assertEqual(interpreter.variables, {})
+
 if __name__ == "__main__":
     unittest.main()
