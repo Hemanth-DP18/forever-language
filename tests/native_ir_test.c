@@ -54,6 +54,41 @@ int main(void) {
     ForeverIRError error;
     ok &= check(forever_ir_verify(&good, &error), "valid numeric IR");
 
+    const ForeverIRType valid_types[] = {
+        FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64
+    };
+    ForeverIRTypedProgram typed_good = {good, valid_types, 3};
+    ok &= check(forever_ir_verify_typed(&typed_good, &error),
+                "verify typed numeric IR metadata");
+    const ForeverIRType wrong_numeric_type[] = {
+        FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_BOOL
+    };
+    ForeverIRTypedProgram typed_bad = {good, wrong_numeric_type, 3};
+    ok &= check(!forever_ir_verify_typed(&typed_bad, &error) &&
+                strstr(error.message, "destination must have F64") != NULL,
+                "reject Boolean annotation on numeric result register");
+    typed_bad.register_types = valid_types;
+    typed_bad.type_count = 2;
+    ok &= check(!forever_ir_verify_typed(&typed_bad, &error) &&
+                strstr(error.message, "count does not match") != NULL,
+                "reject incomplete register type table");
+    typed_bad.type_count = 3;
+    typed_bad.register_types = NULL;
+    ok &= check(!forever_ir_verify_typed(&typed_bad, &error) &&
+                strstr(error.message, "table is null") != NULL,
+                "reject missing register type table");
+    const ForeverIRType unknown_types[] = {
+        FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, (ForeverIRType)99
+    };
+    typed_bad.register_types = unknown_types;
+    ok &= check(!forever_ir_verify_typed(&typed_bad, &error) &&
+                strstr(error.message, "unknown register type") != NULL,
+                "reject unknown register type");
+    ok &= check(forever_ir_verify(&good, &error),
+                "legacy untyped IR v1 verification remains unchanged");
+
+
+
     PrintCapture capture = {0.0, 0};
     double result = -1.0;
     ok &= check(forever_ir_execute(&good, capture_print, &capture, &result, &error),
