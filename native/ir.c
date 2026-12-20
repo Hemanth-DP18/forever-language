@@ -53,6 +53,12 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
                 if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean destination register is out of range"); }
                 if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
                 defined[ins->dst] = 1; break;
+            case FOREVER_IR_NOT_BOOL:
+                if (!valid_register(ins->lhs, program->register_count) || !defined[ins->lhs]) { free(defined); return fail(error, i, "Boolean NOT reads an invalid or undefined register"); }
+                if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean NOT destination register is out of range"); }
+                if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
+                defined[ins->dst] = 1;
+                break;
             case FOREVER_IR_CONST_F64:
                 if (!isfinite(ins->immediate)) {
                     free(defined);
@@ -150,8 +156,14 @@ int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
     for (size_t i = 0; i < program->instruction_count; i++) {
         const ForeverIRInstruction *ins = &program->instructions[i];
         switch (ins->op) {
+            case FOREVER_IR_NOT_BOOL:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean NOT requires BOOL destination and operand");
+                break;
+            case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->rhs] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean logic requires BOOL destination and operands");
+                break;
             case FOREVER_IR_CONST_F64:
-                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64) return fail(error, i, "F64 constant destination must have F64 type");
+ != FOREVER_IR_TYPE_F64) return fail(error, i, "F64 constant destination must have F64 type");
                 break;
             case FOREVER_IR_CONST_BOOL:
                 if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean constant destination must have BOOL type");
@@ -194,6 +206,11 @@ int forever_ir_execute_typed(const ForeverIRTypedProgram *typed,
         const ForeverIRInstruction *ins = &program->instructions[i];
         double left, right;
         switch (ins->op) {
+            case FOREVER_IR_NOT_BOOL: registers[ins->dst].type=FOREVER_IR_TYPE_BOOL; registers[ins->dst].as.boolean=!registers[ins->lhs].as.boolean; break;
+            case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
+                registers[ins->dst].type=FOREVER_IR_TYPE_BOOL;
+                registers[ins->dst].as.boolean=(ins->op==FOREVER_IR_AND_BOOL) ? (registers[ins->lhs].as.boolean && registers[ins->rhs].as.boolean) : (registers[ins->lhs].as.boolean || registers[ins->rhs].as.boolean);
+                break;
             case FOREVER_IR_CONST_F64: registers[ins->dst].type=FOREVER_IR_TYPE_F64; registers[ins->dst].as.f64=ins->immediate; break;
             case FOREVER_IR_CONST_BOOL: registers[ins->dst].type=FOREVER_IR_TYPE_BOOL; registers[ins->dst].as.boolean=(ins->immediate != 0.0); break;
             case FOREVER_IR_ADD_F64: case FOREVER_IR_SUB_F64: case FOREVER_IR_MUL_F64: case FOREVER_IR_DIV_F64:
