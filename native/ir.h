@@ -73,6 +73,13 @@ int forever_ir_compile_numeric_expression(const char *source,
                                                ForeverIRProgram *out_program,
                                                ForeverIRError *error);
 
+/* Compile an expression and emit its value through the executor's print callback. */
+int forever_ir_compile_print_expression(const char *source,
+                                        ForeverIRInstruction *storage,
+                                        size_t capacity,
+                                        ForeverIRProgram *out_program,
+                                        ForeverIRError *error);
+
 /* Backward-compatible name; accepts the full numeric-expression grammar above. */
 int forever_ir_compile_additive_expression(const char *source,
                                              ForeverIRInstruction *storage,
