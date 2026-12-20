@@ -45,6 +45,9 @@ typedef struct {
     char message[160];
 } ForeverIRError;
 
+/* A print callback returns nonzero on success and zero on failure. */
+typedef int (*ForeverIRPrintFn)(double value, void *context);
+
 /*
  * Verify structural and register invariants.
  * Returns 1 for a valid program and 0 on failure. On failure, error (when
@@ -52,6 +55,16 @@ typedef struct {
  * modified. A valid program has exactly one final RETURN_F64 instruction.
  */
 int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
+
+/*
+ * Execute verified IR v1.
+ * Returns 1 on success and stores the returned number in result. Returns 0
+ * on invalid input, verification/allocation failure, or print callback
+ * failure. PRINT_F64 requires a non-NULL callback. The executor owns only
+ * its temporary register array; it never modifies the program.
+ */
+int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
+                       void *print_context, double *result, ForeverIRError *error);
 
 #ifdef __cplusplus
 }
