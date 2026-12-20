@@ -223,6 +223,12 @@ class Parser:
             increment = self._for_increment()
             self.expect("PUNCT", ")")
             return ("for_c", initial, condition, increment, self.block())
+        if self.match("YIELD"):
+            if self.current().kind in ("NEWLINE", "EOF") or (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                raise ParseError("'yield' requires a value.")
+            return ("yield", self.expression())
         if self.match("RETURN"):
             if self.current().kind in ("NEWLINE", "EOF") or (
                 self.current().kind == "PUNCT" and self.current().value == "}"
