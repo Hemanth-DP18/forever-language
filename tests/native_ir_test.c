@@ -86,6 +86,75 @@ int main(void) {
                 "reject unknown register type");
     ok &= check(forever_ir_verify(&good, &error),
                 "legacy untyped IR v1 verification remains unchanged");
+    const ForeverIRInstruction comparison_ir[] = {
+        {FOREVER_IR_CONST_F64, 0, 0, 0, 7.0},
+        {FOREVER_IR_CONST_F64, 1, 0, 0, 3.0},
+        {FOREVER_IR_GT_F64, 2, 0, 1, 0.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 2, 0, 0.0}
+    };
+    const ForeverIRType comparison_types[] = {
+        FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_BOOL
+    };
+    ForeverIRTypedProgram comparison_program = {
+        {FOREVER_IR_VERSION, 3, comparison_ir, 4}, comparison_types, 3
+    };
+    ForeverIRValue typed_result = {FOREVER_IR_TYPE_INVALID, {.f64 = 0.0}};
+    ok &= check(forever_ir_verify_typed(&comparison_program, &error),
+                "verify F64 comparison producing BOOL");
+    ok &= check(forever_ir_execute_typed(&comparison_program, NULL, NULL,
+                &typed_result, &error) &&
+                typed_result.type == FOREVER_IR_TYPE_BOOL &&
+                typed_result.as.boolean == 1,
+                "execute typed comparison as a real Boolean value");
+    const ForeverIRType wrong_comparison_types[] = {
+        FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64
+    };
+    ForeverIRTypedProgram wrong_comparison = {
+        {FOREVER_IR_VERSION, 3, comparison_ir, 4},
+        wrong_comparison_types, 3
+    };
+    ok &= check(!forever_ir_verify_typed(&wrong_comparison, &error) &&
+                strstr(error.message, "comparison requires BOOL") != NULL,
+                "reject comparison with numeric destination");
+    const ForeverIRInstruction bool_ir[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+    };
+    const ForeverIRType bool_types[] = {FOREVER_IR_TYPE_BOOL};
+    ForeverIRTypedProgram bool_program = {
+        {FOREVER_IR_VERSION, 1, bool_ir, 2}, bool_types, 1
+    };
+    ok &= check(forever_ir_execute_typed(&bool_program, NULL, NULL,
+                &typed_result, &error) &&
+                typed_result.type == FOREVER_IR_TYPE_BOOL &&
+                typed_result.as.boolean == 1,
+                "execute Boolean constant and return");
+    const ForeverIRInstruction mixed_ir[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+        {FOREVER_IR_CONST_F64, 1, 0, 0, 2.0},
+        {FOREVER_IR_ADD_F64, 2, 0, 1, 0.0},
+        {FOREVER_IR_RETURN_F64, 0, 2, 0, 0.0}
+    };
+    const ForeverIRType mixed_types[] = {
+        FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64
+    };
+    ForeverIRTypedProgram mixed_program = {
+        {FOREVER_IR_VERSION, 3, mixed_ir, 4}, mixed_types, 3
+    };
+    ok &= check(!forever_ir_verify_typed(&mixed_program, &error) &&
+                strstr(error.message, "arithmetic requires F64") != NULL,
+                "reject Boolean used in numeric arithmetic");
+    const ForeverIRInstruction bad_bool_ir[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 2.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+    };
+    ForeverIRProgram bad_bool_program = {
+        FOREVER_IR_VERSION, 1, bad_bool_ir, 2
+    };
+    ok &= check(!forever_ir_verify(&bad_bool_program, &error) &&
+                strstr(error.message, "zero or one") != NULL,
+                "reject malformed Boolean constant");
+
 
 
 
