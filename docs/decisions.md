@@ -1,0 +1,51 @@
+# Architecture decision records
+
+This file records durable language and implementation decisions. New records are appended; accepted decisions are changed only by a later record that explicitly supersedes them.
+
+## ADR-0001 — One language contract, multiple implementations
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Forever has one implementation-neutral language contract. The Python interpreter is the reference implementation for existing 1.x behavior; the C11 runtime is a separate implementation that must pass shared conformance fixtures for every feature it claims to support.
+- **Reason:** This preserves existing programs while allowing the native implementation to mature without pretending that its current subset is feature-equivalent.
+- **Consequences:** Shared behavior belongs in `tests/conformance/core.json`. Implementation-specific tests may exist, but must be clearly labelled and cannot redefine language semantics.
+
+## ADR-0002 — Preserve source compatibility within 1.x
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Existing valid 1.x programs retain their meaning. New syntax and types are additive. A breaking semantic change requires a major language-version boundary and a migration note.
+- **Reason:** Existing Forever examples, AI helpers, agents, modules, classes and interfaces must continue working while core completeness grows.
+- **Consequences:** New features require regression tests for existing behavior and explicit compatibility notes.
+
+## ADR-0003 — Core language remains independent of optional capabilities
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** AI/ML, agent integrations, networking and hardware are libraries or runtime capabilities built on the same core types, functions, errors and permission model. Hardware is optional and is not a language dialect or a dependency of the core.
+- **Reason:** A single general-purpose language should not fork its syntax or semantics for a particular application domain.
+- **Consequences:** Hardware is exposed through an ordinary optional module (planned import name: `hw`). AI and agent APIs must use ordinary language values and the common capability/permission boundary.
+
+## ADR-0004 — Capability access is deny-by-default
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** File, network, process, host-tool, model-service and hardware effects require explicit host/runtime permission. A language program cannot grant itself additional authority.
+- **Reason:** Reproducibility and safe embedding require the host to remain in control of external effects.
+- **Consequences:** New standard-library functions that perform external effects must declare their capability requirement and have denial tests.
+
+## ADR-0005 — Conformance fixtures define portable semantics
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The shared JSON conformance suite is the portable executable contract. Each implementation must report which cases it supports and must not silently skip a claimed feature.
+- **Reason:** The Python and C11 runtimes currently differ in coverage. One shared suite makes those differences visible and prevents accidental dialects.
+- **Consequences:** Every core feature change adds positive and negative conformance cases. Native-only tests remain supplemental until equivalent support exists.
+
+## ADR-0006 — Bootstrap only after a stable compiler contract
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Self-hosting begins only after the grammar, type rules, module rules, diagnostics and conformance suite are stable enough to serve as a compiler contract. The first Forever compiler is built with the existing trusted implementation, then rebuilt and compared using itself.
+- **Reason:** Attempting self-hosting before semantics and compiler interfaces stabilize would multiply compatibility and debugging risks.
+- **Consequences:** Python remains a supported reference/bootstrap implementation until reproducible native and self-hosted bootstrap checks pass. Self-upgrade must remain reviewable, tested and rollback-capable.
