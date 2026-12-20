@@ -40,6 +40,7 @@
 | WebAssembly Text target | Implemented for restricted i64/bool subset | Not applicable | WAT text only; no binary/runtime validation |
 | Language Server Protocol | Implemented for diagnostics/completion/hover in Python | Not implemented | Python-only stdio server |
 | Source formatter and linter | Implemented in Python CLI | Not implemented | Python-only tooling |
+| Interactive source debugger | Implemented for Python reference interpreter | Not implemented | Imported modules and native/bytecode/WASM runtimes not integrated |
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |

@@ -174,7 +174,8 @@ class _ReturnSignal(Exception):
 
 class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
     def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100,
-                 ffi_registry=None, ffi_enabled=False, max_ffi_calls=100, _module_state=None):
+                 ffi_registry=None, ffi_enabled=False, max_ffi_calls=100,
+                 debugger=None, source_locations=None, _module_state=None):
         self.variables = {}
         self.variable_types = {}
         self.scope_types = {}
@@ -212,6 +213,9 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.max_ffi_calls = max_ffi_calls
         self.ffi_registry = self._validate_ffi_registry(ffi_registry)
         self.loop_depth = 0
+        self.debugger = debugger
+        self.source_locations = dict(source_locations or {})
+        self.call_depth = 0
 
     @property
     def tool_call_count(self):
@@ -434,6 +438,10 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             self.typed_lists[id(value)] = (value, declared_type[5:-1])
 
     def execute(self, statement):
+        if self.debugger is not None:
+            location = self.source_locations.get(id(statement))
+            if location is not None:
+                self.debugger.before_statement(statement, self, location)
         kind = statement[0]
         if kind == "import":
             alias = statement[2] if len(statement) > 2 else None
@@ -1295,6 +1303,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             **dict(zip(parameters, arguments)),
         }
         self.scopes.append(local_scope)
+        self.call_depth += 1
         try:
             try:
                 self.run(body)
@@ -1302,6 +1311,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return signal.value
             return None
         finally:
+            self.call_depth -= 1
             self.scopes.pop()
             self.scope_types.pop(id(local_scope), None)
 
@@ -1333,6 +1343,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if self._contains_yield(body):
             return ForeverGenerator(self._generator_body(local_scope, body))
         self.scopes.append(local_scope)
+        self.call_depth += 1
         try:
             try:
                 self.run(body)
@@ -1340,6 +1351,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return signal.value
             return None
         finally:
+            self.call_depth -= 1
             self.scopes.pop()
             self.scope_types.pop(id(local_scope), None)
 

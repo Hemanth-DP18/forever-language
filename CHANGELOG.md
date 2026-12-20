@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.47.0 — Source-level debugger (in development)
+
+- Add parser-recorded statement locations and interpreter debugger hooks.
+- Add `forever debug` with step, next, continue, line breakpoints, variable inspection, locals, where and quit.
+- Keep debugger inspection read-only; arbitrary expression evaluation is not supported.
+- Imported module internals, generators, native/bytecode/WASM debugging, call stacks and watch expressions remain outstanding.
+
+
 ## 1.46.0 — Formatter and linter (in development)
 
 - Add deterministic, comment-preserving source formatting with check/write modes.
