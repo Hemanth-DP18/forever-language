@@ -266,7 +266,7 @@
     },
     {
       "name": "escaped-backslash-and-quotes",
-      "source": "print \"quote: \\\\\\\" and slash: \\\\\\\\\" ",
+      "source": "print \"quote: \\\" and slash: \\\\\"",
       "output": [
         "quote: \" and slash: \\"
       ]
