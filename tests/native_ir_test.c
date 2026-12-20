@@ -76,6 +76,8 @@ static int reject_boolean_source(const char *source, const char *name) {
 }
 
 int main(void) {
+
+    int ok = 1;
     ok &= run_boolean_source("true", 1, "compile and execute true literal");
     ok &= run_boolean_source("false", 0, "compile and execute false literal");
     ok &= run_boolean_source("!false", 1, "compile unary Boolean NOT");
@@ -88,8 +90,6 @@ int main(void) {
     ok &= reject_boolean_source("1", "reject numeric truthiness in Boolean source");
     ok &= reject_boolean_source("true &&", "reject incomplete logical expression");
     ok &= reject_boolean_source("true false", "reject trailing Boolean token");
-
-    int ok = 1;
     const ForeverIRType bool_types[] = {FOREVER_IR_TYPE_BOOL};
     const ForeverIRInstruction valid[] = {
         {FOREVER_IR_CONST_F64, 0, 0, 0, 2.5},
