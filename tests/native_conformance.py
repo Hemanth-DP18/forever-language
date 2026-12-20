@@ -71,16 +71,16 @@ def main():
     gc_lines.extend('let temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(600))
     gc_lines.append('print retained[0]["status"]')
     gc_lines.append('print retained[1][2]')
-    gc_source = "\\n".join(gc_lines)
-    native_cases.append(("tracing-heap-safe-points", gc_source, "alive\\n9", None))
-    native_cases.append(("managed-string-concatenation", 'let greeting = "Forever" + " Language"\\nprint greeting', "Forever Language", None))
+    gc_source = "\n".join(gc_lines)
+    native_cases.append(("tracing-heap-safe-points", gc_source, "alive\n9", None))
+    native_cases.append(("managed-string-concatenation", 'let greeting = "Forever" + " Language"\nprint greeting', "Forever Language", None))
 
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
-    growth_list_source = "let values = [" + ", ".join(map(str, growth_values)) + "]\\nprint values"
+    growth_list_source = "let values = [" + ", ".join(map(str, growth_values)) + "]\nprint values"
     growth_list_expected = "[" + ", ".join(map(str, growth_values)) + "]"
     growth_dict_entries = [f'"key_{i}": {i}' for i in range(48)]
-    growth_dict_source = "let values = {" + ", ".join(growth_dict_entries) + "}\\nprint values"
+    growth_dict_source = "let values = {" + ", ".join(growth_dict_entries) + "}\nprint values"
     growth_dict_expected = "{" + ", ".join(f'"key_{i}": {i}' for i in range(48)) + "}"
     long_text = "F" * 4096
     native_cases.extend([
