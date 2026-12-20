@@ -69,9 +69,9 @@ def _match_values_equal(left, right):
 
 def _match_pattern(pattern, value):
     """Return case-local bindings on success, or None when the pattern fails."""
+    if not isinstance(pattern, tuple):
+        return {} if _match_values_equal(value, pattern) else None
     kind = pattern[0]
-    if kind == "literal":
-        return {} if _match_values_equal(value, pattern[1]) else None
     if kind == "wildcard":
         return {}
     if kind == "bind":
