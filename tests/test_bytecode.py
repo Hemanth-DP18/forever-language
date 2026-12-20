@@ -64,5 +64,10 @@ class BytecodeCompilerTests(unittest.TestCase):
         self.assertEqual(compile_source(source), compile_source(source))
 
 
+    def test_structural_match_patterns_fail_explicitly_in_bytecode_compiler(self):
+        source = "match [1] { case [value] { print value } }"
+        with self.assertRaisesRegex(BytecodeCompileError, "Structural match patterns"):
+            compile_source(source)
+
 if __name__ == "__main__":
     unittest.main()
