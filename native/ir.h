@@ -138,6 +138,15 @@ int forever_ir_compile_program(const char *source,
                                ForeverIRProgram *out_program,
                                ForeverIRError *error);
 
+/* Compile a Boolean-only multi-statement program with let/var, reassignment and print. */
+int forever_ir_compile_boolean_program(const char *source,
+                                       ForeverIRInstruction *storage,
+                                       size_t capacity,
+                                       ForeverIRType *type_storage,
+                                       size_t type_capacity,
+                                       ForeverIRTypedProgram *out_program,
+                                       ForeverIRError *error);
+
 /* Compile Boolean literals and logical expressions into typed IR.
  * Grammar: or := and ("||" and)*; and := unary ("&&" unary)*;
  * unary := "!" unary | primary; primary := true | false | "(" or ")".
