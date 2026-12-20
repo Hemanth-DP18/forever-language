@@ -37,6 +37,7 @@
 | Neural network training | Deep networks, classifiers, mini-batches, Adam and early stopping | One-hidden-layer full-batch regression training; inference/evaluation for supported models | Partial |
 | Agent/task/allowlisted host tools | Implemented in Python host runtime | Not implemented | Python-only |
 | Host-registered permission-gated FFI | Implemented for i64/f64/bool/string/void in Python reference runtime | Not implemented | Python-only |
+| WebAssembly Text target | Implemented for restricted i64/bool subset | Not applicable | WAT text only; no binary/runtime validation |
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |
