@@ -491,13 +491,13 @@ print module_value"""
         from pathlib import Path
         from tempfile import TemporaryDirectory
         with TemporaryDirectory() as folder:
-            source = """write_text("notes.txt", "Forever\\\\nAI")
+            source = """write_text("notes.txt", "Forever\\\nAI")
 print read_text("notes.txt")
 print file_exists("notes.txt")"""
             output = []
             run_source(source, output=output.append, base_dir=folder)
-            self.assertEqual(output, ["Forever\\nAI", True])
-            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\\nAI")
+            self.assertEqual(output, ["Forever\nAI", True])
+            self.assertEqual((Path(folder) / "notes.txt").read_text(encoding="utf-8"), "Forever\nAI")
 
     def test_read_text_missing_file_is_catchable(self):
         from tempfile import TemporaryDirectory
@@ -564,7 +564,7 @@ print file_exists("notes.txt")"""
         self.assertAlmostEqual(output[2], 9)
 
     def test_json_parse_nested_values_and_escaping(self):
-        source = 'let data = json_parse("{\\"name\\":\\"Forever\\",\\"items\\":[1,true,null],\\"message\\":\\"line\\\\nnext\\"}"); print data["name"]; print data["items"]; print data["message"]'
+        source = 'let data = json_parse("{\\"name\\":\\"Forever\\",\\"items\\":[1,true,null],\\"message\\":\\"line\\\nnext\\"}"); print data["name"]; print data["items"]; print data["message"]'
         self.assertEqual(self.run_program(source), ["Forever", [1, True, None], "line\nnext"])
 
     def test_json_parse_rejects_malformed_and_duplicate_keys(self):
@@ -597,9 +597,9 @@ print file_exists("notes.txt")"""
             self.run_program("json_parse(12)")
 
     def test_json_stringify_nested_values_and_escaping(self):
-        source = 'print json_stringify({"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\\nquote\\""}); print json_stringify(false); print json_stringify(12)'
+        source = 'print json_stringify({"name": "Forever", "ready": true, "scores": [1, 2.5, null], "message": "line\nquote\\""}); print json_stringify(false); print json_stringify(12)'
         self.assertEqual(self.run_program(source), [
-            '{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\\nquote\\""}',
+            '{"name":"Forever","ready":true,"scores":[1,2.5,null],"message":"line\nquote\\""}',
             "false",
             "12",
         ])
@@ -835,14 +835,14 @@ print work["history"]"""
 
 
     def test_list_destructuring_binds_values(self):
-        self.assertEqual(self.run_program("let [first, second] = [10, 20]\\nprint first\\nprint second"), [10, 20])
+        self.assertEqual(self.run_program("let [first, second] = [10, 20]\nprint first\nprint second"), [10, 20])
 
     def test_list_destructuring_rejects_wrong_shape(self):
         with self.assertRaisesRegex(ForeverRuntimeError, "exactly 2 item"):
             self.run_program("let [first, second] = [10]")
 
     def test_list_destructuring_evaluates_rhs_once(self):
-        source = "let calls = 0\\nfn values() {\\n calls = calls + 1\\n return [3, 4]\\n}\\nlet [left, right] = values()\\nprint calls\\nprint left + right"
+        source = "let calls = 0\nfn values() {\n calls = calls + 1\n return [3, 4]\n}\nlet [left, right] = values()\nprint calls\nprint left + right"
         self.assertEqual(self.run_program(source), [1, 7])
 if __name__ == "__main__":
     unittest.main()
