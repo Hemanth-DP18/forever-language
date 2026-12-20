@@ -105,6 +105,20 @@ class LanguageServer:
         self._write_message({"jsonrpc": "2.0", "method": method, "params": params})
 
     @staticmethod
+    def _python_column_to_utf16(line, character):
+        return len(line[:character].encode("utf-16-le")) // 2
+
+    @staticmethod
+    def _utf16_column_to_python(line, character):
+        units = 0
+        for index, value in enumerate(line):
+            width = 2 if ord(value) > 0xFFFF else 1
+            if units + width > character:
+                return index
+            units += width
+        return len(line)
+
+    @staticmethod
     def _position_from_error(message):
         match = re.search(r"line (\d+), column (\d+)", str(message))
         if not match:
@@ -138,10 +152,16 @@ class LanguageServer:
             statements = Parser(tokens).parse()
         except (LexerError, ParseError) as exc:
             line, column = self._position_from_error(exc)
+            source_lines = source.splitlines()
+            line_text = source_lines[line] if line < len(source_lines) else ""
+            start_column = self._python_column_to_utf16(line_text, column)
+            end_column = start_column + (
+                2 if column < len(line_text) and ord(line_text[column]) > 0xFFFF else 1
+            )
             return [{
                 "range": {
-                    "start": {"line": line, "character": column},
-                    "end": {"line": line, "character": column + 1},
+                    "start": {"line": line, "character": start_column},
+                    "end": {"line": line, "character": end_column},
                 },
                 "severity": 1,
                 "source": "Forever",
@@ -195,8 +215,9 @@ class LanguageServer:
         if line_number < 0 or line_number >= len(lines):
             return ""
         line = lines[line_number]
-        if character < 0 or character > len(line):
+        if character < 0:
             return ""
+        character = LanguageServer._utf16_column_to_python(line, character)
         start = character
         end = character
         while start > 0 and (line[start - 1].isalnum() or line[start - 1] == "_"):
@@ -269,6 +290,7 @@ class LanguageServer:
         if method == "initialize":
             self._response(request_id, {
                 "capabilities": {
+                    "positionEncoding": "utf-16",
                     "textDocumentSync": 1,
                     "completionProvider": {"resolveProvider": False},
                     "hoverProvider": True,
