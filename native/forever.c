@@ -2060,10 +2060,12 @@ static Value expression(Parser *p, int min_prec) {
             size_t left_length = strlen(left.string), right_length = strlen(right.string);
             if (left_length <= SIZE_MAX - right_length - 1) {
                 size_t total = left_length + right_length;
-                char *joined = heap_string("", total);
-                if (joined) {
+                HeapObject *joined_object = (HeapObject *)heap_allocate(sizeof(HeapObject) + total + 1, H_STRING);
+                if (joined_object) {
+                    char *joined = (char *)(joined_object + 1);
                     memcpy(joined, left.string, left_length);
-                    memcpy(joined + left_length, right.string, right_length + 1);
+                    memcpy(joined + left_length, right.string, right_length);
+                    joined[total] = '\\0';
                     result = (Value){.kind=V_STR,.string=joined};
                 } else error_at(p, "out of memory concatenating strings");
             } else error_at(p, "string concatenation is too large");
