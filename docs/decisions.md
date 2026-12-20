@@ -228,3 +228,14 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Logical operations must preserve Boolean identity and reject accidental numeric truthiness. Keeping the operations in the typed executor avoids weakening the legacy numeric API.
 - **Semantics:** NOT is unary; AND and OR are binary. The current linear IR evaluates both operands before AND/OR, so these operations do not promise short-circuit evaluation. Short-circuit behavior will be implemented with control-flow IR before it is exposed by source syntax.
 - **Validation:** Native tests exercise all input combinations for AND/OR and both inputs for NOT, plus rejection of a numeric NOT operand.
+
+
+## ADR-0025 — Start Boolean source lowering with a strict literal grammar
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add a separate Boolean-expression compiler API for true, false, grouping, unary !, && and ||. It returns a typed IR program and a caller-owned BOOL register table; it does not change the numeric compiler API or the existing multi-statement grammar.
+- **Reason:** This creates a small end-to-end source-to-typed-IR path without treating numbers as Booleans or ambiguously mixing numeric and Boolean parentheses before a typed expression parser exists.
+- **Semantics:** Precedence is ! > && > ||; binary operators are left-associative. Parentheses group Boolean expressions and nesting is capped at 256. Both logical operands are evaluated in the current linear IR; short-circuit behavior is not guaranteed.
+- **Limitations:** This first source grammar has no identifiers, numeric comparisons or statement-level Boolean bindings. Those will be added only with explicit type checking and conformance coverage.
+- **Validation:** Native IR tests cover literals, negation, precedence, grouping, associativity, malformed expressions, trailing tokens and rejection of numeric truthiness.
