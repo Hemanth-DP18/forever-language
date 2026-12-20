@@ -213,6 +213,20 @@
       "output": [
         2
       ]
+    },
+    {
+      "name": "match-parenthesized-expression",
+      "source": "let value = 1\nmatch (value + 1) {\n case 2 { print \"two\" }\n default { print \"other\" }\n}",
+      "output": [
+        "two"
+      ]
+    },
+    {
+      "name": "match-word-as-function-name",
+      "source": "fn match(value) {\n return value + 1\n}\nprint match(2)",
+      "output": [
+        3
+      ]
     }
   ]
 }
