@@ -85,8 +85,11 @@ def main():
     # The tracing heap collects only after complete outermost statements.
     # Reassigning this temporary repeatedly creates unreachable object graphs;
     # the retained nested graph must remain valid across every collection.
-    gc_lines = ["let retained = [{\"status\": \"alive\"}, [7, 8, 9]]"]
-    gc_lines.extend('let temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(2048))
+    gc_lines = [
+        \"let retained = [{\\\"status\\\": \\\"alive\\\"}, [7, 8, 9]]\",
+        \"let temporary = []\",
+    ]
+    gc_lines.extend('temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(2048))
     gc_lines.append('print retained[0]["status"]')
     gc_lines.append('print retained[1][2]')
     gc_source = "\n".join(gc_lines)
