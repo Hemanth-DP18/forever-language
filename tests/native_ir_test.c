@@ -609,7 +609,6 @@ int main(void) {
         ForeverIRType types[] = {FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL};
         ForeverIRTypedProgram program = {{FOREVER_IR_VERSION, 2, code, 7}, types, 2};
         ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
-        ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
         ForeverIRError error;
         int count = 0;
         ok &= check(forever_ir_execute_typed(&program, count_print, &count, &result, &error) &&
