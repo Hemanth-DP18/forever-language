@@ -101,6 +101,35 @@ static int reject_boolean_program(const char *source, const char *message, const
     return check(!compiled && strstr(error.message, message) != NULL, name);
 }
 
+static int run_branch_program(int condition, int expected_prints, const char *name) {
+    ForeverIRInstruction code[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+        {FOREVER_IR_CONST_BOOL, 1, 0, 0, condition ? 1.0 : 0.0},
+        {FOREVER_IR_BRANCH_FALSE_BOOL, 0, 1, 0, 5.0},
+        {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
+        {FOREVER_IR_JUMP, 0, 0, 0, 6.0},
+        {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+    };
+    ForeverIRType types[] = {FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL};
+    ForeverIRTypedProgram program = {{FOREVER_IR_VERSION, 2, code, 7}, types, 2};
+    ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRError error;
+    int prints = 0;
+    int ok = forever_ir_execute_typed(&program, capture_typed, &printed, &result, &error);
+    (void)expected_prints;
+    return check(ok && result.type == FOREVER_IR_TYPE_BOOL && result.as.boolean == 1 &&
+                 prints == expected_prints, name);
+}
+
+static int count_print(const ForeverIRValue *value, void *context) {
+    int *count = (int *)context;
+    (void)value;
+    (*count)++;
+    return 1;
+}
+
 int main(void) {
 
     int ok = 1;
@@ -589,5 +618,38 @@ int main(void) {
     ok &= reject_boolean_program("let flag = true\nflag = false\nflag", "immutable let", "reject immutable Boolean reassignment");
     ok &= reject_boolean_program("let flag = 1", "requires a comparison", "reject numeric truthiness in Boolean declarations");
     ok &= reject_boolean_program("let flag = missing", "unknown or not-yet-declared", "reject unknown Boolean variable");
+    {
+        ForeverIRInstruction code[] = {
+            {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+            {FOREVER_IR_CONST_BOOL, 1, 0, 0, 1.0},
+            {FOREVER_IR_BRANCH_FALSE_BOOL, 0, 1, 0, 5.0},
+            {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
+            {FOREVER_IR_JUMP, 0, 0, 0, 6.0},
+            {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
+            {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+        };
+        ForeverIRType types[] = {FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL};
+        ForeverIRTypedProgram program = {{FOREVER_IR_VERSION, 2, code, 7}, types, 2};
+        ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+        ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+        ForeverIRError error;
+        int count = 0;
+        ok &= check(forever_ir_execute_typed(&program, count_print, &count, &result, &error) &&
+                    count == 1 && result.type == FOREVER_IR_TYPE_BOOL,
+                    "execute conditional branch and forward jump");
+        code[1].immediate = 0.0;
+        count = 0;
+        ok &= check(forever_ir_execute_typed(&program, count_print, &count, &result, &error) &&
+                    count == 1, "execute false branch path");
+        code[2].immediate = 99.0;
+        ok &= check(!forever_ir_verify_typed(&program, &error) &&
+                    strstr(error.message, "forward instruction index") != NULL,
+                    "reject out-of-range branch target");
+        code[2].immediate = 5.0;
+        code[2].lhs = 9;
+        ok &= check(!forever_ir_verify_typed(&program, &error) &&
+                    strstr(error.message, "undefined register") != NULL,
+                    "reject undefined branch condition");
+    }
     return ok ? 0 : 1;
 }
