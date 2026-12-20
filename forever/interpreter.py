@@ -22,6 +22,13 @@ class SuperProxy:
     start_class: str | None
 
 
+@dataclass
+class ForeverIterator:
+    source: object
+    index: int = 0
+    done: bool = False
+
+
 def _validate_json_value(value, depth=0, active=None):
     if depth > 64:
         raise ValueError("JSON nesting exceeds maximum depth 64")
@@ -455,12 +462,14 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 self.loop_depth -= 1
         elif kind == "for":
             iterable = self.evaluate(statement[2])
-            if not isinstance(iterable, (list, tuple, str, dict)):
-                raise ForeverRuntimeError("'for' loop requires a list, string, or dictionary")
+            iterator = iterable if isinstance(iterable, ForeverIterator) else self._make_iterator(iterable)
             self.loop_depth += 1
             try:
-                for item in iterable:
-                    self._set_variable(statement[1], item, declare=True)
+                while True:
+                    result = self._iterator_next(iterator)
+                    if result["done"]:
+                        break
+                    self._set_variable(statement[1], result["value"], declare=True)
                     try:
                         self.run(statement[3])
                     except _ContinueSignal:
@@ -469,6 +478,28 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                         break
             finally:
                 self.loop_depth -= 1
+
+    @staticmethod
+    def _make_iterator(value):
+        if isinstance(value, ForeverIterator):
+            return value
+        if isinstance(value, (list, str)):
+            return ForeverIterator(value)
+        if isinstance(value, dict):
+            return ForeverIterator(list(value.keys()))
+        raise ForeverRuntimeError("iter expects a list, string, dictionary, or iterator")
+
+    @staticmethod
+    def _iterator_next(iterator):
+        if iterator.done:
+            return {"done": True, "value": None}
+        source = iterator.source
+        if iterator.index >= len(source):
+            iterator.done = True
+            return {"done": True, "value": None}
+        value = source[iterator.index]
+        iterator.index += 1
+        return {"done": False, "value": value}
 
     @staticmethod
     def _number(value, label="value"):
@@ -783,6 +814,17 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return model
             except (json.JSONDecodeError, ValueError) as exc:
                 raise ForeverRuntimeError(f"Invalid model data: {exc}") from exc
+        if name == "iter":
+            if len(arguments) != 1:
+                raise ForeverRuntimeError("iter expects one list, string, dictionary, or iterator")
+            value = arguments[0]
+            if isinstance(value, ForeverIterator):
+                return value
+            return self._make_iterator(value)
+        if name == "next":
+            if len(arguments) != 1 or not isinstance(arguments[0], ForeverIterator):
+                raise ForeverRuntimeError("next expects one iterator")
+            return self._iterator_next(arguments[0])
         if name == "length":
             if len(arguments) != 1 or not isinstance(arguments[0], (list, str, dict)):
                 raise ForeverRuntimeError("length expects one list, string, or dictionary")
@@ -884,7 +926,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         return instance
 
     def _call_function(self, name, arguments):
-        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
+        builtins = {"nn_create_classifier", "nn_classify", "nn_classify_many", "nn_classification_evaluate", "nn_train_early_stop", "nn_train_batches", "nn_create_deep", "nn_create", "nn_predict", "nn_predict_many", "nn_evaluate", "nn_train", "load_csv", "train_test_split", "mse", "accuracy", "precision", "recall", "f1_score", "type_of", "length", "iter", "next", "append", "pop", "read_text", "write_text", "file_exists", "sum", "mean", "dot", "zeros", "shape", "transpose", "matmul", "linear_fit", "predict", "json_parse", "json_stringify", "save_model", "load_model", "agent", "task_create", "task_update", "task_run", "task_run_steps", "agent_call", "agent_remember", "agent_recall", "agent_memory"}
         if name in builtins:
             return self._call_builtin(name, arguments)
         if name not in self.functions:
