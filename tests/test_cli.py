@@ -41,7 +41,7 @@ class CLITests(unittest.TestCase):
         self.assertIn("expects int", result.stderr)
 
     def test_package_version_is_current_release(self):
-        self.assertEqual(__version__, "1.39.0")
+        self.assertEqual(__version__, "1.40.0")
 
 
 if __name__ == "__main__":
