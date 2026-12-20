@@ -59,6 +59,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Define versioned register-based native IR v1 and a verifier for core register invariants.
 - [x] Execute verified numeric IR v1 with an explicit host print callback.
 - [x] Lower a bounded additive numeric-expression subset of Forever source into executable IR.
+- [x] Add multiplication/division opcodes and precedence-aware numeric-expression lowering, retaining the previous compiler API as a compatibility wrapper.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
