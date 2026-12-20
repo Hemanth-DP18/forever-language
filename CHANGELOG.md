@@ -1,3 +1,8 @@
+## 1.27.0 — 2026-12-20
+
+- Added a typed native source compiler for Boolean literals, grouping, negation, conjunction and disjunction. It enforces operator precedence and rejects numeric truthiness.
+- Added native tests for Boolean expression compilation, precedence, grouping, associativity and malformed input.
+
 # Changelog
 
 ## 1.22.0 — 2026-12-20
