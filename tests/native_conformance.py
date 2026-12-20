@@ -26,6 +26,13 @@ SUPPORTED_CASES = {
     "for-break-continue",
     "break-outside-loop",
     "continue-outside-loop",
+    "match-number",
+    "match-string-default",
+    "match-boolean-null",
+    "match-negative-number",
+    "match-rejects-variable-case",
+    "match-rejects-duplicate-default",
+    "match-words-remain-identifiers",
 }
 
 
