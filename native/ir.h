@@ -22,7 +22,8 @@ typedef enum {
     FOREVER_IR_CONST_F64 = 1,
     FOREVER_IR_ADD_F64 = 2,
     FOREVER_IR_PRINT_F64 = 3,
-    FOREVER_IR_RETURN_F64 = 4
+    FOREVER_IR_RETURN_F64 = 4,
+    FOREVER_IR_SUB_F64 = 5
 } ForeverIROp;
 
 typedef struct {
@@ -63,6 +64,18 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error);
  * failure. PRINT_F64 requires a non-NULL callback. The executor owns only
  * its temporary register array; it never modifies the program.
  */
+/*
+ * Compile the additive numeric-expression subset of Forever source into IR v1.
+ * Grammar: expression := unary ("+" unary)*; unary := ("+" | "-")* primary;
+ * primary := finite_number | "(" expression ")". Whitespace is ignored.
+ * The caller owns instruction storage. On success out_program references it.
+ */
+int forever_ir_compile_additive_expression(const char *source,
+                                             ForeverIRInstruction *storage,
+                                             size_t capacity,
+                                             ForeverIRProgram *out_program,
+                                             ForeverIRError *error);
+
 int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
                        void *print_context, double *result, ForeverIRError *error);
 
