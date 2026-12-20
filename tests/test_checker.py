@@ -67,7 +67,7 @@ class TypeCheckerTests(unittest.TestCase):
         self.assertTrue(any("function return expects int" in str(item) for item in diagnostics))
 
     def test_forward_and_recursive_function_signatures(self):
-        source = 'fn first(value: int) -> int { return second(value) }\nfn second(value: int) -> int { if value == 0 { return 0 } return first(value - 1) }'
+        source = 'fn first(value: int) -> int {\n return second(value)\n}\nfn second(value: int) -> int {\n if value == 0 {\n  return 0\n }\n return first(value - 1)\n}'
         self.assertEqual(check_source(source), [])
 
     def test_annotated_function_syntax_keeps_runtime_behavior(self):
