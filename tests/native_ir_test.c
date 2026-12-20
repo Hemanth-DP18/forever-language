@@ -92,6 +92,19 @@ int main(void) {
                 "reject insufficient compiler output capacity");
 
 
+
+    ok &= check(!forever_ir_compile_additive_expression("(2 + 3",
+                compiled_storage, 32, &compiled, &error) &&
+                strstr(error.message, "expected ')'") != NULL,
+                "reject unclosed numeric expression");
+    ok &= check(!forever_ir_compile_additive_expression("",
+                compiled_storage, 32, &compiled, &error),
+                "reject empty numeric expression");
+    ok &= check(!forever_ir_compile_additive_expression("1e9999",
+                compiled_storage, 32, &compiled, &error) &&
+                strstr(error.message, "out of range") != NULL,
+                "reject out-of-range numeric literal");
+
     const ForeverIRInstruction subtraction[] = {
         {FOREVER_IR_CONST_F64, 0, 0, 0, 9.0},
         {FOREVER_IR_CONST_F64, 1, 0, 0, 4.0},
