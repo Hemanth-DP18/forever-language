@@ -2,8 +2,8 @@
 
 **Current development baseline:** 1.44.0 (feature branch; not yet merged to `main`)  
 **Active branch:** `v1.44-wasm-compilation-target` (stacked on `v1.43-permission-gated-ffi`)  
-**Latest verified implementation commit:** [d500fcb8](https://github.com/Hemanth-DP18/forever-language/commit/d500fcb862b63a0e14299fcf12af8c4744fb6920)  
-**Latest verified CI:** [Run 50589841211](https://github.com/Hemanth-DP18/forever-language/actions/runs/50589841211) — passed: 359 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Latest verified implementation commit:** [be0c0f55](https://github.com/Hemanth-DP18/forever-language/commit/be0c0f5585edffe0d86f1d37b4f21f12bda2204d)  
+**Latest verified CI:** [Run 50590050803](https://github.com/Hemanth-DP18/forever-language/actions/runs/50590050803) — passed: 360 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
 **Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#55 remain open and must merge in dependency order.
 
 ## Release inventory
