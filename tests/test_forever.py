@@ -912,5 +912,59 @@ print next(cursor)["value"]"""
         with self.assertRaisesRegex(ForeverRuntimeError, "iter expects"):
             self.run_program("iter(42)")
 
+    def test_generator_is_lazy_and_resumes_between_yields(self):
+        source = """let started = 0
+fn generate() {
+    started = started + 1
+    yield started
+    started = started + 1
+    yield null
+}
+let cursor = generate()
+print started
+let first = next(cursor)
+print first["value"]
+let second = next(cursor)
+print second["done"]
+print second["value"]
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [0, 1, False, None, True])
+
+    def test_generator_supports_while_and_foreach_consumption(self):
+        source = """fn countdown(start) {
+    let current = start
+    while current > 0 {
+        yield current
+        current = current - 1
+    }
+}
+for (value in countdown(3)) { print value }"""
+        self.assertEqual(self.run_program(source), [3, 2, 1])
+
+    def test_generator_scope_is_suspended_while_caller_runs(self):
+        source = """fn produce() {
+    let private_value = 99
+    yield private_value
+}
+let cursor = produce()
+print next(cursor)["value"]
+print private_value"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined variable: private_value"):
+            self.run_program(source)
+
+    def test_break_closes_generator(self):
+        source = """fn produce() {
+    yield 1
+    yield 2
+}
+let cursor = produce()
+for (value in cursor) { break }
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [True])
+
+    def test_yield_outside_generator_is_rejected(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "only be used while resuming a generator"):
+            self.run_program("yield 1")
+
 if __name__ == "__main__":
     unittest.main()
