@@ -1,3 +1,11 @@
+## 1.30.0 — 2026-12-20
+
+- Added typed IR `BRANCH_FALSE_BOOL` and `JUMP` operations with forward-only instruction targets.
+- Added verifier checks for valid forward targets, BOOL branch conditions, and the safe pre-branch register-definition boundary.
+- Updated the typed executor to follow conditional and unconditional control-flow edges.
+- Added tests for true/false paths, jump behavior, invalid targets, undefined and non-Boolean conditions, and rejected register definitions after control flow.
+- Kept the IR v1 instruction layout and existing numeric compiler/executor behavior compatible. Source-level `if/else`, backward branches and loops remain future work.
+
 ## 1.29.0 — 2026-12-20
 
 - Added `forever_ir_compile_boolean_program` for Boolean-only typed multi-statement source programs.
