@@ -21,6 +21,7 @@ static int valid_register(uint32_t reg, uint32_t count) {
 int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     unsigned char *defined;
     int returned = 0;
+    int saw_control_flow = 0;
 
     if (error) {
         error->instruction_index = 0;
@@ -48,18 +49,42 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
             return fail(error, i, "instruction appears after return");
         }
         switch (ins->op) {
+            case FOREVER_IR_BRANCH_FALSE_BOOL:
+                if (!valid_register(ins->lhs, program->register_count) || !defined[ins->lhs]) {
+                    free(defined); return fail(error, i, "conditional branch reads an invalid or undefined register");
+                }
+                if (!isfinite(ins->immediate) || ins->immediate < 0.0 ||
+                    floor(ins->immediate) != ins->immediate ||
+                    ins->immediate <= (double)i ||
+                    ins->immediate >= (double)program->instruction_count) {
+                    free(defined); return fail(error, i, "conditional branch target must be a forward instruction index");
+                }
+                saw_control_flow = 1;
+                break;
+            case FOREVER_IR_JUMP:
+                if (!isfinite(ins->immediate) || ins->immediate < 0.0 ||
+                    floor(ins->immediate) != ins->immediate ||
+                    ins->immediate <= (double)i ||
+                    ins->immediate >= (double)program->instruction_count) {
+                    free(defined); return fail(error, i, "jump target must be a forward instruction index");
+                }
+                saw_control_flow = 1;
+                break;
             case FOREVER_IR_CONST_BOOL:
+                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (ins->immediate != 0.0 && ins->immediate != 1.0) { free(defined); return fail(error, i, "Boolean constant must be zero or one"); }
                 if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean destination register is out of range"); }
                 if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
                 defined[ins->dst] = 1; break;
             case FOREVER_IR_NOT_BOOL:
+                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (!valid_register(ins->lhs, program->register_count) || !defined[ins->lhs]) { free(defined); return fail(error, i, "Boolean NOT reads an invalid or undefined register"); }
                 if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean NOT destination register is out of range"); }
                 if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
                 defined[ins->dst] = 1;
                 break;
             case FOREVER_IR_CONST_F64:
+                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (!isfinite(ins->immediate)) {
                     free(defined);
                     return fail(error, i, "constant immediate must be finite");
@@ -157,6 +182,12 @@ int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
     for (size_t i = 0; i < program->instruction_count; i++) {
         const ForeverIRInstruction *ins = &program->instructions[i];
         switch (ins->op) {
+            case FOREVER_IR_BRANCH_FALSE_BOOL:
+                if (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL)
+                    return fail(error, i, "conditional branch requires a BOOL condition");
+                break;
+            case FOREVER_IR_JUMP:
+                break;
             case FOREVER_IR_NOT_BOOL:
                 if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean NOT requires BOOL destination and operand");
                 break;
@@ -203,10 +234,16 @@ int forever_ir_execute_typed(const ForeverIRTypedProgram *typed,
             return fail(error, i, "typed print callback is required");
     registers = (ForeverIRValue *)calloc(program->register_count, sizeof(*registers));
     if (!registers) return fail(error, 0, "out of memory executing typed IR");
-    for (size_t i = 0; i < program->instruction_count; i++) {
+    for (size_t i = 0; i < program->instruction_count;) {
         const ForeverIRInstruction *ins = &program->instructions[i];
         double left, right;
         switch (ins->op) {
+            case FOREVER_IR_BRANCH_FALSE_BOOL:
+                i = registers[ins->lhs].as.boolean ? i + 1 : (size_t)ins->immediate;
+                break;
+            case FOREVER_IR_JUMP:
+                i = (size_t)ins->immediate;
+                break;
             case FOREVER_IR_NOT_BOOL: registers[ins->dst].type=FOREVER_IR_TYPE_BOOL; registers[ins->dst].as.boolean=!registers[ins->lhs].as.boolean; break;
             case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
                 registers[ins->dst].type=FOREVER_IR_TYPE_BOOL;
@@ -236,6 +273,7 @@ int forever_ir_execute_typed(const ForeverIRTypedProgram *typed,
                 *result=registers[ins->lhs]; free(registers); return 1;
             default: free(registers); return fail(error,i,"unsupported opcode in typed executor");
         }
+        if (ins->op != FOREVER_IR_BRANCH_FALSE_BOOL && ins->op != FOREVER_IR_JUMP) i++;
     }
     free(registers); return fail(error,program->instruction_count,"verified typed IR ended without return");
 }
