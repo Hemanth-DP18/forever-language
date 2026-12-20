@@ -234,8 +234,33 @@ def debug_main(argv=None):
     return 0
 
 
+def docs_main(argv=None):
+    """Generate the Markdown documentation site."""
+    from .docsgen import generate_docs, write_docs
+
+    parser = argparse.ArgumentParser(prog="forever docs")
+    parser.add_argument("--output", default="build/forever-docs", help="Generated documentation directory")
+    parser.add_argument("--check", action="store_true", help="Check generated files without writing")
+    arguments = parser.parse_args(argv)
+    try:
+        if arguments.check:
+            if not write_docs(arguments.output, check=True):
+                print(f"Generated documentation is out of date: {arguments.output}", file=sys.stderr)
+                return 1
+        else:
+            write_docs(arguments.output)
+            print(f"Generated {len(generate_docs())} documentation files in {arguments.output}")
+    except OSError as exc:
+        print(f"Forever docs error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "docs":
+        return docs_main(arguments[1:])
+
     if arguments and arguments[0] == "debug":
         return debug_main(arguments[1:])
 

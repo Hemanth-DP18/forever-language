@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.48.0 — Generated documentation site (in development)
+
+- Add a deterministic Markdown documentation generator using the Python standard library.
+- Generate project index, language tour, standard-library reference, tooling reference and navigation.
+- Add forever docs --output and exact-content --check mode.
+- HTML theme, search, docstring extraction, versioned publishing and interactive playground remain outstanding.
+
+
 ## 1.47.0 — Source-level debugger (in development)
 
 - Add parser-recorded statement locations and interpreter debugger hooks.
