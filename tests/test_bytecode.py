@@ -40,7 +40,7 @@ class BytecodeCompilerTests(unittest.TestCase):
                 self.assertLessEqual(item.operand, len(code.instructions))
 
     def test_while_break_and_continue_targets(self):
-        code = compile_source("while true { if false { break } continue }")
+        code = compile_source("while true {\n if false {\n  break\n }\n continue\n}")
         for item in code.instructions:
             if item.opcode == "JUMP":
                 self.assertIsInstance(item.operand, int)
