@@ -8,7 +8,7 @@ Current supported subset:
 - recursive typed collection declarations such as `list<list<int>>` and `dict<string,list<int>>`; native typed dictionaries currently require string keys;
 - variables, declaration and reassignment;
 - arithmetic, numeric comparisons, string concatenation and equality;
-- `print`, `if/else`, and `while`;
+- `print`, `if/else`, `while`, and `for (item in iterable)` over lists, UTF-8 strings (Unicode characters), and dictionaries (keys in insertion order); `break` and `continue` target the nearest active loop. C-style three-part `for` loops are not yet supported natively;
 - named functions, positional parameters, return values, local variables and recursion;
 - list literals, nested list values, printing and integer indexing;
 - UTF-8 string indexing by Unicode character position, including negative indexes, with rejection of overlong encodings, surrogate code points, truncated sequences and values above U+10FFFF;
