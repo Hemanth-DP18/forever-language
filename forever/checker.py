@@ -107,6 +107,17 @@ class TypeChecker:
                     f"variable {name!r} expects {expected}, but expression has type {actual}"
                 )
             environment[name] = expected
+        elif kind == "destructure_let":
+            actual = self._expression(node[2], environment)
+            generic = _split_generic(actual)
+            if generic and generic[0] == "list":
+                item_type = generic[1][0]
+            else:
+                item_type = "any"
+                if actual not in ("any", "dynamic"):
+                    self._error(f"list destructuring requires a list, got {actual}")
+            for name in node[1]:
+                environment[name] = item_type
         elif kind == "let":
             environment[node[1]] = self._expression(node[2], environment)
         elif kind == "assign":
