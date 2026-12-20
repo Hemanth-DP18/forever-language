@@ -2609,16 +2609,45 @@ static void statement(Parser *p) {
             p->loop_depth--;
             p->pos = close + 1;
         } else {
-            size_t after_then = close + 1;
-            if (truthy(condition)) { p->pos = open + 1; statements(p, close); }
-            p->pos = after_then;
+            int branch_taken = truthy(condition);
+            if (branch_taken) { p->pos = open + 1; statements(p, close); }
+            p->pos = close + 1;
             skip_lines(p);
-            if (is_word(p, "else")) {
-                p->pos++; if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--; return; }
-                size_t else_close = matching_brace(p, p->pos);
-                if (!truthy(condition)) { p->pos++; statements(p, else_close); }
+            while (!p->failed && (is_word(p, "elif") || is_word(p, "else"))) {
+                int is_elif = is_word(p, "elif");
+                p->pos++;
+                if (!is_elif && is_word(p, "if")) {
+                    is_elif = 1;
+                    p->pos++;
+                }
+                if (is_elif) {
+                    size_t elif_condition_start = p->pos;
+                    Value elif_condition = expression(p, 0);
+                    size_t elif_open = p->pos;
+                    if (!is_sym(p, "{")) { error_at(p, "expected '{' after elif condition"); break; }
+                    size_t elif_close = matching_brace(p, elif_open);
+                    if (elif_close >= p->count) { error_at(p, "unterminated elif block"); break; }
+                    if (!branch_taken && truthy(elif_condition)) {
+                        p->pos = elif_open + 1;
+                        statements(p, elif_close);
+                        branch_taken = 1;
+                    }
+                    p->pos = elif_close + 1;
+                    skip_lines(p);
+                    (void)elif_condition_start;
+                    continue;
+                }
+                if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); break; }
+                size_t else_open = p->pos;
+                size_t else_close = matching_brace(p, else_open);
+                if (else_close >= p->count) { error_at(p, "unterminated else block"); break; }
+                if (!branch_taken) {
+                    p->pos = else_open + 1;
+                    statements(p, else_close);
+                }
                 p->pos = else_close + 1;
-            } else p->pos = after_then;
+                break;
+            }
         }
         if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--;
         return;
