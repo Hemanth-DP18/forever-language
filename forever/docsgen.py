@@ -22,9 +22,6 @@ BUILTINS = {
         "transpose": "Transpose a numeric matrix.",
         "matmul": "Multiply compatible numeric matrices.",
         "mse": "Calculate mean squared error.",
-        "relu": "Apply the ReLU activation.",
-        "sigmoid": "Apply the sigmoid activation.",
-        "softmax": "Apply softmax to a numeric vector.",
     },
     "Machine learning": {
         "nn_create": "Create a supported neural-network model.",
@@ -193,6 +190,8 @@ The Python reference runtime supports host-registered FFI calls only when the em
         "## Host-dependent capabilities",
         "",
         "File operations, agent/task operations, model persistence and FFI may require host-provided capabilities, configured providers or explicit permissions. A built-in name in this reference does not grant those permissions.",
+        "",
+        "The ffi_call built-in is available only when the embedding host explicitly enables FFI and supplies a fixed symbol allowlist.",
         "",
         "For the exact FFI boundary, see [Permission-gated FFI](../ffi.md). For agent permissions, review the agent runtime and security documentation.",
     ])
