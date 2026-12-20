@@ -89,7 +89,7 @@ def main():
         'print retained["status"]',
         'print counter',
     ]
-    native_cases.append(("loop-safe-point-gc", "\\n".join(loop_gc_lines), "alive\\n600", None))
+    native_cases.append(("loop-safe-point-gc", "\n".join(loop_gc_lines), "alive\n600", None))
 
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
