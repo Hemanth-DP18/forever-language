@@ -1,7 +1,12 @@
 """Deterministic bytecode optimizer benchmark and coarse CI regression gate."""
 import argparse
 import statistics
+import sys
 import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 
 from forever.bytecode import compile_ast
 from forever.bytecode_vm import BytecodeVM
