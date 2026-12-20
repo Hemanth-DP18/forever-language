@@ -239,6 +239,15 @@ class Parser:
             self.expect("OP", "=")
             return ("typed_let", declared_type, name, self.expression())
         if self.match("LET"):
+            if self.match("PUNCT", "["):
+                names = [self.expect("IDENT").value]
+                while self.match("PUNCT", ","):
+                    names.append(self.expect("IDENT").value)
+                self.expect("PUNCT", "]")
+                if len(names) != len(set(names)):
+                    raise ParseError("Destructuring declaration contains duplicate names.")
+                self.expect("OP", "=")
+                return ("destructure_let", names, self.expression())
             name = self.expect("IDENT").value
             self.expect("OP", "=")
             return ("let", name, self.expression())
