@@ -79,6 +79,41 @@ int main(void) {
     ok &= check(!forever_ir_execute(&print_program, NULL, NULL, &result, &error) &&
                 strstr(error.message, "callback") != NULL,
                 "compiled print expression requires host callback");
+    ForeverIRInstruction program_storage[64];
+    ForeverIRProgram source_program;
+    PrintCapture program_capture = {0.0, 0};
+    result = -1.0;
+    ok &= check(forever_ir_compile_program(
+                "let base = 2 + 3; let scaled = base * 4; print scaled - base;",
+                program_storage, 64, &source_program, &error),
+                "compile multi-statement program with immutable variables");
+    ok &= check(forever_ir_verify(&source_program, &error),
+                "verify multi-statement program");
+    ok &= check(forever_ir_execute(&source_program, capture_print,
+                &program_capture, &result, &error) &&
+                result == 15.0 && program_capture.calls == 1 &&
+                program_capture.value == 15.0,
+                "execute variable references and print statement");
+    ok &= check(!forever_ir_compile_program("let value = missing + 1;",
+                program_storage, 64, &source_program, &error) &&
+                strstr(error.message, "unknown") != NULL,
+                "reject use before variable declaration");
+    ok &= check(!forever_ir_compile_program("let value = 1; let value = 2;",
+                program_storage, 64, &source_program, &error) &&
+                strstr(error.message, "duplicate") != NULL,
+                "reject duplicate variable declaration");
+    ok &= check(!forever_ir_compile_program("let value = 1",
+                program_storage, 64, &source_program, &error) &&
+                strstr(error.message, "expected ';'") != NULL,
+                "require statement terminator");
+    ok &= check(!forever_ir_compile_program("print 1;",
+                program_storage, 1, &source_program, &error) &&
+                strstr(error.message, "buffer") != NULL,
+                "multi-statement compiler checks output capacity");
+    ok &= check(!forever_ir_compile_program("",
+                program_storage, 64, &source_program, &error),
+                "reject empty source program");
+
     ok &= check(!forever_ir_compile_print_expression("1 + 2",
                 print_storage, 3, &print_program, &error) &&
                 strstr(error.message, "buffer") != NULL,
@@ -107,8 +142,8 @@ int main(void) {
                 result == 5.0, "execute compiled Forever expression");
     ok &= check(!forever_ir_compile_additive_expression("2 + unknown",
                 compiled_storage, 32, &compiled, &error) &&
-                strstr(error.message, "numeric literal") != NULL,
-                "reject unsupported source expression token");
+                strstr(error.message, "unknown") != NULL,
+                "reject unknown identifier in numeric expression");
     ok &= check(!forever_ir_compile_additive_expression("1 + 2",
                 compiled_storage, 2, &compiled, &error) &&
                 strstr(error.message, "buffer") != NULL,
