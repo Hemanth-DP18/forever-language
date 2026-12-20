@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.35.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.36.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -406,3 +406,16 @@ for instruction in code.instructions:
 ```
 
 See [the bytecode contract](docs/bytecode.md) for opcodes, stack effects, control-flow rules, and currently unsupported AST forms. A bytecode VM is not included in this release; it is the next milestone.
+
+
+## Python bytecode VM preview (v1.36)
+
+The optional Python VM executes the v1.35 bytecode contract. It shares the existing runtime for built-ins, values, object operations, host tools and capability checks. It is not the default execution engine.
+
+```python
+from forever.bytecode_vm import run_bytecode_source
+
+run_bytecode_source('let answer = 6 * 7\\nprint answer')
+```
+
+The VM currently supports the bytecode compiler's documented subset. Unsupported source constructs fail during compilation before program execution. The tree-walking interpreter remains the compatibility reference. See [the VM notes](docs/bytecode-vm.md).
