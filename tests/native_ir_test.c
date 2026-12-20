@@ -627,6 +627,26 @@ int main(void) {
         ok &= check(!forever_ir_verify_typed(&program, &error) &&
                     strstr(error.message, "undefined register") != NULL,
                     "reject undefined branch condition");
+        code[2].lhs = 1;
+        types[1] = FOREVER_IR_TYPE_F64;
+        ok &= check(!forever_ir_verify_typed(&program, &error) &&
+                    strstr(error.message, "requires a BOOL condition") != NULL,
+                    "reject non-Boolean branch condition");
+        types[1] = FOREVER_IR_TYPE_BOOL;
+        ForeverIRInstruction unsafe_code[] = {
+            {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+            {FOREVER_IR_BRANCH_FALSE_BOOL, 0, 0, 0, 4.0},
+            {FOREVER_IR_CONST_BOOL, 1, 0, 0, 0.0},
+            {FOREVER_IR_JUMP, 0, 0, 0, 4.0},
+            {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+        };
+        ForeverIRType unsafe_types[] = {FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL};
+        ForeverIRTypedProgram unsafe_program = {
+            {FOREVER_IR_VERSION, 2, unsafe_code, 5}, unsafe_types, 2
+        };
+        ok &= check(!forever_ir_verify_typed(&unsafe_program, &error) &&
+                    strstr(error.message, "definitions after control flow") != NULL,
+                    "reject register definition after control flow");
     }
     return ok ? 0 : 1;
 }
