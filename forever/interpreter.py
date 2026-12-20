@@ -187,20 +187,28 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.output = output
         self.project_root = Path(project_root or Path.cwd()).resolve()
         self._module_state = _module_state or {
-            "stack": [], "imported": set(), "loading": set(), "cache": {},
+            "stack": [], "loading": set(), "cache": {}, "tool_calls": [0],
         }
         self.module_stack = self._module_state["stack"]
-        self.imported_modules = self._module_state["imported"]
+        self.imported_modules = set()
         self.loading_modules = self._module_state["loading"]
         self.module_cache = self._module_state["cache"]
+        self._tool_call_state = self._module_state["tool_calls"]
         self.tools = dict(tools or {})
         if any(not isinstance(name, str) or not callable(tool) for name, tool in self.tools.items()):
             raise ValueError('tools must map string names to callable host tools')
         if not isinstance(max_tool_calls, int) or isinstance(max_tool_calls, bool) or max_tool_calls < 0:
             raise ValueError('max_tool_calls must be a non-negative integer')
         self.max_tool_calls = max_tool_calls
-        self.tool_call_count = 0
         self.loop_depth = 0
+
+    @property
+    def tool_call_count(self):
+        return self._tool_call_state[0]
+
+    @tool_call_count.setter
+    def tool_call_count(self, value):
+        self._tool_call_state[0] = value
 
     def run(self, statements):
         for statement in statements:
