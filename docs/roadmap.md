@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.30.0  
+**Baseline:** Forever 1.31.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -120,4 +120,3 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Add forward-only conditional branch and jump instructions to typed IR, with target/type checks and execution tests.
 - [x] Lower a first Boolean source-level `if/else` subset to typed branch/jump IR (one final conditional with one print expression per branch).
 - [ ] Add general CFG verification, nested conditionals, branch-local values and value merging.
-- [ ] Compile `if/else` source statements to verified control flow.
