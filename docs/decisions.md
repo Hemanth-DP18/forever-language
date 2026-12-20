@@ -187,3 +187,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** This supports ordinary mutable source variables while preserving IR v1's single-assignment invariant and avoiding a mutable-slot opcode or IR ABI change.
 - **Limits:** Numeric values only, function-wide flat symbol table, no shadowing or block scopes, and at most 64 declared names. Assignment to undeclared or immutable names is a compile error.
 - **Validation:** Tests cover initialization, reassignment, reading the new value, immutable assignment rejection and unknown assignment rejection.
+
+
+## ADR-0021 — Newline statement separators in the native source compiler
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The bounded native numeric source compiler accepts semicolons, newlines, and end-of-file as statement terminators. It skips blank lines and `#` / `//` line comments between statements and after statements. Expressions remain single-line in this compiler subset.
+- **Reason:** The language specification defines newline and semicolon statement separators. Requiring semicolons in the first native multi-statement compiler unnecessarily diverged from ordinary `.fr` source while providing no IR benefit.
+- **Compatibility:** Existing semicolon-terminated programs and all existing compiler APIs retain their behavior. The compiler still accepts only numeric `let`, `var`, reassignment, and `print` statements; it does not claim full `.fr` compilation.
+- **Validation:** Native IR tests cover newline-separated declarations, reassignment, printing, omitted final semicolon, blank lines, comments, and missing-separator rejection.
