@@ -1,0 +1,75 @@
+{
+  "Function": {
+    "prefix": "fn",
+    "body": [
+      "fn ${1:name}(${2:parameters}) {",
+      "    ${0}",
+      "}"
+    ],
+    "description": "Declare a Forever function"
+  },
+  "If/else": {
+    "prefix": "if",
+    "body": [
+      "if ${1:condition} {",
+      "    ${2}",
+      "} else {",
+      "    ${0}",
+      "}"
+    ],
+    "description": "Conditional block"
+  },
+  "While loop": {
+    "prefix": "while",
+    "body": [
+      "while ${1:condition} {",
+      "    ${0}",
+      "}"
+    ],
+    "description": "While loop"
+  },
+  "For each": {
+    "prefix": "for",
+    "body": [
+      "for ${1:item} in ${2:items} {",
+      "    ${0}",
+      "}"
+    ],
+    "description": "For-each loop"
+  },
+  "Match": {
+    "prefix": "match",
+    "body": [
+      "match ${1:value} {",
+      "    case ${2:pattern} {",
+      "        ${3}",
+      "    }",
+      "    default {",
+      "        ${0}",
+      "    }",
+      "}"
+    ],
+    "description": "Pattern matching block"
+  },
+  "Typed variable": {
+    "prefix": "typed",
+    "body": [
+      "int ${1:name} = ${2:0}"
+    ],
+    "description": "Declare an integer with a type annotation"
+  },
+  "Import module": {
+    "prefix": "import",
+    "body": [
+      "import \"${1:module.fr}\" as ${2:module}"
+    ],
+    "description": "Import a Forever module"
+  },
+  "Print": {
+    "prefix": "print",
+    "body": [
+      "print(${1:value})"
+    ],
+    "description": "Print a value"
+  }
+}
