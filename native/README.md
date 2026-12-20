@@ -10,7 +10,8 @@ Current supported subset:
 - arithmetic, numeric comparisons, string concatenation and equality;
 - `print`, `if/else`, and `while`;
 - named functions, positional parameters, return values, local variables and recursion;
-- list literals, nested list values, printing and integer indexing;\n- UTF-8 string indexing by Unicode character position, including negative indexes;
+- list literals, nested list values, printing and integer indexing;
+- UTF-8 string indexing by Unicode character position, including negative indexes;
 - dictionary literals with string keys, nested dictionaries, keyed indexing, and `dict()`, `dict_set`, `dict_get`, `dict_has` and `dict_keys`;
 - project-contained `read_text`, `write_text` and `file_exists` operations;
 - `try/catch` runtime and parser error handling;
