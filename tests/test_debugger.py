@@ -67,6 +67,9 @@ let result = add(1, 2)
 print result
 """
         parser, statements = parse(source)
+        self.assertEqual(parser.locations[id(statements[0])], (1, 1))
+        self.assertEqual(parser.locations[id(statements[1])], (5, 1))
+        self.assertEqual(parser.locations[id(statements[2])], (6, 1))
         commands = iter(["next", "next", "continue"])
         messages = []
         output = []
