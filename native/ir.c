@@ -108,6 +108,85 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
     return 1;
 }
 
+typedef struct { const char *source; size_t position; ForeverIRInstruction *storage; size_t capacity; size_t count; uint32_t registers; ForeverIRError *error; } IRCompiler;
+
+static void compiler_skip_space(IRCompiler *p) {
+    while (p->source[p->position] == ' ' || p->source[p->position] == '\t' || p->source[p->position] == '\r' || p->source[p->position] == '\n') p->position++;
+}
+static int compiler_fail(IRCompiler *p, const char *message) { return fail(p->error, p->position, message); }
+static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t rhs, double immediate, uint32_t *dst) {
+    if (p->count >= p->capacity) return compiler_fail(p, "IR instruction buffer is too small");
+    if (p->registers == UINT32_MAX) return compiler_fail(p, "IR register limit exceeded");
+    *dst = p->registers++;
+    p->storage[p->count++] = (ForeverIRInstruction){op, *dst, lhs, rhs, immediate};
+    return 1;
+}
+static int compiler_expression(IRCompiler *p, uint32_t *result);
+static int compiler_primary(IRCompiler *p, uint32_t *result) {
+    compiler_skip_space(p);
+    if (p->source[p->position] == '(') {
+        p->position++;
+        if (!compiler_expression(p, result)) return 0;
+        compiler_skip_space(p);
+        if (p->source[p->position] != ')') return compiler_fail(p, "expected ')' in numeric expression");
+        p->position++;
+        return 1;
+    }
+    errno = 0;
+    char *end = NULL;
+    double value = strtod(p->source + p->position, &end);
+    if (end == p->source + p->position) return compiler_fail(p, "expected a numeric literal");
+    if (errno == ERANGE || !isfinite(value)) return compiler_fail(p, "numeric literal is out of range");
+    p->position = (size_t)(end - p->source);
+    return compiler_emit(p, FOREVER_IR_CONST_F64, 0, 0, value, result);
+}
+static int compiler_unary(IRCompiler *p, uint32_t *result) {
+    int negative = 0;
+    compiler_skip_space(p);
+    while (p->source[p->position] == '+' || p->source[p->position] == '-') {
+        if (p->source[p->position] == '-') negative = !negative;
+        p->position++;
+        compiler_skip_space(p);
+    }
+    if (!compiler_primary(p, result)) return 0;
+    if (negative) {
+        uint32_t zero = 0, negated = 0;
+        if (!compiler_emit(p, FOREVER_IR_CONST_F64, 0, 0, 0.0, &zero)) return 0;
+        if (!compiler_emit(p, FOREVER_IR_SUB_F64, zero, *result, 0.0, &negated)) return 0;
+        *result = negated;
+    }
+    return 1;
+}
+static int compiler_expression(IRCompiler *p, uint32_t *result) {
+    if (!compiler_unary(p, result)) return 0;
+    for (;;) {
+        compiler_skip_space(p);
+        if (p->source[p->position] != '+') return 1;
+        p->position++;
+        uint32_t rhs = 0, sum = 0;
+        if (!compiler_unary(p, &rhs)) return 0;
+        if (!compiler_emit(p, FOREVER_IR_ADD_F64, *result, rhs, 0.0, &sum)) return 0;
+        *result = sum;
+    }
+}
+int forever_ir_compile_additive_expression(const char *source, ForeverIRInstruction *storage, size_t capacity, ForeverIRProgram *out_program, ForeverIRError *error) {
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
+    if (out_program) memset(out_program, 0, sizeof(*out_program));
+    if (!source || !storage || capacity == 0 || !out_program) return fail(error, 0, "invalid compiler argument");
+    IRCompiler compiler = {source, 0, storage, capacity, 0, 0, error};
+    uint32_t result = 0;
+    if (!compiler_expression(&compiler, &result)) return 0;
+    compiler_skip_space(&compiler);
+    if (source[compiler.position] != '\0') return compiler_fail(&compiler, "unexpected token in numeric expression");
+    if (compiler.count >= compiler.capacity) return compiler_fail(&compiler, "IR instruction buffer is too small");
+    storage[compiler.count++] = (ForeverIRInstruction){FOREVER_IR_RETURN_F64, 0, result, 0, 0.0};
+    out_program->version = FOREVER_IR_VERSION;
+    out_program->register_count = compiler.registers;
+    out_program->instructions = storage;
+    out_program->instruction_count = compiler.count;
+    return 1;
+}
+
 int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
                        void *print_context, double *result, ForeverIRError *error) {
     double *registers;
