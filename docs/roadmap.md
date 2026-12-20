@@ -64,6 +64,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Bound recursive parenthesis nesting in the native numeric-expression compiler.
 - [x] Lower a single numeric print expression into explicit callback-backed IR.
 - [x] Bound native IR register allocation using the single-assignment instruction-count invariant.
+- [x] Compile bounded multi-statement numeric programs with immutable local bindings and print statements.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
