@@ -35,6 +35,12 @@ static int capture_print(double value, void *context) {
     return 1;
 }
 
+static int capture_typed(const ForeverIRValue *value, void *context) {
+    ForeverIRValue *capture = (ForeverIRValue *)context;
+    *capture = *value;
+    return 1;
+}
+
 static int fail_print(double value, void *context) {
     (void)value;
     (void)context;
@@ -106,6 +112,42 @@ int main(void) {
                 typed_result.type == FOREVER_IR_TYPE_BOOL &&
                 typed_result.as.boolean == 1,
                 "execute typed comparison as a real Boolean value");
+    const ForeverIROp comparison_ops[] = {
+        FOREVER_IR_EQ_F64, FOREVER_IR_NE_F64, FOREVER_IR_LT_F64,
+        FOREVER_IR_LE_F64, FOREVER_IR_GT_F64, FOREVER_IR_GE_F64
+    };
+    const int comparison_expected[] = {0, 1, 0, 0, 1, 1};
+    int comparisons_ok = 1;
+    for (size_t ci = 0; ci < sizeof(comparison_ops) / sizeof(comparison_ops[0]); ci++) {
+        ForeverIRInstruction one_comparison[] = {
+            {FOREVER_IR_CONST_F64, 0, 0, 0, 7.0},
+            {FOREVER_IR_CONST_F64, 1, 0, 0, 3.0},
+            {comparison_ops[ci], 2, 0, 1, 0.0},
+            {FOREVER_IR_RETURN_BOOL, 0, 2, 0, 0.0}
+        };
+        ForeverIRTypedProgram one_program = {
+            {FOREVER_IR_VERSION, 3, one_comparison, 4}, comparison_types, 3
+        };
+        if (!forever_ir_execute_typed(&one_program, NULL, NULL, &typed_result, &error) ||
+            typed_result.type != FOREVER_IR_TYPE_BOOL ||
+            typed_result.as.boolean != comparison_expected[ci]) comparisons_ok = 0;
+    }
+    ok &= check(comparisons_ok, "execute all six numeric comparison operations");
+    const ForeverIRInstruction bool_print_ir[] = {
+        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+        {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
+        {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+    };
+    ForeverIRTypedProgram bool_print_program = {
+        {FOREVER_IR_VERSION, 1, bool_print_ir, 3}, bool_types, 1
+    };
+    ForeverIRValue printed_bool = {FOREVER_IR_TYPE_INVALID, {.f64 = 0.0}};
+    ok &= check(forever_ir_execute_typed(&bool_print_program, capture_typed,
+                &printed_bool, &typed_result, &error) &&
+                printed_bool.type == FOREVER_IR_TYPE_BOOL &&
+                printed_bool.as.boolean == 1,
+                "typed print callback receives Boolean value");
+
     const ForeverIRType wrong_comparison_types[] = {
         FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64, FOREVER_IR_TYPE_F64
     };
