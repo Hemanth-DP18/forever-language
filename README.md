@@ -2,15 +2,15 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.21.0 (classes, inheritance, interfaces, interactive sessions, and session context tools).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.22.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
-The implementation-neutral core fixtures live in `tests/conformance/core.json`. They describe Forever source programs and their expected output or expected language errors. The Python reference runtime runs these fixtures in CI today; future native runtimes must run the same fixture data rather than creating a separate, incompatible test set.
+The implementation-neutral core fixtures live in `tests/conformance/core.json`. They describe Forever source programs and their expected output or expected language errors. The Python reference runtime runs every fixture in CI; the C11 runtime runs its explicitly supported subset from the same fixture file. Native-only tests supplement, but do not replace, shared cases.
 
 ## Independence and implementation status
 
-Forever has its own `.fr` syntax, lexer, parser, language runtime, standard built-ins, and command-line interface. The current compiler/interpreter implementation is written in Python, so the language is **not yet self-hosting** and currently requires Python to run.
+Forever has its own `.fr` syntax, lexer, parser, language runtime, standard built-ins, and command-line interface. The complete reference interpreter is written in Python. A standalone C11 runtime executes a tested subset of the language without Python. Forever is **not yet self-hosting**; the Python implementation remains the complete reference runtime.
 
 The engineering goal is a genuinely independent toolchain:
 1. Specify language and runtime behaviour independently of Python implementation details.
@@ -45,7 +45,7 @@ The native C runtime supports recursive typed collection declarations, including
 
 ## Language specification and engineering plan
 
-The current compatibility baseline is Forever 1.21.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.21.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
+The current compatibility baseline is Forever 1.21.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
 
 Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. Shared conformance fixtures remain the portable executable contract.
 
