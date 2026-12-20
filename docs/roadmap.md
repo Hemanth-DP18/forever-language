@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.24.0  
+**Baseline:** Forever 1.25.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -68,7 +68,8 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Lower mutable `var` declarations and reassignment through new single-assignment IR register versions.
 - [x] Accept newline/semicolon statement separators and line comments in the bounded native source compiler.
 - [x] Add a typed register metadata and verification boundary alongside stable IR v1.
-- Define typed Boolean-producing operations and a full source type-checking boundary.
+- [x] Add typed Boolean constants, numeric comparison opcodes, typed verification and typed execution.
+- Define Boolean source lowering, logical operators, and a full source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
 - Keep the Python reference runtime working during migration.
