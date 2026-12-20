@@ -177,3 +177,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Immutable bindings map directly onto the existing single-assignment register model without changing IR v1 layout or opcode meanings. This provides real identifier resolution and multi-statement lowering while preserving the verifier contract.
 - **Limits:** ASCII identifiers, 64 declarations, numeric expressions only, semicolon-terminated statements, no scopes or shadowing. This API is a documented subset, not a claim of full `.fr` compilation.
 - **Validation:** Tests cover declarations, expression references, print effects, forward-reference rejection, duplicate names, missing terminators, empty programs and bounded output storage.
+
+
+## ADR-0020 — Lower mutable locals through SSA register versions
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Extend the bounded native source compiler with `var name = expression;` and `name = expression;`. Each reassignment updates the compiler's symbol-table mapping to a newly emitted single-assignment register. `let` remains immutable.
+- **Reason:** This supports ordinary mutable source variables while preserving IR v1's single-assignment invariant and avoiding a mutable-slot opcode or IR ABI change.
+- **Limits:** Numeric values only, function-wide flat symbol table, no shadowing or block scopes, and at most 64 declared names. Assignment to undeclared or immutable names is a compile error.
+- **Validation:** Tests cover initialization, reassignment, reading the new value, immutable assignment rejection and unknown assignment rejection.
