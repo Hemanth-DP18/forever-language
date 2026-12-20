@@ -48,6 +48,11 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
             return fail(error, i, "instruction appears after return");
         }
         switch (ins->op) {
+            case FOREVER_IR_CONST_BOOL:
+                if (ins->immediate != 0.0 && ins->immediate != 1.0) { free(defined); return fail(error, i, "Boolean constant must be zero or one"); }
+                if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean destination register is out of range"); }
+                if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
+                defined[ins->dst] = 1; break;
             case FOREVER_IR_CONST_F64:
                 if (!isfinite(ins->immediate)) {
                     free(defined);
@@ -67,6 +72,9 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
             case FOREVER_IR_SUB_F64:
             case FOREVER_IR_MUL_F64:
             case FOREVER_IR_DIV_F64:
+            case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64:
+            case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64:
+            case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
                     free(defined);
@@ -86,7 +94,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
                 }
                 defined[ins->dst] = 1;
                 break;
-            case FOREVER_IR_PRINT_F64:
+            case FOREVER_IR_PRINT_F64: case FOREVER_IR_PRINT_BOOL:
                 if (!valid_register(ins->lhs, program->register_count)) {
                     free(defined);
                     return fail(error, i, "print register is out of range");
@@ -96,7 +104,7 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
                     return fail(error, i, "print reads an undefined register");
                 }
                 break;
-            case FOREVER_IR_RETURN_F64:
+            case FOREVER_IR_RETURN_F64: case FOREVER_IR_RETURN_BOOL:
                 if (!valid_register(ins->lhs, program->register_count)) {
                     free(defined);
                     return fail(error, i, "return register is out of range");
@@ -143,27 +151,75 @@ int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
         const ForeverIRInstruction *ins = &program->instructions[i];
         switch (ins->op) {
             case FOREVER_IR_CONST_F64:
-            case FOREVER_IR_ADD_F64:
-            case FOREVER_IR_SUB_F64:
-            case FOREVER_IR_MUL_F64:
-            case FOREVER_IR_DIV_F64:
-                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64)
-                    return fail(error, i, "numeric opcode destination must have F64 type");
-                if (ins->op != FOREVER_IR_CONST_F64 &&
-                    (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64 ||
-                     typed->register_types[ins->rhs] != FOREVER_IR_TYPE_F64))
-                    return fail(error, i, "numeric opcode operands must have F64 type");
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64) return fail(error, i, "F64 constant destination must have F64 type");
                 break;
-            case FOREVER_IR_PRINT_F64:
-            case FOREVER_IR_RETURN_F64:
-                if (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64)
-                    return fail(error, i, "numeric effect operand must have F64 type");
+            case FOREVER_IR_CONST_BOOL:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean constant destination must have BOOL type");
                 break;
-            default:
-                return fail(error, i, "unknown opcode in typed verification");
+            case FOREVER_IR_ADD_F64: case FOREVER_IR_SUB_F64: case FOREVER_IR_MUL_F64: case FOREVER_IR_DIV_F64:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_F64 || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64 || typed->register_types[ins->rhs] != FOREVER_IR_TYPE_F64)
+                    return fail(error, i, "arithmetic requires F64 destination and operands");
+                break;
+            case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64: case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64: case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
+                if (typed->register_types[ins->dst] != FOREVER_IR_TYPE_BOOL || typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64 || typed->register_types[ins->rhs] != FOREVER_IR_TYPE_F64)
+                    return fail(error, i, "comparison requires BOOL destination and F64 operands");
+                break;
+            case FOREVER_IR_PRINT_F64: case FOREVER_IR_RETURN_F64:
+                if (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_F64) return fail(error, i, "numeric effect requires F64 operand");
+                break;
+            case FOREVER_IR_PRINT_BOOL: case FOREVER_IR_RETURN_BOOL:
+                if (typed->register_types[ins->lhs] != FOREVER_IR_TYPE_BOOL) return fail(error, i, "Boolean effect requires BOOL operand");
+                break;
+            default: return fail(error, i, "unknown opcode in typed verification");
         }
     }
     return 1;
+}
+
+int forever_ir_execute_typed(const ForeverIRTypedProgram *typed,
+                             ForeverIRPrintValueFn print_fn, void *print_context,
+                             ForeverIRValue *result, ForeverIRError *error) {
+    ForeverIRValue *registers;
+    const ForeverIRProgram *program;
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
+    if (!result) return fail(error, 0, "typed result pointer is null");
+    if (!forever_ir_verify_typed(typed, error)) return 0;
+    program = &typed->program;
+    for (size_t i = 0; i < program->instruction_count; i++)
+        if ((program->instructions[i].op == FOREVER_IR_PRINT_F64 || program->instructions[i].op == FOREVER_IR_PRINT_BOOL) && !print_fn)
+            return fail(error, i, "typed print callback is required");
+    registers = (ForeverIRValue *)calloc(program->register_count, sizeof(*registers));
+    if (!registers) return fail(error, 0, "out of memory executing typed IR");
+    for (size_t i = 0; i < program->instruction_count; i++) {
+        const ForeverIRInstruction *ins = &program->instructions[i];
+        double left, right;
+        switch (ins->op) {
+            case FOREVER_IR_CONST_F64: registers[ins->dst].type=FOREVER_IR_TYPE_F64; registers[ins->dst].as.f64=ins->immediate; break;
+            case FOREVER_IR_CONST_BOOL: registers[ins->dst].type=FOREVER_IR_TYPE_BOOL; registers[ins->dst].as.boolean=(ins->immediate != 0.0); break;
+            case FOREVER_IR_ADD_F64: case FOREVER_IR_SUB_F64: case FOREVER_IR_MUL_F64: case FOREVER_IR_DIV_F64:
+                left=registers[ins->lhs].as.f64; right=registers[ins->rhs].as.f64;
+                if (ins->op==FOREVER_IR_DIV_F64 && right==0.0) { free(registers); return fail(error,i,"division by zero"); }
+                if (ins->op==FOREVER_IR_ADD_F64) left+=right; else if (ins->op==FOREVER_IR_SUB_F64) left-=right; else if (ins->op==FOREVER_IR_MUL_F64) left*=right; else left/=right;
+                if (!isfinite(left)) { free(registers); return fail(error,i,"arithmetic result is not finite"); }
+                registers[ins->dst].type=FOREVER_IR_TYPE_F64; registers[ins->dst].as.f64=left; break;
+            case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64: case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64: case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
+                left=registers[ins->lhs].as.f64; right=registers[ins->rhs].as.f64;
+                registers[ins->dst].type=FOREVER_IR_TYPE_BOOL;
+                if(ins->op==FOREVER_IR_EQ_F64) registers[ins->dst].as.boolean=left==right;
+                else if(ins->op==FOREVER_IR_NE_F64) registers[ins->dst].as.boolean=left!=right;
+                else if(ins->op==FOREVER_IR_LT_F64) registers[ins->dst].as.boolean=left<right;
+                else if(ins->op==FOREVER_IR_LE_F64) registers[ins->dst].as.boolean=left<=right;
+                else if(ins->op==FOREVER_IR_GT_F64) registers[ins->dst].as.boolean=left>right;
+                else registers[ins->dst].as.boolean=left>=right;
+                break;
+            case FOREVER_IR_PRINT_F64: case FOREVER_IR_PRINT_BOOL:
+                if(!print_fn(&registers[ins->lhs],print_context)){free(registers);return fail(error,i,"typed print callback failed");} break;
+            case FOREVER_IR_RETURN_F64: case FOREVER_IR_RETURN_BOOL:
+                *result=registers[ins->lhs]; free(registers); return 1;
+            default: free(registers); return fail(error,i,"unsupported opcode in typed executor");
+        }
+    }
+    free(registers); return fail(error,program->instruction_count,"verified typed IR ended without return");
 }
 
 typedef struct {
