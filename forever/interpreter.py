@@ -483,7 +483,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
     def _make_iterator(value):
         if isinstance(value, ForeverIterator):
             return value
-        if isinstance(value, (list, str)):
+        if isinstance(value, (list, tuple, str)):
             return ForeverIterator(value)
         if isinstance(value, dict):
             return ForeverIterator(list(value.keys()))
@@ -860,6 +860,8 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return "list"
             if isinstance(value, dict):
                 return "dictionary"
+            if isinstance(value, ForeverIterator):
+                return "iterator"
         if name == "read_text":
             if len(arguments) != 1:
                 raise ForeverRuntimeError("read_text expects 1 argument")
