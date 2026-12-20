@@ -88,8 +88,6 @@ typedef struct {
 } Parser;
 
 static HeapObject *heap_objects = NULL;
-static size_t heap_object_count = 0;
-static size_t heap_collected_count = 0;
 static int heap_mark_overflow = 0;
 
 static void *heap_allocate(size_t size, HeapKind kind) {
@@ -99,7 +97,6 @@ static void *heap_allocate(size_t size, HeapKind kind) {
     object->kind = kind;
     object->next = heap_objects;
     heap_objects = object;
-    heap_object_count++;
     return object;
 }
 static char *heap_string(const char *text, size_t length) {
@@ -116,6 +113,16 @@ static List *heap_list_new(void) {
 }
 static Dict *heap_dict_new(void) {
     return (Dict *)heap_allocate(sizeof(Dict), H_DICT);
+}
+static void heap_discard_list(List *list) {
+    if (!list) return;
+    HeapObject **link = &heap_objects;
+    while (*link && *link != &list->heap) link = &(*link)->next;
+    if (*link) {
+        *link = list->heap.next;
+        free(list->items);
+        free(list);
+    }
 }
 static HeapObject *heap_object_from_string(const char *text) {
     return text ? ((HeapObject *)text) - 1 : NULL;
@@ -165,8 +172,6 @@ static void heap_collect(Parser *parser) {
                 free(dict->items);
             }
             free(object);
-            heap_object_count--;
-            heap_collected_count++;
         } else {
             object->marked = 0;
             link = &object->next;
@@ -187,7 +192,6 @@ static void heap_destroy_all(void) {
         object = next;
     }
     heap_objects = NULL;
-    heap_object_count = 0;
 }
 
 static void error_at(Parser *p, const char *message) {
@@ -939,7 +943,7 @@ static Value csv_builtin(Parser *p, Value *args, size_t argc) {
         if (p->failed) break;
         if (row->length && !list_append(rows, (Value){.kind=V_LIST, .list=row}))
             error_at(p, "out of memory storing CSV row");
-        if (!row->length) free(row);
+        if (!row->length) heap_discard_list(row);
     }
     free(source);
     if (p->failed) return nil_value();
@@ -1200,7 +1204,7 @@ static Value nn_predict_builtin(Parser *p, Value model, Value input) {
     }
     for (size_t i = 0; i < output_size; i++)
         if (!list_append(result, number_value(current_values[i]))) {
-            free(current_values); free(result->items); free(result);
+            free(current_values); heap_discard_list(result);
             error_at(p, "out of memory creating neural network output");
             return nil_value();
         }
