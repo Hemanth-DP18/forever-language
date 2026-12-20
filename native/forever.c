@@ -2069,7 +2069,7 @@ static Value expression(Parser *p, int min_prec) {
                     char *joined = (char *)(joined_object + 1);
                     memcpy(joined, left.string, left_length);
                     memcpy(joined + left_length, right.string, right_length);
-                    joined[total] = '\\0';
+                    joined[total] = '\0';
                     result = (Value){.kind=V_STR,.string=joined};
                 } else error_at(p, "out of memory concatenating strings");
             } else error_at(p, "string concatenation is too large");
