@@ -57,18 +57,20 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
                 break;
             case FOREVER_IR_ADD_F64:
             case FOREVER_IR_SUB_F64:
+            case FOREVER_IR_MUL_F64:
+            case FOREVER_IR_DIV_F64:
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
                     free(defined);
-                    return fail(error, i, "addition operand register is out of range");
+                    return fail(error, i, "arithmetic operand register is out of range");
                 }
                 if (!defined[ins->lhs] || !defined[ins->rhs]) {
                     free(defined);
-                    return fail(error, i, "addition reads an undefined register");
+                    return fail(error, i, "arithmetic reads an undefined register");
                 }
                 if (!valid_register(ins->dst, program->register_count)) {
                     free(defined);
-                    return fail(error, i, "addition destination register is out of range");
+                    return fail(error, i, "arithmetic destination register is out of range");
                 }
                 if (defined[ins->dst]) {
                     free(defined);
@@ -122,6 +124,7 @@ static int compiler_emit(IRCompiler *p, ForeverIROp op, uint32_t lhs, uint32_t r
     return 1;
 }
 static int compiler_expression(IRCompiler *p, uint32_t *result);
+static int compiler_term(IRCompiler *p, uint32_t *result);
 static int compiler_primary(IRCompiler *p, uint32_t *result) {
     compiler_skip_space(p);
     if (p->source[p->position] == '(') {
@@ -157,19 +160,35 @@ static int compiler_unary(IRCompiler *p, uint32_t *result) {
     }
     return 1;
 }
-static int compiler_expression(IRCompiler *p, uint32_t *result) {
+static int compiler_term(IRCompiler *p, uint32_t *result) {
     if (!compiler_unary(p, result)) return 0;
     for (;;) {
         compiler_skip_space(p);
-        if (p->source[p->position] != '+') return 1;
+        char op = p->source[p->position];
+        if (op != '*' && op != '/') return 1;
         p->position++;
-        uint32_t rhs = 0, sum = 0;
+        uint32_t rhs = 0, combined = 0;
         if (!compiler_unary(p, &rhs)) return 0;
-        if (!compiler_emit(p, FOREVER_IR_ADD_F64, *result, rhs, 0.0, &sum)) return 0;
-        *result = sum;
+        ForeverIROp ir_op = op == '*' ? FOREVER_IR_MUL_F64 : FOREVER_IR_DIV_F64;
+        if (!compiler_emit(p, ir_op, *result, rhs, 0.0, &combined)) return 0;
+        *result = combined;
     }
 }
-int forever_ir_compile_additive_expression(const char *source, ForeverIRInstruction *storage, size_t capacity, ForeverIRProgram *out_program, ForeverIRError *error) {
+static int compiler_expression(IRCompiler *p, uint32_t *result) {
+    if (!compiler_term(p, result)) return 0;
+    for (;;) {
+        compiler_skip_space(p);
+        char op = p->source[p->position];
+        if (op != '+' && op != '-') return 1;
+        p->position++;
+        uint32_t rhs = 0, combined = 0;
+        if (!compiler_term(p, &rhs)) return 0;
+        ForeverIROp ir_op = op == '+' ? FOREVER_IR_ADD_F64 : FOREVER_IR_SUB_F64;
+        if (!compiler_emit(p, ir_op, *result, rhs, 0.0, &combined)) return 0;
+        *result = combined;
+    }
+}
+int forever_ir_compile_numeric_expression(const char *source, ForeverIRInstruction *storage, size_t capacity, ForeverIRProgram *out_program, ForeverIRError *error) {
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !out_program) return fail(error, 0, "invalid compiler argument");
@@ -185,6 +204,12 @@ int forever_ir_compile_additive_expression(const char *source, ForeverIRInstruct
     out_program->instructions = storage;
     out_program->instruction_count = compiler.count;
     return 1;
+}
+
+int forever_ir_compile_additive_expression(const char *source, ForeverIRInstruction *storage,
+                                             size_t capacity, ForeverIRProgram *out_program,
+                                             ForeverIRError *error) {
+    return forever_ir_compile_numeric_expression(source, storage, capacity, out_program, error);
 }
 
 int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_fn,
@@ -213,9 +238,24 @@ int forever_ir_execute(const ForeverIRProgram *program, ForeverIRPrintFn print_f
                 break;
             case FOREVER_IR_ADD_F64:
             case FOREVER_IR_SUB_F64:
-                registers[ins->dst] = ins->op == FOREVER_IR_ADD_F64 ?
-                    registers[ins->lhs] + registers[ins->rhs] :
-                    registers[ins->lhs] - registers[ins->rhs];
+            case FOREVER_IR_MUL_F64:
+            case FOREVER_IR_DIV_F64:
+                if (ins->op == FOREVER_IR_DIV_F64 && registers[ins->rhs] == 0.0) {
+                    free(registers);
+                    return fail(error, i, "division by zero");
+                }
+                if (ins->op == FOREVER_IR_ADD_F64)
+                    registers[ins->dst] = registers[ins->lhs] + registers[ins->rhs];
+                else if (ins->op == FOREVER_IR_SUB_F64)
+                    registers[ins->dst] = registers[ins->lhs] - registers[ins->rhs];
+                else if (ins->op == FOREVER_IR_MUL_F64)
+                    registers[ins->dst] = registers[ins->lhs] * registers[ins->rhs];
+                else
+                    registers[ins->dst] = registers[ins->lhs] / registers[ins->rhs];
+                if (!isfinite(registers[ins->dst])) {
+                    free(registers);
+                    return fail(error, i, "arithmetic result is not finite");
+                }
                 break;
             case FOREVER_IR_PRINT_F64:
                 if (!print_fn(registers[ins->lhs], print_context)) {
