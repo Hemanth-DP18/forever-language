@@ -121,10 +121,30 @@ int main(void) {
                 program_storage, 64, &source_program, &error) &&
                 strstr(error.message, "duplicate") != NULL,
                 "reject duplicate variable declaration");
-    ok &= check(!forever_ir_compile_program("let value = 1",
+    ok &= check(!forever_ir_compile_program("let value = 1 let other = 2;",
                 program_storage, 64, &source_program, &error) &&
-                strstr(error.message, "expected ';'") != NULL,
-                "require statement terminator");
+                strstr(error.message, "separator") != NULL,
+                "reject missing statement separator");
+    program_capture = (PrintCapture){0.0, 0};
+    result = -1.0;
+    ok &= check(forever_ir_compile_program(
+                "let base = 2 + 3\nvar total = base * 2\ntotal = total + 1\nprint total",
+                program_storage, 64, &source_program, &error),
+                "compile newline-separated program without final semicolon");
+    ok &= check(forever_ir_execute(&source_program, capture_print,
+                &program_capture, &result, &error) &&
+                result == 11.0 && program_capture.calls == 1 &&
+                program_capture.value == 11.0,
+                "execute newline-separated program");
+    program_capture = (PrintCapture){0.0, 0};
+    result = -1.0;
+    ok &= check(forever_ir_compile_program(
+                "# leading comment\nlet value = 4; // inline comment\n\nprint value;\n",
+                program_storage, 64, &source_program, &error) &&
+                forever_ir_execute(&source_program, capture_print,
+                &program_capture, &result, &error) &&
+                result == 4.0 && program_capture.calls == 1,
+                "accept comments and blank lines between statements");
     ok &= check(!forever_ir_compile_program("print 1;",
                 program_storage, 1, &source_program, &error) &&
                 strstr(error.message, "buffer") != NULL,
