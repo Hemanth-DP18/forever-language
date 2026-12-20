@@ -55,7 +55,8 @@ class Parser:
         return statements
 
     def statement(self):
-        if self.match("MATCH"):
+        if self.current().kind == "IDENT" and self.current().value == "match":
+            self.advance()
             selector = self.expression()
             self.expect("PUNCT", "{")
             cases = []
@@ -65,7 +66,8 @@ class Parser:
             ):
                 if self.match("NEWLINE"):
                     continue
-                if self.match("CASE"):
+                if self.current().kind == "IDENT" and self.current().value == "case":
+                    self.advance()
                     pattern = self.expression()
                     if pattern[0] == "unary" and pattern[1] in ("+", "-") and pattern[2][0] == "literal":
                         literal = pattern[2][1]
@@ -75,7 +77,8 @@ class Parser:
                         token = self.current()
                         raise ParseError(f"Match cases must use literal values at line {token.line}, column {token.column}.")
                     cases.append((pattern[1], self.block()))
-                elif self.match("DEFAULT"):
+                elif self.current().kind == "IDENT" and self.current().value == "default":
+                    self.advance()
                     if default_body is not None:
                         raise ParseError("A match statement may contain only one default clause.")
                     default_body = self.block()
