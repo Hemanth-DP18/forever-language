@@ -81,9 +81,10 @@ int forever_ir_compile_print_expression(const char *source,
                                         ForeverIRError *error);
 
 /* Compile a bounded multi-statement numeric program. Supported forms are
- * let name = expression; and print expression;. Names are immutable and
- * visible after declaration. The final value is the last evaluated expression.
- * At most 64 names are accepted.
+ * let name = expression, var name = expression, name = expression, and
+ * print expression. Statements end with a semicolon, newline, or end of file;
+ * blank lines and # / // line comments are accepted. Expressions remain
+ * single-line. Names are visible after declaration; at most 64 are accepted.
  */
 int forever_ir_compile_program(const char *source,
                                ForeverIRInstruction *storage,
