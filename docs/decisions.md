@@ -104,3 +104,14 @@ This file records durable language and implementation decisions. New records are
 - **Validation:** Tests cover arithmetic and return values, callback output, missing callbacks, callback failure, null result pointers and all verifier rejection cases.
 - **Compatibility:** The .fr grammar and existing runtimes are unchanged. The IR version remains 1 because this adds execution semantics for already-defined opcodes without changing their representation.
 - **Limitations:** No source-to-IR compiler, type checker, branches, calls, serialization or machine-code backend is provided.
+
+
+## ADR-0013 — Lower a safe numeric source-expression subset into IR v1
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Add a small source-expression compiler for finite numeric literals, unary plus/minus, parentheses and addition. Lowering emits constants, addition, subtraction (used for unary negation), and a terminal return. Caller-owned bounded storage prevents hidden allocation ownership.
+- **Reason:** This creates a first real source-to-IR path while keeping the accepted grammar narrow enough to test and document precisely.
+- **Validation:** Tests compile and execute nested arithmetic, verify generated IR, reject trailing unsupported tokens and reject insufficient output capacity.
+- **Compatibility:** Existing .fr execution and grammar are unchanged; this API compiles a documented subset of valid Forever expressions only.
+- **Limitations:** No variables, identifiers, multiplication, division, comparisons, statements, source spans, type checking or full-file compilation.
