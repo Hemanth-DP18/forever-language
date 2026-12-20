@@ -422,16 +422,21 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
             if alias is not None:
                 self._set_variable(alias, namespace, declare=True)
         elif kind == "export":
-            if not self.module_stack:
-                raise ForeverRuntimeError("'export' can only be used inside an imported module")
+            if not self.module_stack or self.scopes:
+                raise ForeverRuntimeError("'export' is only allowed at the top level of an imported module")
             declaration = statement[1]
             declaration_kind = declaration[0]
             if declaration_kind == "function":
+                name = declaration[1]
+                if name in self.module_exports:
+                    raise ForeverRuntimeError(f"Duplicate export: {name}")
                 self.execute(declaration)
-                self.module_exports[declaration[1]] = ForeverFunction(self, declaration[1])
+                self.module_exports[name] = ForeverFunction(self, name)
             elif declaration_kind in ("let", "typed_let"):
-                self.execute(declaration)
                 name = declaration[1] if declaration_kind == "let" else declaration[2]
+                if name in self.module_exports:
+                    raise ForeverRuntimeError(f"Duplicate export: {name}")
+                self.execute(declaration)
                 self.module_exports[name] = self._get_variable(name)
             else:
                 raise ForeverRuntimeError("Only functions and variables can be exported in this version")
