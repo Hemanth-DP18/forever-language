@@ -135,8 +135,8 @@ for_stmt            = "for", "(", identifier, "in", expression, ")", block
                       ")", block ;
 
 if_stmt             = "if", expression, block,
-                      { SEP }, [ "elif", expression, block
-                      | "else", { SEP }, ( block | if_stmt ) ] ;
+                      { { SEP }, "elif", expression, block },
+                      [ { SEP }, "else", { SEP }, ( block | if_stmt ) ] ;
 
 match_stmt          = "match", expression, "{",
                       { SEP | case_clause | default_clause }, "}" ;
@@ -176,6 +176,7 @@ SEP                 = line_feed | ";" ;
 ```
 
 The grammar is supplemented by these parser constraints:
+- An `if` statement may contain multiple `elif` branches followed by at most one final `else` branch. The separator before `elif` or `else` may be omitted when the closing brace and following keyword are adjacent on the same line.
 - A named function call is written `name(arguments)`. A call suffix cannot be applied to an arbitrary expression or returned function value.
 - A member suffix is either field access `value.field` or method call `value.method(arguments)`. Chained member access, method calls and indexing are supported.
 - Assignment to a member field is supported; indexed assignment is not.
