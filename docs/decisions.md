@@ -49,3 +49,11 @@ This file records durable language and implementation decisions. New records are
 - **Decision:** Self-hosting begins only after the grammar, type rules, module rules, diagnostics and conformance suite are stable enough to serve as a compiler contract. The first Forever compiler is built with the existing trusted implementation, then rebuilt and compared using itself.
 - **Reason:** Attempting self-hosting before semantics and compiler interfaces stabilize would multiply compatibility and debugging risks.
 - **Consequences:** Python remains a supported reference/bootstrap implementation until reproducible native and self-hosted bootstrap checks pass. Self-upgrade must remain reviewable, tested and rollback-capable.
+
+## ADR-0007 — Foreach iteration and loop-control semantics
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The portable foreach form is `for (item in iterable)`. It iterates lists in element order, strings by Unicode code point, and dictionaries by key insertion order. `break` exits the nearest enclosing loop; `continue` advances that loop. Both are runtime errors outside a loop.
+- **Reason:** This is compatible with the Python reference interpreter's existing foreach behavior and gives native implementations deterministic iteration semantics.
+- **Consequences:** Shared conformance fixtures cover list, Unicode string and dictionary iteration, plus break/continue and out-of-loop errors. The C11 runtime supports this foreach form; its separate three-part C-style for syntax remains Python-only until native parity is added.
