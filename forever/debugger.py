@@ -50,6 +50,8 @@ class Debugger:
 
     def before_statement(self, statement, interpreter, location):
         line, column = location
+        line = max(0, line - 1)
+        column = max(0, column - 1)
         statement_id = id(statement)
         if self.skip_statement_id == statement_id:
             self.skip_statement_id = None
