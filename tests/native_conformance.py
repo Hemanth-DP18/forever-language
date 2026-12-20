@@ -85,8 +85,11 @@ def main():
     # The tracing heap collects only after complete outermost statements.
     # Reassigning this temporary repeatedly creates unreachable object graphs;
     # the retained nested graph must remain valid across every collection.
-    gc_lines = ["let retained = [{\"status\": \"alive\"}, [7, 8, 9]]"]
-    gc_lines.extend('let temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(600))
+    gc_lines = [
+        'let retained = [{"status": "alive"}, [7, 8, 9]]',
+        'let temporary = []',
+    ]
+    gc_lines.extend('temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(2048))
     gc_lines.append('print retained[0]["status"]')
     gc_lines.append('print retained[1][2]')
     gc_source = "\n".join(gc_lines)
@@ -98,7 +101,7 @@ def main():
         'let temporary = []',
         'let nested_temporary = []',
         'if [1] {',
-        '    while counter < 600 {',
+        '    while counter < 2048 {',
         '        temporary = [{"iteration": counter}, [1, 2, 3]]',
         '        if true { nested_temporary = ["nested", {"ok": true}] }',
         '        counter = counter + 1',
@@ -109,7 +112,7 @@ def main():
         'print retained["status"]',
         'print counter',
     ]
-    native_cases.append(("loop-safe-point-gc", "\n".join(loop_gc_lines), "alive\n600", None))
+    native_cases.append(("loop-safe-point-gc", "\n".join(loop_gc_lines), "alive\n2048", None))
 
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
