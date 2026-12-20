@@ -61,6 +61,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Lower a bounded additive numeric-expression subset of Forever source into executable IR.
 - [x] Add multiplication/division opcodes and precedence-aware numeric-expression lowering, retaining the previous compiler API as a compatibility wrapper.
 - [x] Enforce finite numeric constants at IR verification boundaries and cover NaN/infinity rejection.
+- [x] Bound recursive parenthesis nesting in the native numeric-expression compiler.
 - Define a full typed intermediate representation and source type-checking boundary.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
