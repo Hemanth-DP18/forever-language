@@ -197,3 +197,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** The language specification defines newline and semicolon statement separators. Requiring semicolons in the first native multi-statement compiler unnecessarily diverged from ordinary `.fr` source while providing no IR benefit.
 - **Compatibility:** Existing semicolon-terminated programs and all existing compiler APIs retain their behavior. The compiler still accepts only numeric `let`, `var`, reassignment, and `print` statements; it does not claim full `.fr` compilation.
 - **Validation:** Native IR tests cover newline-separated declarations, reassignment, printing, omitted final semicolon, blank lines, comments, and missing-separator rejection.
+
+
+## ADR-0022 — Add a typed verification layer without changing IR v1
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Introduce a separate typed-program wrapper containing the existing IR v1 program and a per-register type table. Add F64 and BOOL type identifiers and a verifier that first runs structural verification, then checks type-table completeness and opcode operand/result constraints.
+- **Reason:** Future comparisons, conditions and typed values need a type-checking boundary. Replacing the existing IR instruction layout now would break the stable v1 API and provide no immediate execution benefit.
+- **Compatibility:** Existing program structures, opcode values, verifier, compiler and executor behavior are unchanged. Current v1 operations remain F64-only; BOOL is reserved and cannot yet be produced or consumed by an opcode.
+- **Validation:** Native IR tests cover valid numeric annotations, type mismatch, missing and incomplete type tables, unknown types, and unchanged legacy verification.
