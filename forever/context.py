@@ -8,7 +8,7 @@ class ContextEngine:
         "let", "var", "print", "if", "else", "elif", "while", "for", "in",
         "fn", "function", "return", "class", "new", "extends", "implements",
         "interface", "import", "try", "catch", "break", "continue", "true",
-        "false", "null", "and", "or", "not", "int", "float", "string",
+        "false", "null", "and", "or", "not", "match", "case", "default", "int", "float", "string",
         "bool", "list", "dict",
     )
 
