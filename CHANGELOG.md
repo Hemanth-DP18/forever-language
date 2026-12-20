@@ -35,4 +35,6 @@
 - Added an optional `forever check program.fr` command.
 - Added static diagnostics for annotated primitive and recursive list/dictionary types, assignments, common operators and indexing.
 - Preserved dynamic behavior for unannotated or unknown types; runtime checking and normal execution remain unchanged.
-- Documented that function parameter/return annotations and user-defined generic functions are not yet supported.
+- Added optional function parameter and return annotations, plus inferred function-local generic parameters.
+- Added static checking for known argument types, arity, annotated return expressions, forward calls and recursive signatures.
+- Preserved unannotated dynamic functions and runtime behavior; generic bounds, explicit type arguments and class/interface method annotations remain out of scope.
