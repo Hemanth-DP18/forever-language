@@ -881,5 +881,36 @@ print value"""
         with self.assertRaisesRegex(Exception, "duplicate binding"):
             self.run_program(source)
 
+    def test_iterator_next_distinguishes_null_from_exhaustion(self):
+        source = """let cursor = iter([null, 2])
+let first = next(cursor)
+let second = next(cursor)
+let end = next(cursor)
+let end_again = next(cursor)
+print first["done"]
+print first["value"]
+print second["value"]
+print end["done"]
+print end_again["done"]"""
+        self.assertEqual(self.run_program(source), [False, None, 2, True, True])
+
+    def test_foreach_consumes_explicit_iterator(self):
+        source = """let cursor = iter([3, 4, 5])
+for (value in cursor) {
+    print value
+}
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [3, 4, 5, True])
+
+    def test_iterator_preserves_dictionary_key_order(self):
+        source = """let cursor = iter({"a": 1, "b": 2})
+print next(cursor)["value"]
+print next(cursor)["value"]"""
+        self.assertEqual(self.run_program(source), ["a", "b"])
+
+    def test_iter_rejects_unsupported_values(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "iter expects"):
+            self.run_program("iter(42)")
+
 if __name__ == "__main__":
     unittest.main()
