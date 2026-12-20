@@ -78,6 +78,7 @@ typedef struct {
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
     int failed; int call_depth; int execution_depth; int returning; Value return_value;
+    Value temporary_roots[256]; size_t temporary_root_count; int gc_defer_depth;
     char error_message[256]; int error_line;
     char root_dir[PATH_MAX];
     char current_file[PATH_MAX];
@@ -154,6 +155,8 @@ static void heap_collect(Parser *parser) {
     if (!parser) return;
     for (size_t i = 0; i < parser->var_count; i++) heap_mark_value(parser->vars[i].value, 0);
     heap_mark_value(parser->return_value, 0);
+    for (size_t i = 0; i < parser->temporary_root_count; i++)
+        heap_mark_value(parser->temporary_roots[i], 0);
     /* If marking exceeded the recursion guard, retain the entire heap for this
      * cycle. A conservative missed collection is safe; a partial sweep is not. */
     if (heap_mark_overflow) {
@@ -182,6 +185,19 @@ static void heap_collect(Parser *parser) {
             link = &object->next;
         }
     }
+}
+static int heap_root_push(Parser *parser, Value value) {
+    if (!parser || parser->temporary_root_count >= 256) return 0;
+    parser->temporary_roots[parser->temporary_root_count++] = value;
+    return 1;
+}
+static void heap_root_update(Parser *parser, Value value) {
+    if (parser && parser->temporary_root_count)
+        parser->temporary_roots[parser->temporary_root_count - 1] = value;
+}
+static void heap_root_pop(Parser *parser) {
+    if (parser && parser->temporary_root_count)
+        parser->temporary_root_count--;
 }
 static void heap_destroy_all(void) {
     HeapObject *object = heap_objects;
@@ -2313,11 +2329,21 @@ static void statement(Parser *p) {
         if (!is_sym(p, "{")) { error_at(p, "expected '{' after condition"); return; }
         size_t close = matching_brace(p, open);
         if (close >= p->count) { error_at(p, "unterminated block"); return; }
+        int rooted_condition = heap_root_push(p, condition);
+        if (!rooted_condition) p->gc_defer_depth++;
         if (loop) {
             while (!p->failed && !p->returning) {
                 p->pos = cond_start; condition = expression(p, 0);
+                if (rooted_condition) heap_root_update(p, condition);
                 if (!truthy(condition)) break;
                 p->pos = open + 1; statements(p, close);
+                /* The loop body has returned, so its expression and call
+                 * temporaries are gone. Root active enclosing conditions
+                 * before reclaiming objects between iterations. */
+                if (!p->failed && !p->returning && p->call_depth == 0 &&
+                    p->gc_defer_depth == 0 &&
+                    heap_object_count >= HEAP_COLLECTION_THRESHOLD)
+                    heap_collect(p);
             }
             p->pos = close + 1;
         } else {
@@ -2326,12 +2352,13 @@ static void statement(Parser *p) {
             p->pos = after_then;
             skip_lines(p);
             if (is_word(p, "else")) {
-                p->pos++; if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); return; }
+                p->pos++; if (!is_sym(p, "{")) { error_at(p, "expected '{' after else"); if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--; return; }
                 size_t else_close = matching_brace(p, p->pos);
                 if (!truthy(condition)) { p->pos++; statements(p, else_close); }
                 p->pos = else_close + 1;
             } else p->pos = after_then;
         }
+        if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--;
         return;
     }
     if (current(p)->kind == T_IDENT && p->pos + 1 < p->count && p->tokens[p->pos + 1].kind == T_SYM && !strcmp(p->tokens[p->pos + 1].text, "=")) {
@@ -2357,7 +2384,8 @@ static void statements(Parser *p, size_t stop) {
         skip_lines(p);
         /* Collect only after a complete outermost statement. At this point
          * expression temporaries have been committed to variables or dropped. */
-        if (outermost && p->call_depth == 0 && heap_object_count >= HEAP_COLLECTION_THRESHOLD) heap_collect(p);
+        if (outermost && p->call_depth == 0 && p->gc_defer_depth == 0 &&
+            heap_object_count >= HEAP_COLLECTION_THRESHOLD) heap_collect(p);
     }
     p->execution_depth--;
 }
