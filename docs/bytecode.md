@@ -51,7 +51,7 @@ Instructions operate on one operand stack per call frame. Unless specified other
 | `ITER_INIT` | — | consume iterable and open an iterator context |
 | `ITER_NEXT` | `(name, end_target)` | bind next item to name; jump to cleanup on exhaustion; leaves stack unchanged |\n| `ITER_END` | — | close the innermost iterator context |
 | `RETURN` | — | return top value, or null if stack empty |
-| `MATCH_EQ` | constant index | compare top value with constant; push Boolean |
+| `MATCH_EQ` | constant index | pop candidate value; push whether it equals the constant |
 
 Boolean short-circuiting must not evaluate the right operand unless required. The compiler uses conditional jumps and stack-preserving `DUP`/ `POP` sequences.
 
