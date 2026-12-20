@@ -66,3 +66,11 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** This provides a predictable switch-like selection construct without introducing a premature general pattern-matching engine.
 - **Compatibility:** The words `match`, `case` and `default` are contextual, not reserved identifiers. Existing variables and functions with these names remain valid.
 - **Consequences:** Shared fixtures cover matching, default selection, negative numbers, duplicate defaults, non-literal case rejection and identifier compatibility. Future destructuring/type patterns require a separate design decision.
+
+## ADR-0009 — C-style for-loop parity
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The native runtime supports the existing three-part loop form `for (let i = initial; condition; i = next)`, including the existing `var` alias and initializer without a declaration keyword. The initializer runs once, the condition is checked before each iteration, and the increment runs after each normally completed or continued body; break skips the increment.
+- **Reason:** This preserves the Python reference interpreter's established loop form and makes the requested for/foreach control flow portable.
+- **Consequences:** Shared fixtures cover normal iteration, break and continue. The native runtime uses the same nearest-loop control mechanism as foreach and while.
