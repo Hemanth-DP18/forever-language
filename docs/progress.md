@@ -1,10 +1,10 @@
 # Development progress
 
-**Current development baseline:** 1.42.0 (feature branch; not yet merged to `main`)  
-**Active branch:** `v1.42-module-packages` (stacked on `v1.41-pattern-matching-iterators`)  
-**Latest verified implementation commit:** [e71139b5](https://github.com/Hemanth-DP18/forever-language/commit/e71139b56ca39b5435705b577f67c010b41ca466)  
-**Latest verified CI:** [Run 50588794635](https://github.com/Hemanth-DP18/forever-language/actions/runs/50588794635) — passed: 336 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
-**Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#54 remain open and must merge in dependency order.
+**Current development baseline:** 1.43.0 (feature branch; not yet merged to `main`)  
+**Active branch:** `v1.43-permission-gated-ffi` (stacked on `v1.42-module-packages`)  
+**Latest verified implementation commit:** [cadde198](https://github.com/Hemanth-DP18/forever-language/commit/cadde198b673cc92c97465b2ade74c8eed1ce5b0)  
+**Latest verified CI:** [Run 50589297157](https://github.com/Hemanth-DP18/forever-language/actions/runs/50589297157) — passed: 348 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#55 remain open and must merge in dependency order.
 
 ## Release inventory
 
@@ -24,7 +24,7 @@
 | 1.40 | Implementation extended; PR open | Head [a054ecdb](https://github.com/Hemanth-DP18/forever-language/commit/a054ecdb0ec99312fff1c10e4d0ac7448d07de0d), run [50586457164](https://github.com/Hemanth-DP18/forever-language/actions/runs/50586457164): 288 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #53](https://github.com/Hemanth-DP18/forever-language/pull/53) | Python checker supports annotated functions and inferred generics; explicit type arguments, bounds, overloads, class/interface method annotations and native checker parity remain out of scope; not merged to main |
 | 1.41 | In progress; PR open | Run [50587776711](https://github.com/Hemanth-DP18/forever-language/actions/runs/50587776711): 313 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #54](https://github.com/Hemanth-DP18/forever-language/pull/54) | Fixed-length list destructuring, structural list/wildcard/binding match patterns, collection `iter`/`next`, and lazy top-level `yield` generators implemented in Python; bytecode compiler rejects structural patterns explicitly; generator creation is not bytecode-compiler supported; no native parity claimed |
 | 1.42 | In progress; feature branch | Run [50588794635](https://github.com/Hemanth-DP18/forever-language/actions/runs/50588794635): 336 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | PR pending | Offline local registry, deterministic manifest/lockfile, SHA-256 verification, package install/verify commands and explicit namespaced function/variable exports implemented in Python; transitive solving, remote registry, class exports and native parity remain outstanding |
-| 1.43 | Not started | — | — | Permission-gated C FFI |
+| 1.43 | In progress; feature branch | Run [50589297157](https://github.com/Hemanth-DP18/forever-language/actions/runs/50589297157): 348 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | PR pending | Host-registered FFI is implemented in Python with default denial, fixed signatures, type validation, shared module call budget and audit metadata; native C11 FFI and bytecode support remain outstanding |
 | 1.44 | Not started | — | — | Native or WASM target |
 | 1.45 | Not started | — | — | LSP |
 | 1.46 | Not started | — | — | Formatter and linter |
