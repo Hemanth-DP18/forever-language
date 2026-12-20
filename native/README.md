@@ -40,3 +40,15 @@ cc -std=c11 -Wall -Wextra -Werror -O2 native/forever.c -lm -o forever-native
 ```
 
 The Python interpreter remains the complete reference implementation for now. Selected shared core cases are checked by `python tests/native_conformance.py ./build/forever-native` in CI. The selection is explicit: unsupported fixtures are not silently treated as passing. Native support will expand in small tested increments against `tests/conformance/core.json`. Do not use this prototype as a replacement for the full runtime yet.
+
+
+## Native intermediate representation (IR) v1
+
+The first compiler-foundation component is a small, versioned, register-based IR in `ir.h` / `ir.c`. Registers are single-assignment and instructions execute in order. The v1 numeric instruction set is:
+
+- `CONST_F64`: define a register from a floating-point immediate.
+- `ADD_F64`: define a register as the sum of two previously defined registers.
+- `PRINT_F64`: emit a previously defined register through a future backend's output operation.
+- `RETURN_F64`: return a previously defined register and terminate the program.
+
+`forever_ir_verify` checks version compatibility, register bounds, definition-before-use, single assignment, known opcodes and terminal return placement. This is a deliberately narrow foundation, not yet a source-to-IR compiler or bytecode executor. Run its independent C tests with `make native-ir-test`.
