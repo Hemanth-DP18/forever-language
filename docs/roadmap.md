@@ -1,6 +1,6 @@
 # Forever engineering roadmap
 
-**Baseline:** Forever 1.27.0  
+**Baseline:** Forever 1.28.0  
 **Planning status:** Directional plan. A milestone is complete only when its implementation, documentation, shared conformance tests and CI checks are all present.
 
 The roadmap follows the project's priority order. Core language work receives the largest share of effort; hardware remains a small optional module.
@@ -70,7 +70,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Add a typed register metadata and verification boundary alongside stable IR v1.
 - [x] Add typed Boolean constants, numeric comparison opcodes, typed verification and typed execution.
 - [x] Add typed Boolean NOT, AND and OR operations with truth-table and type-mismatch tests.
-- [x] Lower Boolean literals and logical expressions (!, &&, ||) into typed IR with precedence, grouping and strict rejection of numeric truthiness. Numeric comparisons in Boolean source expressions are now supported; Boolean variables in multi-statement programs and a full source type-checking boundary remain open.
+- [x] Lower Boolean literals and logical expressions (!, &&, ||) into typed IR with precedence, grouping and strict rejection of numeric truthiness. Numeric comparisons in Boolean source expressions, including fully parenthesized numeric left operands, are supported; Boolean variables in multi-statement programs and a full source type-checking boundary remain open.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
 - Add deterministic native builds, diagnostics and runtime API tests.
 - Keep the Python reference runtime working during migration.
