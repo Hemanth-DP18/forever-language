@@ -136,3 +136,13 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** The executor already rejects non-finite arithmetic results; allowing a non-finite constant to bypass that rule creates inconsistent numeric semantics.
 - **Compatibility:** Valid finite IR v1 programs are unchanged. Invalid non-finite constants now fail verification before execution.
 - **Validation:** Regression tests cover both infinity and NaN constants.
+
+
+## ADR-0016 — Bound native IR expression parser nesting
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** The bounded numeric-expression compiler accepts at most 256 simultaneously nested parenthesized expressions. Deeper input is rejected with a specific diagnostic.
+- **Reason:** Recursive-descent parsing must not allow untrusted source text to exhaust the C call stack.
+- **Compatibility:** Ordinary expressions are unchanged. Only inputs exceeding the documented nesting limit are rejected.
+- **Validation:** A regression test builds a 257-level expression and checks for the nesting-limit diagnostic.
