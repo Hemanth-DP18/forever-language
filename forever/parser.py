@@ -164,16 +164,38 @@ class Parser:
             return ("class", name, parent_name, methods, implemented)
         if self.match("FN"):
             name = self.expect("IDENT").value
+            type_parameters = []
+            if self.match("OP", "<"):
+                type_parameters.append(self.expect("IDENT").value)
+                while self.match("PUNCT", ","):
+                    type_parameters.append(self.expect("IDENT").value)
+                self.expect("OP", ">")
+                if len(type_parameters) != len(set(type_parameters)):
+                    raise ParseError(f"Function {name!r} has duplicate type parameters.")
             self.expect("PUNCT", "(")
             parameters = []
+            parameter_types = []
             if not self.match("PUNCT", ")"):
-                parameters.append(self.expect("IDENT").value)
-                while self.match("PUNCT", ","):
-                    parameters.append(self.expect("IDENT").value)
+                while True:
+                    parameter_name = self.expect("IDENT").value
+                    parameters.append(parameter_name)
+                    parameter_type = None
+                    if self.match("PUNCT", ":"):
+                        parameter_type = self._parse_type()
+                    parameter_types.append(parameter_type)
+                    if not self.match("PUNCT", ","):
+                        break
                 self.expect("PUNCT", ")")
             if len(parameters) != len(set(parameters)):
                 raise ParseError(f"Function {name!r} has duplicate parameter names.")
-            return ("function", name, parameters, self.block())
+            return_type = None
+            if self.match("OP", "-"):
+                self.expect("OP", ">")
+                return_type = self._parse_type()
+            undeclared = {part for part in self._type_names(parameter_types + [return_type]) if part not in type_parameters and part not in {"int", "float", "string", "bool", "list", "dict"}}
+            if undeclared:
+                raise ParseError(f"Function {name!r} uses undeclared type parameter(s): {', '.join(sorted(undeclared))}.")
+            return ("function", name, parameters, self.block(), type_parameters, parameter_types, return_type)
         if self.match("BREAK"):
             return ("break",)
         if self.match("CONTINUE"):
@@ -300,13 +322,39 @@ class Parser:
             raise ParseError(f"Invalid or duplicate parameter in method {method_name!r}.")
         return parameters
 
+    @staticmethod
+    def _type_names(types):
+        names = set()
+        for type_name in types:
+            if not type_name:
+                continue
+            generic = type_name.split("<", 1)
+            if len(generic) == 1:
+                names.add(type_name)
+            else:
+                inner = generic[1][:-1]
+                depth = 0
+                start = 0
+                for index, char in enumerate(inner):
+                    if char == "<":
+                        depth += 1
+                    elif char == ">":
+                        depth -= 1
+                    elif char == "," and depth == 0:
+                        names.update(Parser._type_names([inner[start:index].strip()]))
+                        start = index + 1
+                names.update(Parser._type_names([inner[start:].strip()]))
+        return names
+
     def _parse_type(self):
-        """Parse recursive collection types while keeping dictionary keys primitive."""
+        """Parse primitive, generic collection, or function-local type variable."""
         primitive = {"TYPE_INT": "int", "TYPE_FLOAT": "float",
                      "TYPE_STRING": "string", "TYPE_BOOL": "bool"}
         token = self.advance()
         if token.kind in primitive:
             return primitive[token.kind]
+        if token.kind == "IDENT":
+            return token.value
         if token.kind == "TYPE_LIST":
             self.expect("OP", "<")
             item_type = self._parse_type()

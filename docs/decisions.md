@@ -93,3 +93,15 @@ This file records durable language and implementation decisions. New records are
 - **Decision:** The Python bytecode VM executes the v1 bytecode instruction stream while delegating built-ins, variables, object model, host tools and permission checks to the existing `Interpreter` runtime object. The VM does not duplicate these service implementations.
 - **Reason:** This keeps observable language and capability behavior aligned while the execution engine changes. It also avoids a second standard-library implementation.
 - **Consequences:** The VM is an alternate engine for the compiler-supported subset, not a replacement for the tree-walking interpreter. Unsupported AST forms fail during compilation before execution. A configurable instruction limit bounds runaway VM loops.
+
+
+## ADR-0012 — Function annotations and inferred generic functions
+
+- **Status:** Accepted for the v1.40 checker extension
+- **Date:** 2026-12-20
+- **Decision:** Add opt-in function signatures using `fn identity<T>(value: T) -> T { ... }`. Parameter annotations use `name: Type`; return annotations use `-> Type`. Type expressions reuse the existing primitive names and recursive `list<T>` / `dict<K,V>` forms. A generic parameter name is declared in the function's `<...>` list and may occur recursively in parameter and return types.
+- **Inference:** At a call site, infer each declared type parameter from corresponding argument positions and recursively unify collection shapes. Repeated occurrences of one type parameter must infer compatible types. An uninferable or dynamic argument remains dynamic rather than being guessed. This milestone does not add explicit type arguments at call sites, overloads, bounds, variance, or runtime monomorphization.
+- **Checking:** Build function signatures before checking bodies so forward calls and recursion work. Check known argument/return incompatibilities and annotated returns; missing return paths remain compatible with the existing nullable runtime semantics and are not treated as proof of a non-null result. Function annotations are static-only and must not alter ordinary execution.
+- **Compatibility:** Existing `fn name(parameters) { ... }` syntax remains valid. The interpreter must accept annotated declarations while ignoring static metadata at runtime. Methods and interface signatures remain unchanged in this extension unless separately specified.
+- **Reason:** A small, inferable generic function system provides useful static guarantees without committing Forever to a full nominal or higher-kinded type system.
+- **Consequences:** Tests must cover primitive and nested generic inference, repeated type variables, wrong arity, argument and return mismatches, recursion/forward references, dynamic escape hatches, and unchanged runtime behavior. Unsupported generic cases must be documented, not silently described as checked.

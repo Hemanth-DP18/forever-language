@@ -2,7 +2,7 @@
 
 Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
 
-**Current version: 1.39.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, and literal match statements).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: 1.40.0 (classes, inheritance, interfaces, interactive sessions, foreach loop control, literal match statements, and optional gradual static checking).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
 
 ## Language conformance tests
 
@@ -45,7 +45,7 @@ The native C runtime supports recursive typed collection declarations, including
 
 ## Language specification and engineering plan
 
-The current compatibility baseline is Forever 1.35.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
+The current development baseline is Forever 1.40.0 on the active feature branch; `main` may lag until the stacked pull requests are merged. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
 
 Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. Shared conformance fixtures remain the portable executable contract.
 
@@ -429,3 +429,8 @@ The native runtime's managed heap and process-lifetime allocation arena are now 
 ## Bytecode optimizer (v1.39)
 
 The optional optimizer applies safe constant folding, control-flow reachability pruning, and narrowly constrained inlining of pure single-return functions with literal arguments. Potentially failing expressions and functions with side effects are left untouched. Run `python benchmarks/optimizer_bench.py` to inspect measurements; CI checks that the optimized bytecode is smaller and does not exceed the 1.5x runtime regression ceiling on the deterministic benchmark workload. This is a regression guard, not a universal performance claim.
+
+
+## Gradual static checking (v1.40)
+
+Run `forever check program.fr` to check existing primitive and recursive collection annotations before execution. The checker is optional: unannotated values remain dynamic, and normal program execution is unchanged. See [the type-checker scope](docs/type-checker.md) for supported inference and limitations.

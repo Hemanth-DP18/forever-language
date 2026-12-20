@@ -1,0 +1,5 @@
+int count = 3
+string title = "Forever"
+list<list<int>> matrix = [[1, 2], [3, 4]]
+dict<string,list<int>> groups = {"a": [1, 2]}
+print count

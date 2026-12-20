@@ -7,6 +7,7 @@ from pathlib import Path
 from . import __version__
 from .errors import ForeverError
 from .interpreter import run_source
+from .checker import check_source
 from .session import ForeverSession
 
 
@@ -101,6 +102,27 @@ def run_repl(input_fn=input, output=print, error=None, base_dir=None):
 
 
 def main(argv=None):
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "check":
+        if len(arguments) != 2:
+            print("Usage: forever check program.fr", file=sys.stderr)
+            return 2
+        path = Path(arguments[1]).resolve()
+        try:
+            diagnostics = check_source(path.read_text(encoding="utf-8"))
+        except OSError as exc:
+            print(f"Forever: cannot read {path}: {exc}", file=sys.stderr)
+            return 1
+        except ForeverError as exc:
+            print(f"Forever error: {exc}", file=sys.stderr)
+            return 1
+        if diagnostics:
+            for diagnostic in diagnostics:
+                print(f"Forever type error: {diagnostic}", file=sys.stderr)
+            return 1
+        print(f"Forever check: no known type errors in {path.name}")
+        return 0
+
     parser = argparse.ArgumentParser(
         prog="forever",
         description="Run Forever language programs or start an interactive session.",
@@ -108,7 +130,7 @@ def main(argv=None):
     parser.add_argument("file", nargs="?", help="Forever source file (.fr)")
     parser.add_argument("-i", "--interactive", action="store_true", help="start the interactive terminal")
     parser.add_argument("--version", action="version", version=f"Forever {__version__}")
-    args = parser.parse_args(argv)
+    args = parser.parse_args(arguments)
 
     if args.interactive or not args.file:
         return run_repl()
