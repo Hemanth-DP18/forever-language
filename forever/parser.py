@@ -325,6 +325,8 @@ class Parser:
 
     @staticmethod
     def _pattern_binding_names(pattern):
+        if not isinstance(pattern, tuple):
+            return []
         if pattern[0] == "bind":
             return [pattern[1]]
         if pattern[0] == "list_pattern":
