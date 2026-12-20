@@ -73,8 +73,18 @@ class TypeChecker:
     def __init__(self):
         self.diagnostics = []
         self.statement_index = 0
+        self.functions = {}
+        self.expected_return = None
 
     def check(self, statements):
+        # Register signatures first so forward calls and recursion are checkable.
+        for statement in statements:
+            if statement[0] == "function":
+                name = statement[1]
+                type_parameters = statement[4] if len(statement) > 4 else []
+                parameter_types = statement[5] if len(statement) > 5 else [None] * len(statement[2])
+                return_type = statement[6] if len(statement) > 6 else None
+                self.functions[name] = (type_parameters, parameter_types, return_type)
         environment = {}
         self._statements(statements, environment)
         return list(self.diagnostics)
@@ -159,18 +169,57 @@ class TypeChecker:
                 self._statements(node[3], branch)
         elif kind == "function":
             local = dict(environment)
-            for parameter in node[2]:
-                local[parameter] = "any"
-            self._statements(node[3], local)
+            parameter_types = node[5] if len(node) > 5 else [None] * len(node[2])
+            for parameter, declared in zip(node[2], parameter_types):
+                local[parameter] = declared or "any"
+            previous_return = self.expected_return
+            self.expected_return = node[6] if len(node) > 6 else None
+            try:
+                self._statements(node[3], local)
+            finally:
+                self.expected_return = previous_return
         elif kind in ("print", "expr"):
             self._expression(node[1], environment)
         elif kind == "return":
-            self._expression(node[1], environment)
+            actual = self._expression(node[1], environment)
+            if self.expected_return and not _compatible(self.expected_return, actual):
+                self._error(
+                    f"function return expects {self.expected_return}, but expression has type {actual}"
+                )
         elif kind in ("break", "continue"):
             return
         else:
             # Constructs without a checker rule remain gradual/dynamic.
             return
+
+    def _unify(self, expected, actual, variables, substitutions):
+        if expected in variables:
+            previous = substitutions.get(expected)
+            if previous is None:
+                if actual not in ("any", "dynamic"):
+                    substitutions[expected] = actual
+            elif actual not in ("any", "dynamic") and not _compatible(previous, actual):
+                self._error(
+                    f"generic type {expected} inferred inconsistently as {previous} and {actual}"
+                )
+            return
+        expected_generic = _split_generic(expected)
+        actual_generic = _split_generic(actual)
+        if expected_generic and actual_generic and expected_generic[0] == actual_generic[0] and len(expected_generic[1]) == len(actual_generic[1]):
+            for want, got in zip(expected_generic[1], actual_generic[1]):
+                self._unify(want, got, variables, substitutions)
+        elif actual not in ("any", "dynamic") and not _compatible(expected, actual):
+            self._error(f"generic argument expects {expected}, got {actual}")
+
+    def _substitute(self, type_name, substitutions):
+        if type_name in substitutions:
+            return substitutions[type_name]
+        generic = _split_generic(type_name)
+        if not generic:
+            return type_name
+        return generic[0] + "<" + ",".join(
+            self._substitute(part, substitutions) for part in generic[1]
+        ) + ">"
 
     def _expression(self, node, environment):
         kind = node[0]
@@ -241,13 +290,31 @@ class TypeChecker:
                 return generic[1][1]
             return "any"
         if kind == "call":
-            for argument in node[2]:
-                self._expression(argument, environment)
+            actual_types = [self._expression(argument, environment) for argument in node[2]]
             if node[1] in ("length", "len"):
                 return "int"
             if node[1] in ("sum", "mean", "abs", "sqrt"):
                 return "float" if node[1] in ("mean", "sqrt") else "any"
-            return "any"
+            signature = self.functions.get(node[1])
+            if signature is None:
+                return "any"
+            type_parameters, parameter_types, return_type = signature
+            if len(actual_types) != len(parameter_types):
+                self._error(
+                    f"function {node[1]!r} expects {len(parameter_types)} argument(s), got {len(actual_types)}"
+                )
+                return return_type or "any"
+            substitutions = {}
+            for index, (expected, actual) in enumerate(zip(parameter_types, actual_types)):
+                if expected is None:
+                    continue
+                if type_parameters:
+                    self._unify(expected, actual, set(type_parameters), substitutions)
+                elif not _compatible(expected, actual):
+                    self._error(
+                        f"argument {index + 1} to {node[1]!r} expects {expected}, got {actual}"
+                    )
+            return self._substitute(return_type, substitutions) if return_type else "any"
         if kind == "new":
             for argument in node[2]:
                 self._expression(argument, environment)
