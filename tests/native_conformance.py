@@ -74,6 +74,22 @@ def main():
     gc_source = "\n".join(gc_lines)
     native_cases.append(("tracing-heap-safe-points", gc_source, "alive\n9", None))
     native_cases.append(("managed-string-concatenation", 'let greeting = "Forever" + " Language"\nprint greeting', "Forever Language", None))
+    loop_gc_lines = [
+        'let retained = {"status": "alive"}',
+        'let counter = 0',
+        'if [1] {',
+        '    while counter < 600 {',
+        '        let temporary = [{"iteration": counter}, [1, 2, 3]]',
+        '        if true { let nested_temporary = ["nested", {"ok": true}] }',
+        '        counter = counter + 1',
+        '    }',
+        '} else {',
+        '    print "wrong branch"',
+        '}',
+        'print retained["status"]',
+        'print counter',
+    ]
+    native_cases.append(("loop-safe-point-gc", "\\n".join(loop_gc_lines), "alive\\n600", None))
 
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
