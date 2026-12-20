@@ -125,6 +125,7 @@ static void heap_discard_list(List *list) {
         *link = list->heap.next;
         free(list->items);
         free(list);
+        if (heap_object_count) heap_object_count--;
     }
 }
 static HeapObject *heap_object_from_string(const char *text) {
