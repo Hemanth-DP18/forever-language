@@ -42,6 +42,7 @@
 | Source formatter and linter | Implemented in Python CLI | Not implemented | Python-only tooling |
 | Interactive source debugger | Implemented for Python reference interpreter | Not implemented | Imported modules and native/bytecode/WASM runtimes not integrated |
 | Generated documentation | Implemented as deterministic Markdown generator in Python | Not applicable | No HTML theme or publishing pipeline |
+| VS Code extension | Extension manifest, TextMate grammar and LSP client | Not applicable | Locally packageable; not Marketplace-published |
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |
