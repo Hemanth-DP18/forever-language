@@ -55,6 +55,15 @@ def _map2(left, right, function):
     return function(left, right)
 
 
+def _broadcast_map2(left, right, function):
+    left_shape, right_shape = _shape(left), _shape(right)
+    if len(left_shape) == 2 and len(right_shape) == 1 and left_shape[1] == right_shape[0]:
+        return [[function(a, b) for a, b in zip(row, right)] for row in left]
+    if len(left_shape) == 1 and len(right_shape) == 2 and right_shape[1] == left_shape[0]:
+        return [[function(a, b) for a, b in zip(left, row)] for row in right]
+    return _map2(left, right, function)
+
+
 def _sum_all(value):
     if isinstance(value, list):
         return sum(_sum_all(item) for item in value)
@@ -141,17 +150,17 @@ class Tensor:
             if not (len(left_shape) == 2 and len(right_shape) == 1 and left_shape[1] == right_shape[0]):
                 if not (len(right_shape) == 2 and len(left_shape) == 1 and right_shape[1] == left_shape[0]):
                     raise ValueError("Tensor operands must have matching shapes or supported scalar/vector broadcasting")
-        data = _map2(self.data, other.data, operator)
+        data = _broadcast_map2(self.data, other.data, operator)
         result = Tensor(data, self.requires_grad or other.requires_grad, (self, other), symbol)
 
         def backward():
             if result.grad is None:
                 return
             if self.requires_grad:
-                grad_left = _map2(result.grad, other.data, left_derivative)
+                grad_left = _broadcast_map2(result.grad, other.data, left_derivative)
                 self._accumulate_grad(_unbroadcast(grad_left, left_shape))
             if other.requires_grad:
-                grad_right = _map2(result.grad, self.data, right_derivative)
+                grad_right = _broadcast_map2(result.grad, self.data, right_derivative)
                 other._accumulate_grad(_unbroadcast(grad_right, right_shape))
 
         result._backward = backward
@@ -176,15 +185,28 @@ class Tensor:
         return self * other
 
     def __truediv__(self, other):
-        def right_gradient(g, a, b):
-            return -g * a / (b * b)
-        return self._binary(
-            other,
-            lambda a, b: a / b,
-            lambda g, b: g / b,
-            lambda g, a: right_gradient(g, a, other.data if isinstance(other, Tensor) else other),
-            "/",
-        )
+        other = self._coerce(other)
+        left_shape, right_shape = self.shape, other.shape
+        if left_shape != right_shape and left_shape != () and right_shape != ():
+            if not (len(left_shape) == 2 and len(right_shape) == 1 and left_shape[1] == right_shape[0]):
+                if not (len(right_shape) == 2 and len(left_shape) == 1 and right_shape[1] == left_shape[0]):
+                    raise ValueError("Tensor operands must have matching shapes or supported scalar/vector broadcasting")
+        data = _broadcast_map2(self.data, other.data, lambda a, b: a / b)
+        result = Tensor(data, self.requires_grad or other.requires_grad, (self, other), "/")
+
+        def backward():
+            if result.grad is None:
+                return
+            if self.requires_grad:
+                grad_left = _broadcast_map2(result.grad, other.data, lambda grad, divisor: grad / divisor)
+                self._accumulate_grad(_unbroadcast(grad_left, left_shape))
+            if other.requires_grad:
+                grad_right = _broadcast_map2(result.grad, self.data, lambda grad, numerator: -grad * numerator)
+                grad_right = _broadcast_map2(grad_right, other.data, lambda value, divisor: value / (divisor * divisor))
+                other._accumulate_grad(_unbroadcast(grad_right, right_shape))
+
+        result._backward = backward
+        return result
 
     def __rtruediv__(self, other):
         return self._coerce(other) / self
@@ -246,6 +268,8 @@ class Tensor:
         return result
 
     def __getitem__(self, index):
+        if not isinstance(index, int) or isinstance(index, bool):
+            raise TypeError("Tensor indices must be integers")
         selected = self.data[index]
         result = Tensor(selected, self.requires_grad, (self,), "index")
 
@@ -300,7 +324,10 @@ class Tensor:
         return result
 
     def sigmoid(self):
-        data = _map(self.data, lambda value: 1.0 / (1.0 + math.exp(-value)))
+        data = _map(self.data, lambda value: (
+            1.0 / (1.0 + math.exp(-value))
+            if value >= 0 else math.exp(value) / (1.0 + math.exp(value))
+        ))
         result = Tensor(data, self.requires_grad, (self,), "sigmoid")
 
         def backward():
@@ -341,7 +368,6 @@ class Tensor:
             gradient = _normalize(gradient)
             if _shape(gradient) != self.shape:
                 raise ValueError("backward seed gradient shape does not match output")
-        self._accumulate_grad(gradient)
         topology = []
         visited = set()
 
@@ -355,6 +381,10 @@ class Tensor:
             topology.append(node)
 
         visit(self)
+        for node in topology:
+            if node._prev and node.requires_grad:
+                node.grad = _zeros_like(node.data)
+        self._accumulate_grad(gradient)
         for node in reversed(topology):
             node._backward()
 
