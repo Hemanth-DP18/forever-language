@@ -141,7 +141,7 @@ int forever_ir_compile_program(const char *source,
                                ForeverIRProgram *out_program,
                                ForeverIRError *error);
 
-/* Compile a Boolean-only multi-statement program with let/var, reassignment and print. */
+/* Compile Boolean let/var, reassignment and print statements. A final if/else supports one print expression per branch; calculations must precede it. */
 int forever_ir_compile_boolean_program(const char *source,
                                        ForeverIRInstruction *storage,
                                        size_t capacity,
