@@ -507,7 +507,6 @@ int forever_ir_compile_program(const char *source,
     IRCompiler p = {0};
     uint32_t last_value = 0;
     int have_value = 0;
-    int conditional_seen = 0;
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || capacity == 0 || !out_program)
@@ -867,6 +866,7 @@ int forever_ir_compile_boolean_program(const char *source,
     IRBooleanCompiler p = {0};
     uint32_t last = 0;
     int have_value = 0;
+    int conditional_seen = 0;
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || !capacity || !type_storage || !out_program)
