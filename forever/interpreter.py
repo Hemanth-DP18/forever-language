@@ -1343,6 +1343,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         if self._contains_yield(body):
             return ForeverGenerator(self._generator_body(local_scope, body))
         self.scopes.append(local_scope)
+        self.call_depth += 1
         try:
             try:
                 self.run(body)
@@ -1350,6 +1351,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return signal.value
             return None
         finally:
+            self.call_depth -= 1
             self.scopes.pop()
             self.scope_types.pop(id(local_scope), None)
 
