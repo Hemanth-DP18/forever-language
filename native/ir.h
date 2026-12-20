@@ -34,7 +34,10 @@ typedef enum {
     FOREVER_IR_GT_F64 = 13,
     FOREVER_IR_GE_F64 = 14,
     FOREVER_IR_PRINT_BOOL = 15,
-    FOREVER_IR_RETURN_BOOL = 16
+    FOREVER_IR_RETURN_BOOL = 16,
+    FOREVER_IR_NOT_BOOL = 17,
+    FOREVER_IR_AND_BOOL = 18,
+    FOREVER_IR_OR_BOOL = 19
 } ForeverIROp;
 
 typedef struct {
