@@ -138,6 +138,20 @@ int forever_ir_compile_program(const char *source,
                                ForeverIRProgram *out_program,
                                ForeverIRError *error);
 
+/* Compile Boolean literals and logical expressions into typed IR.
+ * Grammar: or := and ("||" and)*; and := unary ("&&" unary)*;
+ * unary := "!" unary | primary; primary := true | false | "(" or ")".
+ * The caller owns instruction and type storage. This first Boolean source
+ * subset intentionally has no numeric truthiness or variable references.
+ */
+int forever_ir_compile_boolean_expression(const char *source,
+                                          ForeverIRInstruction *storage,
+                                          size_t capacity,
+                                          ForeverIRType *type_storage,
+                                          size_t type_capacity,
+                                          ForeverIRTypedProgram *out_program,
+                                          ForeverIRError *error);
+
 /* Backward-compatible name; accepts the full numeric-expression grammar above. */
 int forever_ir_compile_additive_expression(const char *source,
                                              ForeverIRInstruction *storage,
