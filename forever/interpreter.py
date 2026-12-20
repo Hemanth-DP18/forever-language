@@ -28,6 +28,17 @@ class ForeverIterator:
     index: int = 0
     done: bool = False
 
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        if self.done or self.index >= len(self.source):
+            self.done = True
+            raise StopIteration
+        value = self.source[self.index]
+        self.index += 1
+        return value
+
 
 def _validate_json_value(value, depth=0, active=None):
     if depth > 64:
