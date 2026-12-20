@@ -1099,7 +1099,7 @@ export fn call_ping() { return agent_call(bot, "ping", []) }""", encoding="utf-8
             (root / "lib" / "helper.fr").write_text("export let value = 17", encoding="utf-8")
             (root / "lib" / "main.fr").write_text('export fn read_value() { import "helper.fr" as helper; return helper.value }', encoding="utf-8")
             output = []
-            run_source('import "lib/main.fr" as module\\nprint module.read_value()', output=output.append, base_dir=root)
+            run_source('import "lib/main.fr" as module\nprint module.read_value()', output=output.append, base_dir=root)
             self.assertEqual(output, [17])
 
 if __name__ == "__main__":
