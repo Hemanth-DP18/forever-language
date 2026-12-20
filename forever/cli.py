@@ -126,8 +126,33 @@ def package_main(argv=None):
     return 0
 
 
+def compile_main(argv=None):
+    """Compile the supported numeric subset to WebAssembly Text format."""
+    from .wasm import WasmCompileError, compile_wat
+
+    parser = argparse.ArgumentParser(prog="forever compile")
+    parser.add_argument("source", help="Forever source file")
+    parser.add_argument("--target", choices=("wasm",), required=True)
+    parser.add_argument("-o", "--output", help="Output .wat file (default: stdout)")
+    arguments = parser.parse_args(argv)
+    try:
+        source = Path(arguments.source).read_text(encoding="utf-8")
+        output = compile_wat(source)
+        if arguments.output:
+            Path(arguments.output).write_text(output, encoding="utf-8")
+        else:
+            print(output, end="")
+    except (OSError, WasmCompileError, Exception) as exc:
+        print(f"Forever compile error: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
 def main(argv=None):
     arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "compile":
+        return compile_main(arguments[1:])
+
     if arguments and arguments[0] == "package":
         return package_main(arguments[1:])
 
