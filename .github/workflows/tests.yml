@@ -22,3 +22,5 @@ jobs:
         run: make native-test
       - name: Check native shared-language conformance
         run: python tests/native_conformance.py ./build/forever-native
+      - name: Run native memory and undefined-behavior sanitizers
+        run: make native-sanitize-test
