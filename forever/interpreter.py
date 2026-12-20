@@ -898,7 +898,7 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
                 return_type = metadata.get("returns")
                 callable_value = metadata.get("callable")
                 capability = metadata.get("capability")
-                if not isinstance(argument_types, list) or any(item not in allowed_types - {"void"} for item in argument_types):
+                if not isinstance(argument_types, (list, tuple)) or any(item not in allowed_types - {"void"} for item in argument_types):
                     raise ValueError(f"Invalid argument signature for FFI symbol {library}.{symbol}")
                 if return_type not in allowed_types or not callable(callable_value):
                     raise ValueError(f"Invalid return type or host callable for FFI symbol {library}.{symbol}")
