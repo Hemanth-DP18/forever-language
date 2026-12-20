@@ -241,6 +241,54 @@
       "output": [
         4
       ]
+    },
+    {
+      "name": "multiple-elif-branches",
+      "source": "let value = 3\nif value == 1 {\n print \"one\"\n} elif value == 2 {\n print \"two\"\n} elif value == 3 {\n print \"three\"\n} else {\n print \"other\"\n}",
+      "output": [
+        "three"
+      ]
+    },
+    {
+      "name": "not-unary-precedence",
+      "source": "print not (2 > 1)\nprint not false and true",
+      "output": [
+        false,
+        true
+      ]
+    },
+    {
+      "name": "typed-nested-dictionary",
+      "source": "dict<string,dict<string,int>> scores = {\"team\": {\"math\": 95}}\nprint scores[\"team\"][\"math\"]",
+      "output": [
+        95
+      ]
+    },
+    {
+      "name": "escaped-backslash-and-quotes",
+      "source": "print \"quote: \\\\\\\" and slash: \\\\\\\\\" ",
+      "output": [
+        "quote: \" and slash: \\"
+      ]
+    },
+    {
+      "name": "dictionary-identifier-keys-are-literal",
+      "source": "let name = \"variable\"\nlet values = {name: \"key\"}\nprint values[\"name\"]",
+      "output": [
+        "key"
+      ]
+    },
+    {
+      "name": "try-catches-runtime-error",
+      "source": "try {\n print missing_value\n} catch problem {\n print problem\n}",
+      "output": [
+        "Undefined variable: missing_value"
+      ]
+    },
+    {
+      "name": "parse-error-inside-try-is-not-caught",
+      "source": "try {\n let value =\n} catch problem {\n print \"caught\"\n}",
+      "error_contains": "Expected an expression"
     }
   ]
 }
