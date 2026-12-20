@@ -152,3 +152,13 @@ This file records durable language and implementation decisions. New records are
 - **Execution model:** WAT is an intermediate artifact. This milestone does not bundle a WASM engine, validator, binary encoder or WASI runtime. The host must provide the `env.print_i64` import.
 - **Reason:** A small, explicit and testable target creates a stable path to a real portable backend while preserving language semantics.
 - **Consequences:** Tests validate generated WAT structure, control-flow labels, unsupported-feature diagnostics and CLI output. Binary emission, runtime imports and broader type support require later milestones.
+## ADR-0017 — Dependency-free Language Server Protocol
+
+- **Status:** Accepted for v1.45 design; implementation in progress
+- **Date:** 2026-12-20
+- **Decision:** Provide a standard JSON-RPC 2.0 LSP server over stdio using only the Python standard library. The first server supports initialize/shutdown/exit, full-document open/change/close synchronization, syntax and optional static-check diagnostics, completion and hover.
+- **Diagnostics:** Lexer/parser errors are errors with source positions. Static checker diagnostics are warnings until the checker has stable source spans. Document versions are tracked; stale changes are ignored.
+- **Completion and hover:** Use a static language keyword, builtin and type catalog. Do not execute the current document or invoke tools to provide editor assistance.
+- **Security:** The server reads only document text sent by the editor. It does not run workspace code, access the network, install packages, or invoke FFI/agent tools. Workspace filesystem features require a later explicit capability design.
+- **Reason:** A small dependency-free LSP gives editor integration without adding runtime dependencies or granting an editor process extra authority.
+- **Consequences:** Test framing, message dispatch, malformed messages, document versioning, diagnostics, completion, hover and shutdown behavior. Semantic tokens, rename, go-to-definition, formatting and workspace indexing are deferred.
