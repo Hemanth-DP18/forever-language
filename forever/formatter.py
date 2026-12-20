@@ -43,12 +43,13 @@ def format_source(source):
     previous = None
     brace_stack = []
     line_has_block_head = False
+    paren_depth = 0
 
     def flush():
         nonlocal current
         value = current.rstrip()
         if value:
-            lines.append(("    " * indent) + value if not value.startswith("}") else value)
+            lines.append(("    " * indent) + value)
         current = ""
 
     def append_word(value):
@@ -64,7 +65,8 @@ def format_source(source):
         if token.kind == "NEWLINE":
             flush()
             previous = token
-            line_has_block_head = False
+            if paren_depth == 0:
+                line_has_block_head = False
             continue
         if token.kind == "COMMENT":
             if current:
@@ -87,6 +89,7 @@ def format_source(source):
                     current = "{"
                     flush()
                 indent += 1
+                line_has_block_head = False
                 brace_stack.append(True)
             else:
                 if current and not current.endswith((" ", "(", "[", ":", ",")):
@@ -109,9 +112,12 @@ def format_source(source):
             if value == "(":
                 if previous is not None and previous.value in {"if", "while", "for", "match", "catch"}:
                     current = current.rstrip() + " ("
-                current += "("
+                else:
+                    current += "("
+                paren_depth += 1
             elif value == ")":
                 current = current.rstrip() + ")"
+                paren_depth = max(0, paren_depth - 1)
             elif value == "[":
                 if current and current[-1].isalnum():
                     current += "["
@@ -133,7 +139,10 @@ def format_source(source):
                 or previous.kind in ("OP", "NEWLINE")
                 or previous.value in ("(", "[", "{", ",", ":", "=")
             ):
-                current = current.rstrip() + value
+                if previous is not None and previous.value in ("=", "+", "-", "*", "/", "%", "==", "!=", "<", ">", "<=", ">="):
+                    current = current.rstrip() + " " + value
+                else:
+                    current = current.rstrip() + value
             else:
                 current = current.rstrip() + " " + value + " "
         else:
