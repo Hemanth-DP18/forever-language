@@ -20,7 +20,7 @@
 | 1.37 | Blocked; blocker documented | Run [50582749325](https://github.com/Hemanth-DP18/forever-language/actions/runs/50582749325) passed docs/contract CI; native VM implementation remains blocked by missing C AST and bytecode interchange | [PR #50](https://github.com/Hemanth-DP18/forever-language/pull/50) | Requires stable bytecode interchange or a C AST/lowering pipeline |
 | 1.38 | Implementation complete; PR open | Run [50583005317](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583005317): 262 Python tests; CLI; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan + leak detection — all passed | [PR #51](https://github.com/Hemanth-DP18/forever-language/pull/51) | Review/merge pending; sanitizer coverage is not proof of universal leak freedom |
 | 1.39 | Implementation complete; PR open | Run [50583294788](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583294788): 271 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #52](https://github.com/Hemanth-DP18/forever-language/pull/52) | Review/merge pending; inlining intentionally limited to pure single-return/literal-argument functions |
-| 1.40 | In progress | v1.39 optimizer CI passed; checker CI pending | — | Validate static diagnostics and CLI check command |
+| 1.40 | Partial; PR open | Run [50583565950](https://github.com/Hemanth-DP18/forever-language/actions/runs/50583565950): 281 Python tests; CLI; optimizer benchmark; native build/smoke; 31 shared + 23 native-specific + 4 malformed UTF-8 cases; ASan/UBSan/leak checks — all passed | [PR #53](https://github.com/Hemanth-DP18/forever-language/pull/53) | Function parameter/return annotations and user-defined generic functions remain unimplemented |
 | 1.41 | Not started | — | — | Pattern matching, destructuring, generators |
 | 1.42 | Not started | — | — | Packages, versions, lockfile, registry |
 | 1.43 | Not started | — | — | Permission-gated C FFI |
@@ -42,6 +42,8 @@
 | 2.0 | Not started | — | — | Release candidate artifacts and packaging |
 
 ## Current milestone notes
+
+The v1.40 gradual checker work is on `v1.40-gradual-types-checker`, stacked on the v1.39 branch. PR #53 is open. CI run 50583565950 passed all 281 Python tests, CLI, optimizer benchmark, native build/smoke, shared/native-specific conformance, malformed UTF-8 cases, and sanitizer/leak checks. The checker supports primitive and recursive list/dictionary annotations, assignments, common operators and indexing. It is deliberately partial: function parameter/return annotations and user-defined generic functions are not yet parsed or checked.
 
 The v1.39 optimizer work is on `v1.39-bytecode-optimizer`, based on the v1.38 memory-verification branch, with PR #52 open. CI run 50583294788 passed all 271 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared core fixtures, 23 native-specific cases, 4 malformed UTF-8 cases, and ASan/UBSan/leak checks. The deterministic benchmark reduced the tested bytecode from 23 to 19 instructions and recorded an optimized/baseline median runtime ratio of 0.689 on that runner; this is a workload-specific measurement, not a general performance claim.
 
