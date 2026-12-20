@@ -22,3 +22,10 @@
 - Added AddressSanitizer and UndefinedBehaviorSanitizer builds to CI.
 - Enabled leak detection and ran native smoke plus shared/native-specific conformance under sanitizers.
 - Documented the limits of the tracing heap and process-lifetime allocation arena; no claim of universal leak freedom is made.
+
+## 1.39.0 — Bytecode optimizer
+
+- Added safe literal constant folding and instruction-level unreachable-code removal.
+- Added constrained inlining for pure single-return functions called with literal arguments.
+- Added optimizer unit tests and a deterministic benchmark with a 1.5x runtime regression ceiling in CI.
+- The optimizer is opt-in; potentially failing expressions and effectful functions are not folded or inlined.
