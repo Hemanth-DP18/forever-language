@@ -22,6 +22,12 @@ class SuperProxy:
     start_class: str | None
 
 
+@dataclass(frozen=True)
+class ForeverFunction:
+    interpreter: object
+    name: str
+
+
 @dataclass
 class ForeverIterator:
     source: object
@@ -167,7 +173,8 @@ class _ReturnSignal(Exception):
         self.value = value
 
 class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
-    def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100):
+    def __init__(self, output=print, project_root=None, tools=None, max_tool_calls=100,
+                 _module_state=None):
         self.variables = {}
         self.variable_types = {}
         self.scope_types = {}
@@ -176,11 +183,16 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         self.functions = {}
         self.classes = {}
         self.interfaces = {}
+        self.module_exports = {}
         self.output = output
         self.project_root = Path(project_root or Path.cwd()).resolve()
-        self.module_stack = []
-        self.imported_modules = set()
-        self.loading_modules = set()
+        self._module_state = _module_state or {
+            "stack": [], "imported": set(), "loading": set(), "cache": {},
+        }
+        self.module_stack = self._module_state["stack"]
+        self.imported_modules = self._module_state["imported"]
+        self.loading_modules = self._module_state["loading"]
+        self.module_cache = self._module_state["cache"]
         self.tools = dict(tools or {})
         if any(not isinstance(name, str) or not callable(tool) for name, tool in self.tools.items()):
             raise ValueError('tools must map string names to callable host tools')
@@ -225,17 +237,35 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
         except OSError as exc:
             raise ForeverRuntimeError(f"Cannot write file {relative_path!r}: {exc}") from exc
 
-    def _import_module(self, relative_path):
-        base = self.module_stack[-1].parent if self.module_stack else self.project_root
-        requested = (base / relative_path).resolve()
-        if requested.suffix != ".fr":
-            raise ForeverRuntimeError("Imported modules must use the .fr extension")
-        if not requested.is_relative_to(self.project_root):
-            raise ForeverRuntimeError("Module imports must stay inside the project directory")
-        if requested in self.imported_modules:
-            return
-        if requested in self.loading_modules:
-            raise ForeverRuntimeError(f"Circular module import: {requested.name}")
+    def _import_module(self, relative_path, alias=None):
+        if relative_path.startswith("package:"):
+            if alias is None:
+                raise ForeverRuntimeError("Package imports require a namespace alias")
+            package_name = relative_path[len("package:"):]
+            try:
+                from .packages import PackageError, resolve_package_entry
+                requested = resolve_package_entry(self.project_root, package_name)
+            except PackageError as exc:
+                raise ForeverRuntimeError(str(exc)) from exc
+        else:
+            base = self.module_stack[-1].parent if self.module_stack else self.project_root
+            requested = (base / relative_path).resolve()
+            if requested.suffix != ".fr":
+                raise ForeverRuntimeError("Imported modules must use the .fr extension")
+            if not requested.is_relative_to(self.project_root):
+                raise ForeverRuntimeError("Module imports must stay inside the project directory")
+        if alias is not None:
+            if requested in self.module_cache:
+                return self.module_cache[requested]
+            if requested in self.loading_modules:
+                chain = " -> ".join(path.name for path in [*self.module_stack, requested])
+                raise ForeverRuntimeError(f"Circular module import: {chain}")
+        else:
+            if requested in self.imported_modules:
+                return None
+            if requested in self.loading_modules:
+                chain = " -> ".join(path.name for path in [*self.module_stack, requested])
+                raise ForeverRuntimeError(f"Circular module import: {chain}")
         if not requested.is_file():
             raise ForeverRuntimeError(f"Module not found: {relative_path}")
         try:
@@ -245,18 +275,38 @@ class Interpreter(AgentRuntimeMixin, NeuralNetworkMixin):
 
         from .lexer import Lexer
         from .parser import Parser
+        statements = Parser(Lexer(source).tokenize()).parse()
         self.loading_modules.add(requested)
         self.module_stack.append(requested)
+        if alias is not None:
+            child = Interpreter(
+                output=self.output,
+                project_root=self.project_root,
+                tools=self.tools,
+                max_tool_calls=self.max_tool_calls,
+                _module_state=self._module_state,
+            )
+            child.tool_call_count = self.tool_call_count
+            try:
+                child.run(statements)
+                self.tool_call_count = child.tool_call_count
+                namespace = dict(child.module_exports)
+                self.module_cache[requested] = namespace
+                self.imported_modules.add(requested)
+                return namespace
+            finally:
+                self.module_stack.pop()
+                self.loading_modules.remove(requested)
         caller_scopes = self.scopes
         self.scopes = []
         try:
-            statements = Parser(Lexer(source).tokenize()).parse()
             self.run(statements)
             self.imported_modules.add(requested)
         finally:
             self.scopes = caller_scopes
             self.module_stack.pop()
             self.loading_modules.remove(requested)
+        return None
 
     def _get_variable(self, name):
         for scope in reversed(self.scopes):
