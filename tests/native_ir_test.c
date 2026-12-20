@@ -101,28 +101,6 @@ static int reject_boolean_program(const char *source, const char *message, const
     return check(!compiled && strstr(error.message, message) != NULL, name);
 }
 
-static int run_branch_program(int condition, int expected_prints, const char *name) {
-    ForeverIRInstruction code[] = {
-        {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
-        {FOREVER_IR_CONST_BOOL, 1, 0, 0, condition ? 1.0 : 0.0},
-        {FOREVER_IR_BRANCH_FALSE_BOOL, 0, 1, 0, 5.0},
-        {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
-        {FOREVER_IR_JUMP, 0, 0, 0, 6.0},
-        {FOREVER_IR_PRINT_BOOL, 0, 0, 0, 0.0},
-        {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
-    };
-    ForeverIRType types[] = {FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL};
-    ForeverIRTypedProgram program = {{FOREVER_IR_VERSION, 2, code, 7}, types, 2};
-    ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
-    ForeverIRValue printed = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
-    ForeverIRError error;
-    int prints = 0;
-    int ok = forever_ir_execute_typed(&program, capture_typed, &printed, &result, &error);
-    (void)expected_prints;
-    return check(ok && result.type == FOREVER_IR_TYPE_BOOL && result.as.boolean == 1 &&
-                 prints == expected_prints, name);
-}
-
 static int count_print(const ForeverIRValue *value, void *context) {
     int *count = (int *)context;
     (void)value;
