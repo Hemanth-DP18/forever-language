@@ -289,6 +289,26 @@
       "name": "parse-error-inside-try-is-not-caught",
       "source": "try {\n let value =\n} catch problem {\n print \"caught\"\n}",
       "error_contains": "Expected an expression"
+    },
+    {
+      "name": "reject-call-on-literal",
+      "source": "print 1(2)",
+      "error_contains": "Only named functions can be called"
+    },
+    {
+      "name": "reject-indexed-assignment",
+      "source": "let values = [1]\nvalues[0] = 2",
+      "error_contains": "Only object fields can be assigned"
+    },
+    {
+      "name": "reject-duplicate-function-parameters",
+      "source": "fn duplicate(value, value) {\n return value\n}",
+      "error_contains": "duplicate parameter names"
+    },
+    {
+      "name": "reject-trailing-function-argument-comma",
+      "source": "fn identity(value) {\n return value\n}\nprint identity(1,)",
+      "error_contains": "Expected an expression"
     }
   ]
 }
