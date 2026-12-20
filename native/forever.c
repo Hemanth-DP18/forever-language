@@ -2611,7 +2611,8 @@ static void statement(Parser *p) {
         } else {
             int branch_taken = truthy(condition);
             if (branch_taken) { p->pos = open + 1; statements(p, close); }
-            p->pos = close + 1;
+            size_t branch_separator = close + 1;
+            p->pos = branch_separator;
             skip_lines(p);
             while (!p->failed && (is_word(p, "elif") || is_word(p, "else"))) {
                 int is_elif = is_word(p, "elif");
@@ -2632,7 +2633,8 @@ static void statement(Parser *p) {
                         statements(p, elif_close);
                         branch_taken = 1;
                     }
-                    p->pos = elif_close + 1;
+                    branch_separator = elif_close + 1;
+                    p->pos = branch_separator;
                     skip_lines(p);
                     (void)elif_condition_start;
                     continue;
@@ -2645,9 +2647,11 @@ static void statement(Parser *p) {
                     p->pos = else_open + 1;
                     statements(p, else_close);
                 }
-                p->pos = else_close + 1;
+                branch_separator = else_close + 1;
+                p->pos = branch_separator;
                 break;
             }
+            if (!p->failed) p->pos = branch_separator;
         }
         if (rooted_condition) heap_root_pop(p); else p->gc_defer_depth--;
         return;
