@@ -43,9 +43,11 @@ The native C runtime supports recursive typed collection declarations, including
 - Regression MSE and classification accuracy, precision, recall, and F1 metrics
 - Trainable dense neural networks with multiple hidden layers, selectable tanh/ReLU/sigmoid activation, batch prediction, evaluation, full-batch or mini-batch training, validation-based early stopping, and softmax classification
 
-## Language specification
+## Language specification and engineering plan
 
-The v1.0 reference specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md). It defines supported syntax, values, operators, scope, modules, built-ins, host API, errors, and security boundaries. The test suite is the executable reference for edge cases.
+The current compatibility baseline is Forever 1.21.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. Its compact EBNF overview is not yet a complete grammar for every v1.21.0 construct, and that gap is tracked in the [engineering roadmap](docs/roadmap.md).
+
+Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). Shared conformance fixtures remain the portable executable contract.
 
 ## Agent example
 
