@@ -1,6 +1,8 @@
 import unittest
 from forever.errors import RuntimeError as ForeverRuntimeError
-from forever.interpreter import run_source
+from forever.interpreter import Interpreter, run_source
+from forever.lexer import Lexer
+from forever.parser import Parser
 
 class ForeverTests(unittest.TestCase):
     def run_program(self, source):
@@ -833,6 +835,173 @@ print work["history"]"""
         run_source(source, output=output.append, tools={"double": lambda value: value * 2, "format": lambda value: "value=" + str(value)})
         self.assertEqual(output, [[12, "value=12"]])
 
+
+    def test_list_destructuring_binds_values(self):
+        self.assertEqual(self.run_program("let [first, second] = [10, 20]\nprint first\nprint second"), [10, 20])
+
+    def test_list_destructuring_rejects_wrong_shape(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "exactly 2 item"):
+            self.run_program("let [first, second] = [10]")
+
+    def test_list_destructuring_evaluates_rhs_once(self):
+        source = "let calls = 0\nfn values() {\n calls = calls + 1\n return [3, 4]\n}\nlet [left, right] = values()\nprint calls\nprint left + right"
+        self.assertEqual(self.run_program(source), [1, 7])
+    def test_list_destructuring_failure_creates_no_partial_bindings(self):
+        statements = Parser(Lexer("let [first, second] = [10]").tokenize()).parse()
+        interpreter = Interpreter(output=lambda _value: None)
+        with self.assertRaisesRegex(ForeverRuntimeError, "exactly 2 item"):
+            interpreter.run(statements)
+        self.assertEqual(interpreter.variables, {})
+
+    def test_match_supports_list_binding_patterns(self):
+        source = """match [4, 9] {
+    case [first, second] {
+        print first + second
+    }
+    default { print 0 }
+}"""
+        self.assertEqual(self.run_program(source), [13])
+
+    def test_match_supports_nested_patterns_and_wildcards(self):
+        source = """match [1, [2, 3]] {
+    case [0, [_, _]] { print "no" }
+    case [outer, [middle, inner]] { print outer + middle + inner }
+    default { print "miss" }
+}"""
+        self.assertEqual(self.run_program(source), [6])
+
+    def test_match_bindings_do_not_escape_case_scope(self):
+        source = """match [5] { case [value] { print value } }
+print value"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined variable: value"):
+            self.run_program(source)
+
+    def test_match_rejects_duplicate_pattern_bindings(self):
+        source = "match [1, 2] { case [value, value] { print value } }"
+        with self.assertRaisesRegex(Exception, "duplicate binding"):
+            self.run_program(source)
+
+    def test_iterator_next_distinguishes_null_from_exhaustion(self):
+        source = """let cursor = iter([null, 2])
+let first = next(cursor)
+let second = next(cursor)
+let end = next(cursor)
+let end_again = next(cursor)
+print first["done"]
+print first["value"]
+print second["value"]
+print end["done"]
+print end_again["done"]"""
+        self.assertEqual(self.run_program(source), [False, None, 2, True, True])
+
+    def test_foreach_consumes_explicit_iterator(self):
+        source = """let cursor = iter([3, 4, 5])
+for (value in cursor) {
+    print value
+}
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [3, 4, 5, True])
+
+    def test_iterator_preserves_dictionary_key_order(self):
+        source = """let cursor = iter({"a": 1, "b": 2})
+print next(cursor)["value"]
+print next(cursor)["value"]"""
+        self.assertEqual(self.run_program(source), ["a", "b"])
+
+    def test_iter_rejects_unsupported_values(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "iter expects"):
+            self.run_program("iter(42)")
+
+    def test_generator_is_lazy_and_resumes_between_yields(self):
+        source = """let started = 0
+fn generate() {
+    started = started + 1
+    yield started
+    started = started + 1
+    yield null
+}
+let cursor = generate()
+print started
+let first = next(cursor)
+print first["value"]
+let second = next(cursor)
+print second["done"]
+print second["value"]
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [0, 1, False, None, True])
+
+    def test_generator_supports_while_and_foreach_consumption(self):
+        source = """fn countdown(start) {
+    let current = start
+    while current > 0 {
+        yield current
+        current = current - 1
+    }
+}
+for (value in countdown(3)) { print value }"""
+        self.assertEqual(self.run_program(source), [3, 2, 1])
+
+    def test_generator_scope_is_suspended_while_caller_runs(self):
+        source = """fn produce() {
+    let private_value = 99
+    yield private_value
+}
+let cursor = produce()
+print next(cursor)["value"]
+print private_value"""
+        with self.assertRaisesRegex(ForeverRuntimeError, "Undefined variable: private_value"):
+            self.run_program(source)
+
+    def test_break_closes_generator(self):
+        source = """fn produce() {
+    yield 1
+    yield 2
+}
+let cursor = produce()
+for (value in cursor) { break }
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [True])
+
+    def test_yield_outside_generator_is_rejected(self):
+        with self.assertRaisesRegex(ForeverRuntimeError, "only be used while resuming a generator"):
+            self.run_program("yield 1")
+
+    def test_generator_yields_inside_match_and_try(self):
+        source = """fn select(values) {
+    try {
+        match values {
+            case [item] { yield item }
+            default { yield 0 }
+        }
+    } catch error {
+        yield -1
+    }
+}
+let cursor = select([8])
+print next(cursor)["value"]"""
+        self.assertEqual(self.run_program(source), [8])
+
+    def test_generator_supports_c_style_for_loop(self):
+        source = """fn numbers() {
+    for (let i = 0
+         i < 3
+         i = i + 1) {
+        yield i
+    }
+}
+for (number in numbers()) { print number }"""
+        self.assertEqual(self.run_program(source), [0, 1, 2])
+
+    def test_generator_return_stops_future_yields(self):
+        source = """fn values() {
+    yield 1
+    return
+    yield 2
+}
+let cursor = values()
+print next(cursor)["value"]
+print next(cursor)["done"]"""
+        self.assertEqual(self.run_program(source), [1, True])
 
 if __name__ == "__main__":
     unittest.main()

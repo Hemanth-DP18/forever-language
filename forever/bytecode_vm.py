@@ -4,6 +4,8 @@ from .interpreter import (
     Interpreter,
     ForeverObject,
     SuperProxy,
+    ForeverIterator,
+    ForeverGenerator,
     _match_values_equal,
 )
 
@@ -161,9 +163,9 @@ class BytecodeVM:
                     next_ip = operand
             elif opcode == "ITER_INIT":
                 iterable = self._pop()
-                if not isinstance(iterable, (list, tuple, str, dict)):
+                if not isinstance(iterable, (list, tuple, str, dict, ForeverIterator, ForeverGenerator)):
                     raise ForeverRuntimeError(
-                        "'for' loop requires a list, string, or dictionary"
+                        "'for' loop requires a list, string, dictionary, or iterator"
                     )
                 self.iterators.append(iter(iterable))
             elif opcode == "ITER_NEXT":
@@ -179,7 +181,10 @@ class BytecodeVM:
             elif opcode == "ITER_END":
                 if not self.iterators:
                     raise ForeverRuntimeError("Bytecode iterator stack is empty")
-                self.iterators.pop()
+                iterator = self.iterators.pop()
+                close = getattr(iterator, "close", None)
+                if close is not None:
+                    close()
             elif opcode == "RETURN":
                 return self.stack.pop() if self.stack else None
             elif opcode == "MATCH_EQ":

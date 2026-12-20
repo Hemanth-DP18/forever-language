@@ -67,6 +67,22 @@ def _join_types(types):
     return "union<" + ",".join(unique) + ">"
 
 
+def _pattern_environment(pattern, expected_type):
+    if not isinstance(pattern, tuple):
+        return {}
+    kind = pattern[0]
+    if kind == "bind":
+        return {pattern[1]: expected_type}
+    if kind == "list_pattern":
+        generic = _split_generic(expected_type)
+        item_type = generic[1][0] if generic and generic[0] == "list" else "any"
+        result = {}
+        for child in pattern[1]:
+            result.update(_pattern_environment(child, item_type))
+        return result
+    return {}
+
+
 class TypeChecker:
     """Check known types while treating unannotated values as dynamic."""
 
@@ -107,6 +123,17 @@ class TypeChecker:
                     f"variable {name!r} expects {expected}, but expression has type {actual}"
                 )
             environment[name] = expected
+        elif kind == "destructure_let":
+            actual = self._expression(node[2], environment)
+            generic = _split_generic(actual)
+            if generic and generic[0] == "list":
+                item_type = generic[1][0]
+            else:
+                item_type = "any"
+                if actual not in ("any", "dynamic"):
+                    self._error(f"list destructuring requires a list, got {actual}")
+            for name in node[1]:
+                environment[name] = item_type
         elif kind == "let":
             environment[node[1]] = self._expression(node[2], environment)
         elif kind == "assign":
@@ -160,9 +187,10 @@ class TypeChecker:
             for name in set(environment) & set(loop_env):
                 environment[name] = _join_types([environment[name], loop_env[name]])
         elif kind == "match":
-            self._expression(node[1], environment)
-            for _pattern, body in node[2]:
+            selector_type = self._expression(node[1], environment)
+            for pattern, body in node[2]:
                 branch = dict(environment)
+                branch.update(_pattern_environment(pattern, selector_type))
                 self._statements(body, branch)
             if node[3] is not None:
                 branch = dict(environment)

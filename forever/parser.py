@@ -74,15 +74,12 @@ class Parser:
                             continue
                         if self.current().kind == "IDENT" and self.current().value == "case":
                             self.advance()
-                            pattern = self.expression()
-                            if pattern[0] == "unary" and pattern[1] in ("+", "-") and pattern[2][0] == "literal":
-                                literal = pattern[2][1]
-                                if isinstance(literal, (int, float)) and not isinstance(literal, bool):
-                                    pattern = ("literal", literal if pattern[1] == "+" else -literal)
-                            if pattern[0] != "literal":
-                                token = self.current()
-                                raise ParseError(f"Match cases must use literal values at line {token.line}, column {token.column}.")
-                            cases.append((pattern[1], self.block()))
+                            expression = self.expression()
+                            pattern = self._pattern_from_expression(expression)
+                            names = self._pattern_binding_names(pattern)
+                            if len(names) != len(set(names)):
+                                raise ParseError("A match pattern contains duplicate binding names.")
+                            cases.append((pattern, self.block()))
                         elif self.current().kind == "IDENT" and self.current().value == "default":
                             self.advance()
                             if default_body is not None:
@@ -226,6 +223,12 @@ class Parser:
             increment = self._for_increment()
             self.expect("PUNCT", ")")
             return ("for_c", initial, condition, increment, self.block())
+        if self.match("YIELD"):
+            if self.current().kind in ("NEWLINE", "EOF") or (
+                self.current().kind == "PUNCT" and self.current().value == "}"
+            ):
+                raise ParseError("'yield' requires a value.")
+            return ("yield", self.expression())
         if self.match("RETURN"):
             if self.current().kind in ("NEWLINE", "EOF") or (
                 self.current().kind == "PUNCT" and self.current().value == "}"
@@ -239,6 +242,15 @@ class Parser:
             self.expect("OP", "=")
             return ("typed_let", declared_type, name, self.expression())
         if self.match("LET"):
+            if self.match("PUNCT", "["):
+                names = [self.expect("IDENT").value]
+                while self.match("PUNCT", ","):
+                    names.append(self.expect("IDENT").value)
+                self.expect("PUNCT", "]")
+                if len(names) != len(set(names)):
+                    raise ParseError("Destructuring declaration contains duplicate names.")
+                self.expect("OP", "=")
+                return ("destructure_let", names, self.expression())
             name = self.expect("IDENT").value
             self.expect("OP", "=")
             return ("let", name, self.expression())
@@ -292,6 +304,44 @@ class Parser:
             return ("if", condition, then_body, else_body)
         return ("expr", self.expression())
 
+
+    def _pattern_from_expression(self, expression, allow_binding=False):
+        kind = expression[0]
+        if kind == "literal":
+            # Preserve the original literal AST payload for bytecode compatibility.
+            return expression[1]
+        if kind == "unary" and expression[1] in ("+", "-") and expression[2][0] == "literal":
+            value = expression[2][1]
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                return value if expression[1] == "+" else -value
+        if kind == "variable":
+            if expression[1] == "_":
+                return ("wildcard",)
+            if allow_binding:
+                return ("bind", expression[1])
+        if kind == "list":
+            return ("list_pattern", [
+                self._pattern_from_expression(item, allow_binding=True)
+                for item in expression[1]
+            ])
+        token = self.current()
+        raise ParseError(
+            f"Match cases must use literal values or supported structural patterns at line {token.line}, column {token.column}."
+        )
+
+    @staticmethod
+    def _pattern_binding_names(pattern):
+        if not isinstance(pattern, tuple):
+            return []
+        if pattern[0] == "bind":
+            return [pattern[1]]
+        if pattern[0] == "list_pattern":
+            return [
+                name
+                for child in pattern[1]
+                for name in Parser._pattern_binding_names(child)
+            ]
+        return []
 
     def _parse_optional_else(self):
         after_block = self.pos
