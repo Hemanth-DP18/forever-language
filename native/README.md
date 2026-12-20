@@ -69,7 +69,7 @@ IR v1 keeps its existing instruction and program layouts. An optional
 per register, and `forever_ir_verify_typed` checks the annotations after
 ordinary structural verification. The type vocabulary is `F64` and `BOOL`. Additive opcodes include
 `CONST_BOOL`, numeric comparisons (`EQ_F64`, `NE_F64`, `LT_F64`, `LE_F64`,
-`GT_F64`, `GE_F64`), and Boolean print/return operations. Comparisons consume
+`GT_F64`, `GE_F64`), Boolean logic (`NOT_BOOL`, `AND_BOOL`, `OR_BOOL`), and Boolean print/return operations. Comparisons consume
 F64 operands and produce an actual BOOL register. `forever_ir_verify_typed`
 checks these relationships; `forever_ir_execute_typed` stores values in a
  tagged `ForeverIRValue` union and returns a typed result. Boolean constants
@@ -99,5 +99,5 @@ if (forever_ir_execute_typed(&program, NULL, NULL, &result, &error)) {
 }
 ```
 
-This does not yet add Boolean syntax to the native source compiler or implement
+The typed IR executor implements Boolean negation and conjunction/disjunction with real BOOL values. This does not yet add Boolean syntax to the native source compiler or implement
 `if/else`; those require typed source lowering and control-flow IR.
