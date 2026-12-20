@@ -64,6 +64,17 @@ def main():
         ("remainder-by-zero-reports-operator-line", 'let x = 7\nlet y = 0\nlet z = x % y', None, "line 3: division by zero"),
     ]
 
+    # The tracing heap collects only after complete outermost statements.
+    # Reassigning this temporary repeatedly creates unreachable object graphs;
+    # the retained nested graph must remain valid across every collection.
+    gc_lines = ["let retained = [{\"status\": \"alive\"}, [7, 8, 9]]"]
+    gc_lines.extend('let temporary = [{\"iteration\": ' + str(i) + '}, [1, 2, 3]]' for i in range(600))
+    gc_lines.append('print retained[0]["status"]')
+    gc_lines.append('print retained[1][2]')
+    gc_source = "\\n".join(gc_lines)
+    native_cases.append(("tracing-heap-safe-points", gc_source, "alive\\n9", None))
+    native_cases.append(("managed-string-concatenation", 'let greeting = "Forever" + " Language"\\nprint greeting', "Forever Language", None))
+
     # Exercise geometric buffer growth beyond the initial capacities.
     growth_values = list(range(160))
     growth_list_source = "let values = [" + ", ".join(map(str, growth_values)) + "]\\nprint values"
