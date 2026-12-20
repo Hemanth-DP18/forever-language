@@ -2,8 +2,8 @@
 
 **Current development baseline:** 1.41.0 (feature branch; not yet merged to `main`)  
 **Active branch:** `v1.41-pattern-matching-iterators` (stacked on `v1.40-gradual-types-checker`)  
-**Latest verified implementation commit:** [f65d2db4](https://github.com/Hemanth-DP18/forever-language/commit/f65d2db4251211c42a44b67c93d55f9ac7ece5ca)  
-**Latest verified CI:** [Run 50587555400](https://github.com/Hemanth-DP18/forever-language/actions/runs/50587555400) — passed: 310 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
+**Latest verified implementation commit:** [f001bdaf](https://github.com/Hemanth-DP18/forever-language/commit/f001bdaf0475241b495d94e1467a0987add80e5d)  
+**Latest verified CI:** [Run 50587680284](https://github.com/Hemanth-DP18/forever-language/actions/runs/50587680284) — passed: 313 Python tests, CLI, optimizer benchmark, native build/smoke, 31 shared + 23 native-specific + 4 malformed UTF-8 cases, and ASan/UBSan/leak checks.  
 **Main branch remains:** 1.22.0 at [11c8e332](https://github.com/Hemanth-DP18/forever-language/commit/11c8e332cb6c0c9425f63ba924c77f47a3729991); PRs #48–#53 are open and must merge in dependency order.
 
 ## Release inventory
