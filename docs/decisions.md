@@ -74,3 +74,13 @@ This file records durable language and implementation decisions. New records are
 - **Decision:** The native runtime supports the existing three-part loop form `for (let i = initial; condition; i = next)`, including the existing `var` alias and initializer without a declaration keyword. The initializer runs once, the condition is checked before each iteration, and the increment runs after each normally completed or continued body; break skips the increment.
 - **Reason:** This preserves the Python reference interpreter's established loop form and makes the requested for/foreach control flow portable.
 - **Consequences:** Shared fixtures cover normal iteration, break and continue. The native runtime uses the same nearest-loop control mechanism as foreach and while.
+
+
+## ADR-0010 — Initial bytecode contract and additive compiler
+
+- **Status:** Accepted
+- **Date:** 2026-12-20
+- **Decision:** Introduce an in-memory version-1 stack bytecode code object with an ordered constant pool, explicit instructions and instruction-index jump targets. The v1.35 compiler is additive and rejects AST forms outside its documented coverage. Existing tree-walking execution remains the compatibility reference and default path.
+- **Reason:** A small explicit contract can be tested before either VM exists, while avoiding premature serialization, ABI, GC, or native representation commitments.
+- **Compatibility:** No existing source behavior or runtime path changes. Unsupported constructs continue to work in the interpreter and fail explicitly only when a caller requests bytecode compilation.
+- **Consequences:** The Python VM in 1.36 and native VM in 1.37 must implement the documented stack effects and semantic requirements. Source spans, function frames, serialized bytecode and exception tables remain future work.

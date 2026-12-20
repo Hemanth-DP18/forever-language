@@ -1,19 +1,9 @@
 # Changelog
 
-## 1.22.0 — 2026-12-20
+## 1.35.0 — Bytecode compiler foundation
 
-### Added
-- Native foreach loops over lists, UTF-8 strings by Unicode code point, and dictionary keys in insertion order.
-- Native C-style three-part for loops with initializer, condition and increment, including break/continue semantics.
-- Native break and continue support targeting the nearest active loop.
-- Literal match statements in both Python and C11 runtimes, with primitive case labels, optional unique default, first-match selection and no fallthrough.
-- Shared conformance fixtures for loop control, Unicode iteration, match behavior, diagnostics and contextual identifier compatibility.
-- Architecture decision records, engineering roadmap, feature-parity matrix and a parser-aligned EBNF reference draft.
-
-### Compatibility
-- The words match, case and default are contextual rather than reserved identifiers.
-- Existing 1.x syntax and behavior are retained.
-- The C11 runtime remains a documented subset; C-style three-part for loops and advanced pattern matching are not yet implemented natively.
-
-### Verification
-- Python unit tests, native C11 build, native smoke tests and shared native conformance passed in GitHub Actions.
+- Added an implementation-neutral initial bytecode contract in `docs/bytecode.md`.
+- Added a deterministic AST-to-bytecode compiler for the documented initial subset.
+- Added explicit compile errors for AST constructs not yet represented by the bytecode contract.
+- Kept the tree-walking interpreter as the default execution path and compatibility reference.
+- No bytecode VM or serialized bytecode format is included yet; those are planned for 1.36 and later.
