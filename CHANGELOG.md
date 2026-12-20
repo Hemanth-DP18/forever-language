@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.42.0 — Module system v2 and packages (in development)
+
+- Add `forever.json` project manifests, deterministic `forever.lock.json` lockfiles, and an offline local registry index.
+- Add `forever package lock`, `install`, and `verify` commands with SemVer range selection and SHA-256 package-tree integrity checks.
+- Add namespaced relative/package imports and explicit exported function/variable declarations.
+- Isolate namespace modules, cache repeated imports, report circular dependencies, and share host-tool call limits across module interpreters.
+- Remote registry access, transitive dependency solving, class exports, signatures and native C11 parity remain out of scope.
+
+
 ## 1.41.0 — Pattern matching, destructuring and generators (in development)
 
 - Added fixed-length list destructuring declarations with right-hand evaluation exactly once and validation before binding.
