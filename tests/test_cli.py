@@ -82,7 +82,7 @@ class CLITests(unittest.TestCase):
             root = Path(directory)
             source = root / "main.fr"
             output = root / "main.wat"
-            source.write_text("let answer = 40 + 2\\nprint answer", encoding="utf-8")
+            source.write_text("let answer = 40 + 2\nprint answer", encoding="utf-8")
             result = subprocess.run(
                 [sys.executable, "-m", "forever.cli", "compile", "--target", "wasm", str(source), "-o", str(output)],
                 capture_output=True, text=True, check=False,
