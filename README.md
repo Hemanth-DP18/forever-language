@@ -45,7 +45,7 @@ The native C runtime supports recursive typed collection declarations, including
 
 ## Language specification and engineering plan
 
-The current compatibility baseline is Forever 1.29.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
+The current compatibility baseline is Forever 1.30.0. The specification is in [`docs/language-spec-v1.md`](docs/language-spec-v1.md); it records implemented behavior and known limits. A parser-aligned [EBNF reference draft](docs/grammar-v1.22.ebnf) is available, but still needs systematic validation before it can be treated as the complete normative grammar.
 
 Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. Shared conformance fixtures remain the portable executable contract.
 
