@@ -75,6 +75,31 @@ static int reject_boolean_source(const char *source, const char *name) {
     return check(!compiled && program.program.instructions == NULL, name);
 }
 
+static int run_boolean_program(const char *source, int expected, const char *name) {
+    ForeverIRInstruction instructions[256];
+    ForeverIRType types[256];
+    ForeverIRTypedProgram program;
+    ForeverIRValue result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+    ForeverIRError error;
+    if (!forever_ir_compile_boolean_program(source, instructions, 256, types, 256,
+                                            &program, &error)) {
+        fprintf(stderr, "compile failed for %s: %s at %zu\\n", name, error.message, error.instruction_index);
+        return 0;
+    }
+    return check(forever_ir_execute_typed(&program, NULL, NULL, &result, &error) &&
+                 result.type == FOREVER_IR_TYPE_BOOL && result.as.boolean == expected, name);
+}
+
+static int reject_boolean_program(const char *source, const char *message, const char *name) {
+    ForeverIRInstruction instructions[128];
+    ForeverIRType types[128];
+    ForeverIRTypedProgram program;
+    ForeverIRError error;
+    int compiled = forever_ir_compile_boolean_program(source, instructions, 128, types, 128,
+                                                       &program, &error);
+    return check(!compiled && strstr(error.message, message) != NULL, name);
+}
+
 int main(void) {
 
     int ok = 1;
@@ -557,5 +582,11 @@ int main(void) {
     ok &= check(!forever_ir_verify(&wrong_version, &error) &&
                 strstr(error.message, "version") != NULL, "reject unsupported IR version");
 
+    ok &= run_boolean_program("let enabled = true\\nlet allowed = enabled && (3 < 4)\\nallowed", 1, "Boolean let variables");
+    ok &= run_boolean_program("var ready = false\\nready = !ready\\nprint ready\\nready", 1, "mutable Boolean reassignment");
+    ok &= run_boolean_program("let first = true; let second = false; first || second", 1, "multiple Boolean declarations");
+    ok &= reject_boolean_program("let flag = true\\nflag = false\\nflag", "immutable let", "reject immutable Boolean reassignment");
+    ok &= reject_boolean_program("let flag = 1", "requires a comparison", "reject numeric truthiness in Boolean declarations");
+    ok &= reject_boolean_program("let flag = missing", "unknown or not-yet-declared", "reject unknown Boolean variable");
     return ok ? 0 : 1;
 }
