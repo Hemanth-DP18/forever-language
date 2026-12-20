@@ -249,7 +249,7 @@ Multi-step workflows can pass an earlier step's output to a later step using an 
 
 ### Standalone native runtime preview
 
-A first C11 native runtime is now available for a growing subset of Forever. It can be built with `make native` and run with `./build/forever-native program.fr`. The supported subset and current limitations are documented in [native/README.md](native/README.md). The native runtime is checked against selected shared core-language fixtures in CI. This preview does not yet implement the complete 1.x language or replace the Python reference runtime.
+A first C11 native runtime is now available for a growing subset of Forever. It can be built with `make native` and run with `./build/forever-native program.fr`. The native `heap_stats()` built-in reports managed object counts by kind and the collection threshold, making garbage-collection behavior observable without exposing unsafe manual collection. The supported subset and current limitations are documented in [native/README.md](native/README.md). The native runtime is checked against selected shared core-language fixtures in CI. This preview does not yet implement the complete 1.x language or replace the Python reference runtime.
 
 
 ### Direct `elif` syntax (v1.17.1)
