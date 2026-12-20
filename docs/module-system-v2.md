@@ -1,6 +1,6 @@
 # Module system v2 and local packages (v1.42)
 
-This specification defines the v1.42 package workflow. It is intentionally offline-first; it does not download or execute arbitrary third-party install scripts.
+This specification describes the v1.42 implementation. The offline package manager, deterministic lockfile, local registry verification, explicit function/variable exports and namespace imports are implemented in the Python reference runtime. It does not download or execute arbitrary third-party install scripts.
 
 ## Project manifest: `forever.json`
 
@@ -65,7 +65,7 @@ Legacy path imports remain valid:
 import "helpers/math.fr"
 ```
 
-The planned package form is namespaced and export-only:
+The package form is namespaced and export-only:
 
 ```fr
 import "package:math_tools" as math
@@ -84,3 +84,15 @@ Package modules must explicitly export public declarations. Private variables/fu
 6. Add shared fixtures only when Python and native implementations both support the semantics; until then, clearly mark the feature as Python-only.
 
 The initial implementation does not include transitive dependency solving, optional features, platform-specific packages, remote registry clients, signatures, package publishing or native build plugins.
+
+## Implemented v1.42 subset and limitations
+
+- `forever package lock`, `install` and `verify` are implemented.
+- `forever.json`, `.forever/registry.json` and `forever.lock.json` use JSON and Python standard-library APIs only.
+- Direct dependencies resolve from the local registry using exact, caret, tilde or wildcard constraints. Highest matching stable SemVer wins.
+- Package source trees are hashed with SHA-256; symlinks, traversal and digest mismatches are rejected.
+- `import "relative.fr" as alias` and `import "package:name" as alias` are implemented. Only explicitly exported functions and variables are visible in the namespace.
+- Legacy unaliased relative imports keep their original global behavior.
+- Namespace imports are cached and circular alias imports are diagnosed. Tool-call limits are shared across isolated module interpreters.
+
+Not implemented: transitive dependency solving, class/interface exports, package publishing, remote registry clients, signatures, optional/platform dependencies, build hooks, native C11 package imports, or bytecode compiler namespace imports. Package installation is offline and does not execute source files.
