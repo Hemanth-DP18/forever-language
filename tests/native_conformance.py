@@ -98,7 +98,7 @@ def main():
         'let temporary = []',
         'let nested_temporary = []',
         'if [1] {',
-        '    while counter < 600 {',
+        '    while counter < 2048 {',
         '        temporary = [{"iteration": counter}, [1, 2, 3]]',
         '        if true { nested_temporary = ["nested", {"ok": true}] }',
         '        counter = counter + 1',
