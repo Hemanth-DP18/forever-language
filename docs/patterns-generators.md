@@ -28,7 +28,7 @@ match pair {
 }
 ```
 
-- A bare identifier binds the corresponding value inside that case body.
+- Within a list pattern, a bare identifier binds the corresponding value inside that case body. Top-level bare-identifier patterns remain rejected for compatibility with the existing literal-only conformance contract.
 - `_` matches without binding.
 - Primitive literals retain the current match equality rules.
 - List patterns recursively match lists of exactly the same length.
