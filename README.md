@@ -406,3 +406,16 @@ for instruction in code.instructions:
 ```
 
 See [the bytecode contract](docs/bytecode.md) for opcodes, stack effects, control-flow rules, and currently unsupported AST forms. A bytecode VM is not included in this release; it is the next milestone.
+
+
+## Python bytecode VM preview (v1.36)
+
+The optional Python VM executes the v1.35 bytecode contract. It shares the existing runtime for built-ins, values, object operations, host tools and capability checks. It is not the default execution engine.
+
+```python
+from forever.bytecode_vm import run_bytecode_source
+
+run_bytecode_source('let answer = 6 * 7\\nprint answer')
+```
+
+The VM currently supports the bytecode compiler's documented subset. Unsupported source constructs fail during compilation before program execution. The tree-walking interpreter remains the compatibility reference. See [the VM notes](docs/bytecode-vm.md).
