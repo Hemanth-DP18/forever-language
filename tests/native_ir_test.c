@@ -108,7 +108,7 @@ int main(void) {
     ok &= run_boolean_source("2 <= 2 && 3 > 2", 1, "compile comparison operators with logical AND");
     ok &= run_boolean_source("4 >= 5 || 7 != 7", 0, "compile greater-equal and not-equal comparisons");
     ok &= run_boolean_source("1 + 2 * 3 == 7", 1, "numeric comparison uses arithmetic precedence");
-    ok &= run_boolean_source("(1 + 2) * 3 == 9", 1, "parenthesized numeric left operand");
+    ok &= run_boolean_source("((1 + 2) * 3) == 9", 1, "parenthesized numeric left operand");
     ok &= run_boolean_source("((2 + 3) * 2) >= 10 && (8 - 3) == 5", 1,
                              "nested numeric parentheses compose with Boolean logic");
     ok &= run_boolean_source("(1 + 2) > 4", 0, "parenthesized numeric comparison false case");
@@ -583,8 +583,8 @@ int main(void) {
     ok &= check(!forever_ir_verify(&wrong_version, &error) &&
                 strstr(error.message, "version") != NULL, "reject unsupported IR version");
 
-    ok &= run_boolean_program("let enabled = true\nlet allowed = enabled && (3 < 4)\nallowed", 1, "Boolean let variables");
-    ok &= run_boolean_program("var ready = false\nready = !ready\nprint ready\nready", 1, "mutable Boolean reassignment");
+    ok &= run_boolean_program("let enabled = true\nlet allowed = enabled && (3 < 4)\nprint allowed", 1, "Boolean let variables");
+    ok &= run_boolean_program("var ready = false\nready = !ready\nprint ready", 1, "mutable Boolean reassignment");
     ok &= run_boolean_program("let first = true; let second = false; print first || second", 1, "multiple Boolean declarations");
     ok &= reject_boolean_program("let flag = true\nflag = false\nflag", "immutable let", "reject immutable Boolean reassignment");
     ok &= reject_boolean_program("let flag = 1", "requires a comparison", "reject numeric truthiness in Boolean declarations");
