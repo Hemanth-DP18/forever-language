@@ -9,7 +9,7 @@ block            = "{", { SEP | statement, { SEP } }, "}" ;
 statement        = import_stmt | interface_decl | class_decl
                   | function_decl | try_stmt | break_stmt | continue_stmt
                   | return_stmt | typed_decl | let_decl | assignment
-                  | print_stmt | while_stmt | for_stmt | if_stmt
+                  | print_stmt | while_stmt | for_stmt | if_stmt | match_stmt
                   | expression_stmt ;
 
 import_stmt      = "import", string ;
