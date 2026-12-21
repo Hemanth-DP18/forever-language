@@ -323,3 +323,14 @@ This file records durable language and implementation decisions. New records are
 - **Limits:** Both branches are required. The top-level conditional must remain the final statement in this compiler subset. Conditional blocks are limited to 128 nested levels and support only `print` and nested `if/else`; block-local declarations/assignments, `elif`, and values merged out of branches are not supported. The general native runtime and Python reference runtime are unchanged by this IR compiler API increment.
 - **Validation:** Native IR tests cover nested true/false paths, outer-branch skipping, missing else blocks, empty blocks, and rejection of unsupported declarations. GitHub Actions run **1640** passed the full configured workflow for PR #66.
 - **Compatibility:** Additive source-to-IR compiler behavior; existing IR v1 opcodes and public compiler APIs remain unchanged.
+
+
+## ADR-0034 — Lexical scope for Boolean conditional blocks
+
+- **Status:** Accepted
+- **Date:** 2026-12-21
+- **Decision:** Track lexical scope depth for Boolean source bindings. Resolve identifiers from the most recently declared visible binding. Conditional blocks may declare `let` and `var` bindings and may reassign mutable bindings declared in that same block. A block restores the visible binding count when it exits, so its locals do not escape. Nested blocks may shadow outer names.
+- **Reason:** Branch-local declarations and updates can be emitted safely into their branch without requiring a value merge at the control-flow join. Updating an outer variable from only one branch would require a merge/phi-like representation and is therefore rejected for now.
+- **Limits:** Assignment to an outer-scope binding inside a conditional block is rejected. Block locals are unavailable in sibling branches and after the block. The bounded Boolean compiler still accepts one final top-level conditional and does not implement general branch result expressions.
+- **Validation:** Native IR tests cover block-local immutable declarations, mutable local reassignment, shadowing, rejected outer-scope mutation, and rejected cross-branch local leakage. GitHub Actions run **1652** passed the configured full workflow for PR #67.
+- **Compatibility:** Existing IR v1 opcodes and compiler function signatures are unchanged; the Python reference interpreter and standalone native source parser are untouched.
