@@ -382,7 +382,7 @@ int main(void) {
             "enabled && !(ready || false)", bindings, 2, 2,
             expression_code, 32, &expression_count, &expression_value,
             &next_value, &expression_error));
-        assert(expression_count == 3 && expression_value == 4 && next_value == 5);
+        assert(expression_count == 4 && expression_value == 5 && next_value == 6);
         {
             ForeverIRV2Instruction all_code[34];
             all_code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, 1.0};
