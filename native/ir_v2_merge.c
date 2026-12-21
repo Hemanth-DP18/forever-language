@@ -49,6 +49,11 @@ static int merge_assignment(const char *begin, const char *end, const char *name
                             ForeverIRV2Error *error) {
     const char *p = merge_ws(begin);
     size_t name_len = strlen(name);
+    if (p == end) {
+        *value = binding_id;
+        *next = first;
+        return 1;
+    }
     ForeverIRV2SourceBinding binding;
     ForeverIRV2Type type = FOREVER_IR_V2_TYPE_F64;
     if (strlen(p) < name_len || strncmp(p, name, name_len) != 0 ||
@@ -69,7 +74,8 @@ static int merge_assignment(const char *begin, const char *end, const char *name
  * if (BOOL-expression) { name = F64-expression } else { name = F64-expression }
  * print name
  *
- * Exactly one outer mutable F64 binding is supported. Both branches assign it.
+ * Exactly one outer mutable F64 binding is supported. Either branch may be
+ * empty; an unchanged branch passes the pre-branch SSA value to the join.
  * The join uses one typed block parameter with predecessor-specific inputs.
  */
 int forever_ir_v2_compile_if_else_merge_f64(
