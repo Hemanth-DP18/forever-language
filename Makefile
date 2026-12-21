@@ -2,7 +2,7 @@ CC ?= cc
 CFLAGS ?= -std=c11 -Wall -Wextra -Werror -O2
 LDLIBS ?= -lm
 
-.PHONY: native native-test native-ir-test clean
+.PHONY: native native-test native-ir-test native-ir-v2-test clean
 native:
 	mkdir -p build
 	$(CC) $(CFLAGS) native/forever.c $(LDLIBS) -o build/forever-native
@@ -14,6 +14,11 @@ native-ir-test:
 	mkdir -p build
 	$(CC) $(CFLAGS) native/ir.c tests/native_ir_test.c -o build/native-ir-test
 	./build/native-ir-test
+
+native-ir-v2-test:
+	mkdir -p build
+	$(CC) $(CFLAGS) native/ir_v2.c tests/native_ir_v2_test.c -o build/native-ir-v2-test
+	./build/native-ir-v2-test
 
 clean:
 	rm -rf build
