@@ -18,7 +18,7 @@ static const char *merge_ws(const char *p) {
 static int merge_word(const char **cursor, const char *word) {
     size_t n = strlen(word);
     const char *p = merge_ws(*cursor);
-    if (strncmp(p, word, n) != 0 || (isalnum((unsigned char)p[n]) || p[n] == '_')) return 0;
+    if (strlen(p) < n || strncmp(p, word, n) != 0 || (isalnum((unsigned char)p[n]) || p[n] == '_')) return 0;
     *cursor = p + n;
     return 1;
 }
@@ -51,7 +51,7 @@ static int merge_assignment(const char *begin, const char *end, const char *name
     size_t name_len = strlen(name);
     ForeverIRV2SourceBinding binding;
     ForeverIRV2Type type = FOREVER_IR_V2_TYPE_F64;
-    if (strncmp(p, name, name_len) != 0 ||
+    if (strlen(p) < name_len || strncmp(p, name, name_len) != 0 ||
         !(isspace((unsigned char)p[name_len]) || p[name_len] == '=')) 
         return merge_fail(error, "branch must assign the declared variable");
     p = merge_ws(p + name_len);
@@ -148,8 +148,7 @@ int forever_ir_v2_compile_if_else_merge_f64(
     else_end = p++;
     if (!merge_word(&p, "print")) return merge_fail(error, "expected print after conditional");
     print_start = merge_ws(p);
-    if (strncmp(print_start, name, strlen(name)) != 0 ||
-        (isalnum((unsigned char)print_start[strlen(name)]) || print_start[strlen(name)] == '_') ||
+    if (strlen(print_start) != strlen(name) || strncmp(print_start, name, strlen(name)) != 0 ||
         *merge_ws(print_start + strlen(name)) != '\0')
         return merge_fail(error, "final statement must print the merged variable");
 
