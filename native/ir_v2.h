@@ -155,6 +155,25 @@ int forever_ir_v2_compile_f64_expression_with_bindings(
     uint32_t *out_next_value_id,
     ForeverIRV2Error *error);
 
+/*
+ * Lower a Boolean expression using BOOL SSA bindings. Supports true/false,
+ * identifiers, parentheses, !, && and || with normal precedence. F64 bindings
+ * are valid in the environment but rejected if used as Boolean operands.
+ * Emits an instruction fragment without a terminator; caller owns storage and
+ * must verify the assembled program.
+ */
+int forever_ir_v2_compile_bool_expression_with_bindings(
+    const char *source,
+    const ForeverIRV2SourceBinding *bindings,
+    size_t binding_count,
+    uint32_t first_value_id,
+    ForeverIRV2Instruction *storage,
+    size_t capacity,
+    size_t *out_instruction_count,
+    uint32_t *out_value_id,
+    uint32_t *out_next_value_id,
+    ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,
