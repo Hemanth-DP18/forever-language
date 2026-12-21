@@ -144,5 +144,5 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 
 - [x] Lower one bounded source-level `if/else` with print-only branch bodies into verified IR v2 condition/then/else/join blocks.
 - [ ] Merge outer mutable F64/BOOL bindings through typed IR v2 block parameters, including multiple variables and BOOL values.
-- [ ] Extend the bounded F64 merge to support unchanged-value edges (implementation in progress).\n- [x] Add a first bounded F64-only if/else compiler that merges one outer mutable variable through a typed block parameter; initial bounded implementation complete.
+- [x] Extend the bounded F64 merge to support unchanged-value edges (PR #84; CI-validated).\n- [x] Add a first bounded F64-only if/else compiler that merges one outer mutable variable through a typed block parameter; initial bounded implementation complete.
 - [ ] Extend IR v2 source CFG lowering to nested/sequential conditionals, lexical branch scopes and `if` without `else`.
