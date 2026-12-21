@@ -1,6 +1,7 @@
 #include "ir_v2.h"
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 typedef struct {
@@ -56,8 +57,87 @@ static int bool_keyword_at(const char *s, size_t pos, const char *word) {
 
 static int bool_expression(BoolExprParser *p, uint32_t *out);
 
+/* 1 = comparison consumed, 0 = ordinary BOOL primary, -1 = invalid comparison. */
+static int bool_comparison(BoolExprParser *p, uint32_t *out) {
+    size_t start = p->position, op_pos = (size_t)-1, op_len = 0;
+    int depth = 0;
+    ForeverIRV2Opcode opcode = FOREVER_IR_V2_EQ_F64;
+    for (size_t i = start; p->source[i]; ++i) {
+        char c = p->source[i];
+        if (c == '(') { depth++; continue; }
+        if (c == ')') { if (depth == 0) break; depth--; continue; }
+        if (depth != 0) continue;
+        if ((c == '&' && p->source[i + 1] == '&') ||
+            (c == '|' && p->source[i + 1] == '|')) break;
+        if (c == '=' && p->source[i + 1] == '=') {
+            op_pos = i; op_len = 2; opcode = FOREVER_IR_V2_EQ_F64; break;
+        }
+        if (c == '!' && p->source[i + 1] == '=') {
+            op_pos = i; op_len = 2; opcode = FOREVER_IR_V2_NE_F64; break;
+        }
+        if (c == '<' || c == '>') {
+            op_pos = i; op_len = p->source[i + 1] == '=' ? 2 : 1;
+            opcode = c == '<' ? (op_len == 2 ? FOREVER_IR_V2_LE_F64 : FOREVER_IR_V2_LT_F64)
+                              : (op_len == 2 ? FOREVER_IR_V2_GE_F64 : FOREVER_IR_V2_GT_F64);
+            break;
+        }
+    }
+    if (op_pos == (size_t)-1) return 0;
+
+    size_t lb = start, le = op_pos, rb = op_pos + op_len, re = rb;
+    while (lb < le && (p->source[lb] == ' ' || p->source[lb] == '\t')) lb++;
+    while (le > lb && (p->source[le - 1] == ' ' || p->source[le - 1] == '\t')) le--;
+    depth = 0;
+    for (re = rb; p->source[re]; ++re) {
+        char c = p->source[re];
+        if (c == '(') { depth++; continue; }
+        if (c == ')') { if (depth == 0) break; depth--; continue; }
+        if (depth == 0 && ((c == '&' && p->source[re + 1] == '&') ||
+                           (c == '|' && p->source[re + 1] == '|'))) break;
+    }
+    size_t rt = re;
+    while (rt > rb && (p->source[rt - 1] == ' ' || p->source[rt - 1] == '\t')) rt--;
+    if (lb == le || rb == rt) {
+        bool_fail(p, "numeric comparison requires two operands");
+        return -1;
+    }
+
+    size_t lsize = le - lb, rsize = rt - rb;
+    char *left = (char *)malloc(lsize + 1), *right = (char *)malloc(rsize + 1);
+    if (!left || !right) {
+        free(left); free(right);
+        bool_fail(p, "out of memory while parsing numeric comparison");
+        return -1;
+    }
+    memcpy(left, p->source + lb, lsize); left[lsize] = '\0';
+    memcpy(right, p->source + rb, rsize); right[rsize] = '\0';
+
+    size_t lc = 0, rc = 0;
+    uint32_t lhs = 0, rhs = 0, next = p->next_value;
+    int ok = forever_ir_v2_compile_f64_expression_with_bindings(
+        left, p->bindings, p->binding_count, next,
+        p->storage + p->count, p->capacity - p->count,
+        &lc, &lhs, &next, p->error);
+    if (ok) {
+        p->count += lc;
+        ok = forever_ir_v2_compile_f64_expression_with_bindings(
+            right, p->bindings, p->binding_count, next,
+            p->storage + p->count, p->capacity - p->count,
+            &rc, &rhs, &next, p->error);
+    }
+    free(left); free(right);
+    if (!ok) return -1;
+    p->count += rc;
+    p->next_value = next;
+    if (!bool_emit(p, opcode, lhs, rhs, out)) return -1;
+    p->position = rt;
+    return 1;
+}
+
 static int bool_primary(BoolExprParser *p, uint32_t *out) {
     bool_space(p);
+    int comparison = bool_comparison(p, out);
+    if (comparison != 0) return comparison > 0;
     if (p->source[p->position] == '(') {
         if (p->depth >= 256) return bool_fail(p, "expression nesting limit exceeded");
         p->depth++;
