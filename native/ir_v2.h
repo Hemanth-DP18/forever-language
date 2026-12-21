@@ -112,6 +112,20 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *program,
 int forever_ir_v2_verify(const ForeverIRV2Program *program,
                          ForeverIRV2Error *error);
 
+/*
+ * Compile one numeric or Boolean Forever expression into a single-block IR v2
+ * program. Boolean expressions include numeric comparisons and !, &&, ||.
+ * The caller owns instruction storage and the block object; out_program points
+ * to both and remains valid while they do. This API does not compile statements
+ * or conditional control flow.
+ */
+int forever_ir_v2_compile_expression(const char *source,
+                                     ForeverIRV2Instruction *storage,
+                                     size_t capacity,
+                                     ForeverIRV2Block *block,
+                                     ForeverIRV2Program *out_program,
+                                     ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,
