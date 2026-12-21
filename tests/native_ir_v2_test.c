@@ -529,6 +529,83 @@ int main(void) {
         assert(fragment[0].dst == 99); /* Failed compilation publishes no partial output. */
     }
 
+
+    {
+        ForeverIRV2Instruction code[64];
+        ForeverIRV2Block block;
+        ForeverIRV2Program program;
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        PrintState printed = {0, 0.0, 0};
+        const char *source =
+            "var x = 2\\n"
+            "let enabled = true\\n"
+            "x = x * 3\\n"
+            "print x\\n"
+            "print enabled && (x >= 6) // typed output\\n";
+        assert(forever_ir_v2_compile_statements(source, code, 64,
+                                                &block, &program, &error));
+        assert(forever_ir_v2_verify(&program, &error));
+        assert(forever_ir_v2_execute(&program, capture_print, &printed,
+                                     100, &result, &error));
+        assert(printed.calls == 2);
+        assert(printed.last_f64 == 6.0 && printed.last_bool == 1);
+        assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
+    }
+    {
+        ForeverIRV2Instruction code[32];
+        ForeverIRV2Block block;
+        ForeverIRV2Program program;
+        ForeverIRV2Error error;
+        const char *source =
+            "var ready = false; ready = !ready; print ready";
+        ForeverIRV2Value result;
+        PrintState printed = {0, 0.0, 0};
+        assert(forever_ir_v2_compile_statements(source, code, 32,
+                                                &block, &program, &error));
+        assert(forever_ir_v2_verify(&program, &error));
+        assert(forever_ir_v2_execute(&program, capture_print, &printed,
+                                     40, &result, &error));
+        assert(printed.calls == 1 && printed.last_bool == 1);
+        assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
+    }
+    {
+        ForeverIRV2Instruction code[16];
+        ForeverIRV2Block block;
+        ForeverIRV2Program program;
+        ForeverIRV2Error error;
+        assert(!forever_ir_v2_compile_statements(
+            "let fixed = 1\\nfixed = 2", code, 16, &block, &program, &error));
+        assert(strstr(error.message, "immutable") != NULL);
+        assert(block.instructions == NULL && program.blocks == NULL);
+        assert(!forever_ir_v2_compile_statements(
+            "var changing = 1\\nchanging = true", code, 16,
+            &block, &program, &error));
+        assert(strstr(error.message, "changes the variable's type") != NULL);
+        assert(!forever_ir_v2_compile_statements(
+            "print missing", code, 16, &block, &program, &error));
+        assert(strstr(error.message, "unknown") != NULL);
+        assert(!forever_ir_v2_compile_statements(
+            "let duplicate = 1\\nlet duplicate = 2", code, 16,
+            &block, &program, &error));
+        assert(strstr(error.message, "duplicate") != NULL);
+        assert(!forever_ir_v2_compile_statements(
+            "if true\\nprint 1", code, 16, &block, &program, &error));
+        assert(strstr(error.message, "expected let") != NULL);
+    }
+    {
+        ForeverIRV2Instruction code[1];
+        ForeverIRV2Block block;
+        ForeverIRV2Program program;
+        ForeverIRV2Error error;
+        code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 77, 0, 0, 77.0};
+        assert(!forever_ir_v2_compile_statements(
+            "let x = 1\\nprint x", code, 1, &block, &program, &error));
+        assert(strstr(error.message, "buffer is too small") != NULL);
+        assert(code[0].dst == 77); /* Compilation failure does not publish partial IR. */
+        assert(block.instructions == NULL && program.blocks == NULL);
+    }
+
     puts("native IR v2 verifier and executor tests passed");
     return 0;
 }
