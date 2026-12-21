@@ -149,12 +149,13 @@ int forever_ir_v2_compile_statements(
         } else if (identifier_start(*cursor)) {
             const char *name_start = cursor;
             while ((size_t)(cursor - statement) < length && identifier_part(*cursor)) ++cursor;
+            const char *name_end = cursor;
             const char *after_name = skip_horizontal(cursor);
             if (*after_name == '=' && after_name[1] != '=') {
                 is_assignment = 1;
                 cursor = after_name + 1;
                 cursor = skip_horizontal(cursor);
-                size_t name_length = (size_t)(cursor - name_start);
+                size_t name_length = (size_t)(name_end - name_start);
                 if (name_length >= sizeof(name))
                     { statement_fail(error, start, "identifier is too long"); goto fail; }
                 memcpy(name, name_start, name_length);
