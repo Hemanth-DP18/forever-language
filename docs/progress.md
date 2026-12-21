@@ -323,3 +323,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Updated the public API comment and native subset documentation. Existing source forms remain valid.
 - **Validation status:** source and tests were committed to a feature branch; no C build or GitHub Actions result has yet been observed for this branch.
 - **Still outstanding:** multiple outer variables, BOOL-variable merges, nested/sequential conditionals, and integration with the general statement compiler.
+
+
+## Native IR v2 post-merge expression capacity boundary (in progress)
+
+- Added an exact instruction-capacity boundary test for a conditional merge followed by a multi-operation print expression.
+- The test checks that capacity 10 fails when the generated expression fits but its final print instruction does not, and that capacity 11 succeeds.
+- Failure must leave the output program unpublished (blocks == NULL, block_count == 0); the exact-capacity case verifies the positive boundary.
+- This is regression hardening for the post-merge expression lowering in PR #86, not an expansion of the supported source-language subset.
+- **Validation status:** committed to a follow-up branch; no local C build or GitHub Actions result has yet been observed.
