@@ -1,0 +1,100 @@
+#ifndef FOREVER_IR_V2_H
+#define FOREVER_IR_V2_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+/* Additive block-based IR. IR v1 remains defined by native/ir.h. */
+#define FOREVER_IR_V2_VERSION 2u
+
+typedef enum {
+    FOREVER_IR_V2_TYPE_F64 = 1,
+    FOREVER_IR_V2_TYPE_BOOL = 2
+} ForeverIRV2Type;
+
+typedef enum {
+    FOREVER_IR_V2_CONST_F64 = 1,
+    FOREVER_IR_V2_CONST_BOOL = 2,
+    FOREVER_IR_V2_ADD_F64 = 3,
+    FOREVER_IR_V2_SUB_F64 = 4,
+    FOREVER_IR_V2_MUL_F64 = 5,
+    FOREVER_IR_V2_DIV_F64 = 6,
+    FOREVER_IR_V2_EQ_F64 = 7,
+    FOREVER_IR_V2_NOT_BOOL = 8,
+    FOREVER_IR_V2_PRINT_F64 = 9,
+    FOREVER_IR_V2_PRINT_BOOL = 10
+} ForeverIRV2Opcode;
+
+typedef struct {
+    ForeverIRV2Opcode op;
+    uint32_t dst;
+    uint32_t lhs;
+    uint32_t rhs;
+    double immediate;
+} ForeverIRV2Instruction;
+
+typedef struct {
+    uint32_t predecessor_block_id;
+    uint32_t value_id;
+} ForeverIRV2Incoming;
+
+typedef struct {
+    uint32_t value_id;
+    ForeverIRV2Type type;
+    const ForeverIRV2Incoming *incoming;
+    size_t incoming_count;
+} ForeverIRV2BlockParameter;
+
+typedef enum {
+    FOREVER_IR_V2_JUMP = 1,
+    FOREVER_IR_V2_BRANCH_BOOL = 2,
+    FOREVER_IR_V2_RETURN_F64 = 3,
+    FOREVER_IR_V2_RETURN_BOOL = 4
+} ForeverIRV2TerminatorKind;
+
+typedef struct {
+    ForeverIRV2TerminatorKind kind;
+    uint32_t value_id;
+    uint32_t true_target;
+    uint32_t false_target;
+} ForeverIRV2Terminator;
+
+typedef struct {
+    uint32_t id;
+    const ForeverIRV2BlockParameter *parameters;
+    size_t parameter_count;
+    const ForeverIRV2Instruction *instructions;
+    size_t instruction_count;
+    ForeverIRV2Terminator terminator;
+} ForeverIRV2Block;
+
+typedef struct {
+    uint32_t version;
+    uint32_t value_count;
+    const ForeverIRV2Block *blocks;
+    size_t block_count;
+} ForeverIRV2Program;
+
+typedef struct {
+    size_t block_index;
+    char message[160];
+} ForeverIRV2Error;
+
+/*
+ * Validate the v2 control-flow skeleton, SSA definition identities, block
+ * reachability, terminators and exact predecessor coverage for block parameters.
+ * This is a structural verifier: edge-sensitive dominance and type checking,
+ * execution, and source lowering are separate later milestones.
+ */
+int forever_ir_v2_verify_structure(const ForeverIRV2Program *program,
+                                   ForeverIRV2Error *error);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif
