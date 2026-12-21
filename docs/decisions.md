@@ -431,10 +431,10 @@ This file records durable language and implementation decisions. New records are
 
 ## ADR-0043 — Compose numeric comparisons with bound Boolean expressions
 
-- **Status:** Implemented; CI pending
+- **Status:** Implemented and CI-validated
 - **Date:** 2026-12-21
 - **Decision:** Extend `forever_ir_v2_compile_bool_expression_with_bindings` so Boolean primaries may be typed numeric comparisons over F64 bindings and arithmetic expressions. The comparison emits a BOOL SSA value and composes with the existing BOOL logical grammar.
 - **Operators:** `==`, `!=`, `<`, `<=`, `>`, `>=`; logical precedence remains NOT, comparison, AND, OR.
 - **Compatibility:** The change is additive to the IR v2 source-fragment API. IR v1, existing IR v2 opcode values and the standalone numeric/Boolean expression APIs remain unchanged. Numeric expression environments may contain BOOL entries, but a BOOL identifier is rejected when used as an F64 operand.
 - **Limits:** This is still expression-fragment lowering, not a declaration/assignment/print or statement-level CFG compiler. The caller must assemble and run the complete IR v2 verifier.
-- **Validation:** Added a mixed-expression execute/verify test and negative tests for bare F64 truthiness and incomplete comparisons. CI is required before this ADR can be considered fully validated.
+- **Validation:** Added a mixed-expression execute/verify test and negative tests for bare F64 truthiness and incomplete comparisons. GitHub Actions run 1803 passed on the final PR head.
