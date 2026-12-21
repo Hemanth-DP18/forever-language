@@ -132,6 +132,8 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.
 
 
+- [x] Add one typed expression dispatcher over mixed F64/BOOL SSA bindings; report the result type and publish output only on success.
+
 ### IR v2 binding-aware expression status
 
 - [x] Add BOOL binding-aware expression fragments for Boolean literals, identifiers, parentheses, NOT, AND and OR.

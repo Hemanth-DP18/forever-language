@@ -174,6 +174,24 @@ int forever_ir_v2_compile_bool_expression_with_bindings(
     uint32_t *out_next_value_id,
     ForeverIRV2Error *error);
 
+/*
+ * Lower a numeric or Boolean expression against one mixed typed SSA environment.
+ * The result type is reported through out_type. Boolean comparisons may reference
+ * F64 bindings and compose with BOOL bindings. Output is copied only on success.
+ */
+int forever_ir_v2_compile_typed_expression_with_bindings(
+    const char *source,
+    const ForeverIRV2SourceBinding *bindings,
+    size_t binding_count,
+    uint32_t first_value_id,
+    ForeverIRV2Instruction *storage,
+    size_t capacity,
+    size_t *out_instruction_count,
+    uint32_t *out_value_id,
+    uint32_t *out_next_value_id,
+    ForeverIRV2Type *out_type,
+    ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,

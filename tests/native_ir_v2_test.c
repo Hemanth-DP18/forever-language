@@ -465,6 +465,70 @@ int main(void) {
             &expression_count, &expression_value, &next_value, &expression_error));
     }
 
+
+    {
+        const ForeverIRV2SourceBinding bindings[] = {
+            {"x", 0, FOREVER_IR_V2_TYPE_F64},
+            {"y", 1, FOREVER_IR_V2_TYPE_F64},
+            {"enabled", 2, FOREVER_IR_V2_TYPE_BOOL}
+        };
+        ForeverIRV2Instruction fragment[64];
+        size_t count = 0;
+        uint32_t value = 0, next = 0;
+        ForeverIRV2Type type = FOREVER_IR_V2_TYPE_BOOL;
+        ForeverIRV2Error error;
+
+        assert(forever_ir_v2_compile_typed_expression_with_bindings(
+            "x + y * 2", bindings, 3, 3, fragment, 64, &count,
+            &value, &next, &type, &error));
+        assert(type == FOREVER_IR_V2_TYPE_F64);
+        assert(value == 5 && next == 6 && count == 3);
+        {
+            ForeverIRV2Instruction code[67];
+            code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 0, 0, 0, 5.0};
+            code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 9.0};
+            code[2] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_BOOL, 2, 0, 0, 1.0};
+            memcpy(code + 3, fragment, count * sizeof(*fragment));
+            const ForeverIRV2Block blocks[] = {
+                {1, NULL, 0, code, count + 3,
+                 {FOREVER_IR_V2_RETURN_F64, value, 0, 0}}
+            };
+            const ForeverIRV2Program program = {FOREVER_IR_V2_VERSION, next, blocks, 1};
+            ForeverIRV2Value result;
+            assert(forever_ir_v2_verify(&program, &error));
+            assert(forever_ir_v2_execute(&program, NULL, NULL, 20, &result, &error));
+            assert(result.type == FOREVER_IR_V2_TYPE_F64 && result.as.f64 == 23.0);
+        }
+
+        assert(forever_ir_v2_compile_typed_expression_with_bindings(
+            "enabled && (x + 1 <= y * 2)", bindings, 3, 3, fragment, 64,
+            &count, &value, &next, &type, &error));
+        assert(type == FOREVER_IR_V2_TYPE_BOOL);
+        {
+            ForeverIRV2Instruction code[67];
+            code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 0, 0, 0, 2.0};
+            code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 3.0};
+            code[2] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_BOOL, 2, 0, 0, 1.0};
+            memcpy(code + 3, fragment, count * sizeof(*fragment));
+            const ForeverIRV2Block blocks[] = {
+                {1, NULL, 0, code, count + 3,
+                 {FOREVER_IR_V2_RETURN_BOOL, value, 0, 0}}
+            };
+            const ForeverIRV2Program program = {FOREVER_IR_V2_VERSION, next, blocks, 1};
+            ForeverIRV2Value result;
+            assert(forever_ir_v2_verify(&program, &error));
+            assert(forever_ir_v2_execute(&program, NULL, NULL, 20, &result, &error));
+            assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
+        }
+
+        fragment[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 99, 0, 0, 99.0};
+        assert(!forever_ir_v2_compile_typed_expression_with_bindings(
+            "unknown + 1", bindings, 3, 3, fragment, 64, &count,
+            &value, &next, &type, &error));
+        assert(count == 0 && value == 0 && next == 3);
+        assert(fragment[0].dst == 99); /* Failed compilation publishes no partial output. */
+    }
+
     puts("native IR v2 verifier and executor tests passed");
     return 0;
 }

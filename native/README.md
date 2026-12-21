@@ -158,6 +158,12 @@ The additive `forever_ir_v2_compile_f64_expression_with_bindings` API lowers a n
 The emitted instructions are a fragment, not a complete program or block terminator. The caller must append them to a suitable block and run `forever_ir_v2_verify` on the assembled program. This API does not yet implement declarations, assignments, print statements, Boolean variable expressions, or conditional CFG lowering.
 
 
+### Typed expression fragments with a shared SSA environment
+
+`forever_ir_v2_compile_typed_expression_with_bindings` is an additive dispatcher over the F64 and BOOL binding-aware expression lowerers. It accepts one mixed typed SSA environment and reports whether the resulting expression is F64 or BOOL. Numeric comparisons can reference F64 bindings and compose with BOOL bindings and logical operators. The dispatcher compiles into scratch storage and copies instructions to caller storage only after a successful parse, so failed attempts do not publish partial output.
+
+This remains expression-fragment lowering: declarations, assignments, print statements and source-level CFG construction are still separate work. The caller must assemble and verify the complete IR v2 program.
+
 ### Binding-aware mixed Boolean comparisons
 
 The bound Boolean expression fragment now accepts numeric comparisons over named F64 SSA bindings, including arithmetic on either side of `==`, `!=`, `<`, `<=`, `>` and `>=`. These comparisons compose with BOOL identifiers, `!`, `&&` and `||`. A bare F64 identifier remains a type error in Boolean position. The fragment emits typed IR instructions only; callers must assemble and verify the complete program. This does not yet compile source declarations, assignments, print statements or control-flow statements.
