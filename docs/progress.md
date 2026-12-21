@@ -207,5 +207,14 @@ This design record is not an implementation claim. No branch-value merging synta
 - Extended structural operand validation, global SSA definition checks, dominance/availability checks, and static typing. Comparisons consume F64 and produce BOOL; AND/OR consume and produce BOOL.
 - Extended the typed executor with the new comparisons and Boolean operations.
 - Added regression tests for all six numeric comparison operators and Boolean AND/OR execution.
-- PR #73 is awaiting the GitHub Actions result; no passing CI claim is made yet.
+- PR #73 merged as `6fe31019187716935f8adde255ce585791d8dd50`; GitHub Actions run **1738** completed with conclusion **success**. Python tests, CLI check, standalone native build and smoke tests, native IR tests, and shared-language conformance all passed.
 - This closes an IR v2 expression-capability gap before source lowering. It does not enable outer-scope branch assignments in `.fr`; the source compiler still requires a separate CFG/SSA lowering migration.
+
+
+## PR #73 completion — IR v2 expression operations
+
+- PR #73 merged: `https://github.com/Hemanth-DP18/forever-language/pull/73`.
+- Merge commit: `6fe31019187716935f8adde255ce585791d8dd50`.
+- GitHub Actions run **1738** completed with conclusion **success**. All configured workflow steps passed, including native IR v2 tests.
+- IR v2 now has full numeric comparison operators and Boolean AND/OR alongside NOT, with matching static verification and execution.
+- Next: introduce a source-level CFG/SSA lowering layer that maps `.fr` variables to current SSA values and emits block parameters at joins. Preserve IR v1 and keep branch mutation rejected until the new source API has full nested/multiple-variable/fall-through tests.
