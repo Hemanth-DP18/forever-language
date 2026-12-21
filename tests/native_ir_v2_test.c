@@ -281,6 +281,44 @@ int main(void) {
         assert(forever_ir_v2_execute(&p, NULL, NULL, 10, &result, &error));
         assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
     }
+    {
+        ForeverIRV2Instruction lowered_code[64];
+        ForeverIRV2Block lowered_block;
+        ForeverIRV2Program lowered_program;
+        ForeverIRV2Value lowered_result;
+        ForeverIRV2Error lowered_error;
+        assert(forever_ir_v2_compile_expression("2 + 3 * 4", lowered_code, 64,
+                    &lowered_block, &lowered_program, &lowered_error));
+        assert(forever_ir_v2_verify(&lowered_program, &lowered_error));
+        assert(forever_ir_v2_execute(&lowered_program, NULL, NULL, 32,
+                    &lowered_result, &lowered_error));
+        assert(lowered_result.type == FOREVER_IR_V2_TYPE_F64);
+        assert(lowered_result.as.f64 == 14.0);
+
+        assert(forever_ir_v2_compile_expression("3 < 4 && !(2 == 5)",
+                    lowered_code, 64, &lowered_block, &lowered_program,
+                    &lowered_error));
+        assert(forever_ir_v2_verify(&lowered_program, &lowered_error));
+        assert(forever_ir_v2_execute(&lowered_program, NULL, NULL, 32,
+                    &lowered_result, &lowered_error));
+        assert(lowered_result.type == FOREVER_IR_V2_TYPE_BOOL);
+        assert(lowered_result.as.boolean == 1);
+
+        assert(forever_ir_v2_compile_expression("false || (10 >= 10)",
+                    lowered_code, 64, &lowered_block, &lowered_program,
+                    &lowered_error));
+        assert(forever_ir_v2_verify(&lowered_program, &lowered_error));
+        assert(forever_ir_v2_execute(&lowered_program, NULL, NULL, 32,
+                    &lowered_result, &lowered_error));
+        assert(lowered_result.type == FOREVER_IR_V2_TYPE_BOOL);
+        assert(lowered_result.as.boolean == 1);
+
+        assert(!forever_ir_v2_compile_expression("2 +", lowered_code, 64,
+                    &lowered_block, &lowered_program, &lowered_error));
+        assert(lowered_program.blocks == NULL);
+        assert(!forever_ir_v2_compile_expression("1 + 2", lowered_code, 1,
+                    &lowered_block, &lowered_program, &lowered_error));
+    }
     puts("native IR v2 verifier and executor tests passed");
     return 0;
 }
