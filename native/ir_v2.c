@@ -513,7 +513,8 @@ int forever_ir_v2_execute(const ForeverIRV2Program *p,
                           ForeverIRV2Error *error) {
     ForeverIRV2Value *values;
     size_t block_index = 0, steps = 0;
-    uint32_t predecessor_id = UINT32_MAX;
+    uint32_t predecessor_id = 0;
+    int has_predecessor = 0;
 
     if (error) { error->block_index = 0; error->message[0] = '\0'; }
     if (!result) return v2_fail(error, 0, "result pointer is null");
@@ -527,7 +528,7 @@ int forever_ir_v2_execute(const ForeverIRV2Program *p,
         const ForeverIRV2Block *block = &p->blocks[block_index];
 
         /* Materialize each phi-like block parameter from the edge just taken. */
-        if (predecessor_id != UINT32_MAX) {
+        if (has_predecessor) {
             for (size_t i = 0; i < block->parameter_count; ++i) {
                 const ForeverIRV2BlockParameter *param = &block->parameters[i];
                 size_t k;
@@ -619,6 +620,7 @@ int forever_ir_v2_execute(const ForeverIRV2Program *p,
             return 1;
         }
         predecessor_id = block->id;
+        has_predecessor = 1;
         if (term->kind == FOREVER_IR_V2_JUMP)
             block_index = v2_find_block(p, term->true_target);
         else
