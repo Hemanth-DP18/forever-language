@@ -122,4 +122,6 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Lower a first Boolean source-level `if/else` subset to typed branch/jump IR (one final conditional with one print expression per branch).
 - [x] Add forward CFG verification with definite register initialization across branch joins.
 - [x] Lower nested source-level Boolean `if/else` blocks with branch-local print effects.
+- [x] Add lexical block scope, local `let`/`var` declarations, local mutable assignments, nearest-binding lookup and nested shadowing to the Boolean IR source compiler.
+- [ ] Add branch value merging and safe updates to outer-scope mutable bindings; then permit statements after conditionals.
 - [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.
