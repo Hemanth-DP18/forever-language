@@ -228,3 +228,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - Updated the native Makefile target so the IR v2 test executable links the v1 parser, v2 verifier/executor and new lowering module.
 - Scope is intentionally limited to expressions. Statements, variable environments and conditional CFG/SSA lowering are still outstanding; outer-scope branch mutation remains rejected in the existing source compiler.
 - CI result is pending until the PR workflow completes.
+
+
+## PR #74 completion — first source-to-IR-v2 lowering API
+
+- PR #74 merged: `https://github.com/Hemanth-DP18/forever-language/pull/74`.
+- Merge commit: `7bd1ea62b455cac01497bd1c82aad66793cf1643`.
+- GitHub Actions run **1751** completed with conclusion **success** for the final PR head. Python tests, CLI check, standalone native build/smoke tests, native IR tests, IR v2 source-lowering tests, and shared-language conformance all passed.
+- Added `forever_ir_v2_compile_expression`: it reuses the existing numeric and Boolean expression parsers, translates typed expression instructions to IR v2, and emits a one-block program with a typed return.
+- Verified arithmetic, numeric comparisons, Boolean NOT/AND/OR, malformed input, and insufficient buffer handling.
+- This is expression lowering only. It does not yet compile declarations, variables, assignments, print statements or `if/else`; the existing `.fr` source compiler still rejects outer-scope mutation inside conditionals. The next gate is source statement/CFG lowering with block-parameter merges, including nested branches, multiple variables and unchanged-value paths.
