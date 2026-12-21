@@ -227,8 +227,7 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *p,
                 ins->op == FOREVER_IR_V2_MUL_F64 || ins->op == FOREVER_IR_V2_DIV_F64 ||
                 ins->op == FOREVER_IR_V2_EQ_F64 || ins->op == FOREVER_IR_V2_NE_F64 ||
                 ins->op == FOREVER_IR_V2_LT_F64 || ins->op == FOREVER_IR_V2_LE_F64 ||
-                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64 ||
-                ins->op == FOREVER_IR_V2_AND_BOOL || ins->op == FOREVER_IR_V2_OR_BOOL {
+                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64) {
                 if (!defined[ins->lhs] || !defined[ins->rhs]) {
                     free(defined); free(reachable); free(predecessor_counts); free(queue);
                     return v2_fail(error, i, "instruction references an undefined value");
