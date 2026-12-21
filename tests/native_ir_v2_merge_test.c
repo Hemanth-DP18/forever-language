@@ -28,7 +28,7 @@ static void rejects_final_expression(const char *source) {
         incoming, 2, &program, &error));
     assert(program.blocks == NULL);
     assert(program.block_count == 0);
-    assert(error.message[0] != '\\0');
+    assert(error.message[0] != '\0');
 }
 
 static void run(const char *source, double expected) {
