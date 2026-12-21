@@ -139,3 +139,24 @@ Run 1652 proves the configured workflow passed for PR #67. It does not establish
 ### Evidence boundary
 
 Run 1663 proves the configured workflow passed for PR #68. It does not prove full native source compilation, complete FLS 1.0 parity, self-hosting, or Python independence.
+
+
+## Follow-up audit — 2026-12-21 (branch value-merging design)
+
+### Decision and implementation boundary
+
+- Recorded ADR-0036: branch-produced values will use a separately versioned IR v2 with explicit basic blocks, predecessor identities and typed block parameters.
+- IR v1 remains unchanged. Its current all-predecessor definite-initialization intersection is correct for the existing instruction model and must not be weakened to make branch assignments appear to work.
+- The current Boolean source compiler still rejects mutation of outer-scope bindings inside conditional blocks. This is intentional until the v2 verifier can prove each incoming value is defined on its corresponding predecessor edge.
+
+### Next engineering gates
+
+1. Add IR v2 block/terminator/value data structures while preserving all v1 public layouts and opcode values.
+2. Test malformed blocks, invalid edges, duplicate/missing predecessor inputs, unreachable blocks and invalid terminators.
+3. Implement edge-sensitive definite-definition and type verification for block parameters.
+4. Implement typed execution and test both outcomes of simple and nested joins.
+5. Only then lower branch assignments for mutable outer bindings and permit the resulting source variable after the join.
+
+### Evidence boundary
+
+This design record is not an implementation claim. No branch-value merging syntax is enabled by this change, and no new native test result is claimed.

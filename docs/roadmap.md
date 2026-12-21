@@ -124,5 +124,6 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Lower nested source-level Boolean `if/else` blocks with branch-local print effects.
 - [x] Add lexical block scope, local `let`/`var` declarations, local mutable assignments, nearest-binding lookup and nested shadowing to the Boolean IR source compiler.
 - [x] Permit top-level statements and sequential conditionals after a completed conditional join.
-- [ ] Add branch value merging and safe updates to outer-scope mutable bindings.
+- [ ] Add a separately versioned IR v2 with explicit blocks, predecessor edges and typed block parameters (ADR-0036).
+- [ ] Implement edge-sensitive definite-definition/type verification, then typed execution and source lowering for safe outer-scope mutable updates.
 - [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.
