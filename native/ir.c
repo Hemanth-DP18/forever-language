@@ -653,6 +653,7 @@ typedef struct {
     char name[64];
     uint32_t reg;
     int mutable_binding;
+    size_t scope_depth;
 } IRBooleanVariable;
 
 typedef struct {
@@ -814,9 +815,9 @@ static int boolean_primary(IRBooleanCompiler *p, uint32_t *result) {
             return fail(p->error, start, "identifier is too long");
         memcpy(name, p->source + start, length);
         name[length] = '\0';
-        for (size_t i = 0; i < p->variable_count; i++) {
-            if (strcmp(p->variables[i].name, name) == 0) {
-                *result = p->variables[i].reg;
+        for (size_t i = p->variable_count; i > 0; i--) {
+            if (strcmp(p->variables[i - 1].name, name) == 0) {
+                *result = p->variables[i - 1].reg;
                 return 1;
             }
         }
@@ -902,6 +903,7 @@ static void boolean_skip_all_space(IRBooleanCompiler *p) {
 }
 static int boolean_parse_block(IRBooleanCompiler *p) {
     size_t statements = 0;
+    size_t scope_start = p->variable_count;
     if (p->block_depth >= 128)
         return fail(p->error, p->position, "conditional block nesting limit exceeded");
     p->block_depth++;
@@ -920,6 +922,7 @@ static int boolean_parse_block(IRBooleanCompiler *p) {
                 return fail(p->error, p->position, "conditional blocks must not be empty");
             }
             p->position++;
+            p->variable_count = scope_start;
             p->block_depth--;
             return 1;
         }
@@ -987,10 +990,90 @@ static int boolean_parse_block(IRBooleanCompiler *p) {
             end_index = p->count;
             p->storage[jump_index].immediate = (double)end_index;
             statements++;
+        } else if (boolean_keyword(p, "let") || boolean_keyword(p, "var")) {
+            char name[64];
+            size_t start;
+            int mutable_binding = p->source[p->position - 1] == 'r';
+            boolean_skip_space(p);
+            start = p->position;
+            if (!compiler_identifier_start(p->source[p->position])) {
+                p->block_depth--;
+                return fail(p->error, start, "expected Boolean variable name");
+            }
+            while (compiler_identifier_part(p->source[p->position])) p->position++;
+            if (p->position - start >= sizeof(name)) {
+                p->block_depth--;
+                return fail(p->error, start, "identifier is too long");
+            }
+            memcpy(name, p->source + start, p->position - start);
+            name[p->position - start] = '\0';
+            for (size_t i = scope_start; i < p->variable_count; i++) {
+                if (strcmp(p->variables[i].name, name) == 0) {
+                    p->block_depth--;
+                    return fail(p->error, start, "duplicate variable declaration in block");
+                }
+            }
+            if (p->variable_count >= 64) {
+                p->block_depth--;
+                return fail(p->error, start, "Boolean variable limit exceeded");
+            }
+            boolean_skip_space(p);
+            if (p->source[p->position++] != '=') {
+                p->block_depth--;
+                return fail(p->error, p->position - 1, "expected '=' after Boolean variable name");
+            }
+            if (!boolean_or(p, &value) || !boolean_finish_statement(p)) {
+                p->block_depth--;
+                return 0;
+            }
+            (void)snprintf(p->variables[p->variable_count].name,
+                           sizeof(p->variables[p->variable_count].name), "%s", name);
+            p->variables[p->variable_count].reg = value;
+            p->variables[p->variable_count].mutable_binding = mutable_binding;
+            p->variables[p->variable_count].scope_depth = p->block_depth;
+            p->variable_count++;
+            statements++;
+        } else if (compiler_identifier_start(p->source[p->position])) {
+            char name[64];
+            size_t start = p->position, index;
+            while (compiler_identifier_part(p->source[p->position])) p->position++;
+            if (p->position - start >= sizeof(name)) {
+                p->block_depth--;
+                return fail(p->error, start, "identifier is too long");
+            }
+            memcpy(name, p->source + start, p->position - start);
+            name[p->position - start] = '\0';
+            for (index = p->variable_count; index > 0; index--)
+                if (strcmp(p->variables[index - 1].name, name) == 0) break;
+            if (index == 0) {
+                p->block_depth--;
+                return fail(p->error, start, "assignment to unknown Boolean variable");
+            }
+            index--;
+            if (p->variables[index].scope_depth != p->block_depth) {
+                p->block_depth--;
+                return fail(p->error, start,
+                            "assignment to an outer-scope variable inside a conditional is not supported");
+            }
+            if (!p->variables[index].mutable_binding) {
+                p->block_depth--;
+                return fail(p->error, start, "cannot assign to immutable let variable");
+            }
+            boolean_skip_space(p);
+            if (p->source[p->position++] != '=') {
+                p->block_depth--;
+                return fail(p->error, p->position - 1, "expected '=' in Boolean assignment");
+            }
+            if (!boolean_or(p, &value) || !boolean_finish_statement(p)) {
+                p->block_depth--;
+                return 0;
+            }
+            p->variables[index].reg = value;
+            statements++;
         } else {
             p->block_depth--;
             return fail(p->error, p->position,
-                        "conditional blocks support print statements and nested if/else only");
+                        "conditional blocks support Boolean declarations, local assignments, print and nested if/else");
         }
     }
 }
@@ -1056,7 +1139,8 @@ int forever_ir_compile_boolean_program(const char *source,
             memcpy(name, p.source + start, p.position - start);
             name[p.position - start] = '\0';
             for (size_t i = 0; i < p.variable_count; i++)
-                if (strcmp(p.variables[i].name, name) == 0)
+                if (p.variables[i].scope_depth == p.block_depth &&
+                    strcmp(p.variables[i].name, name) == 0)
                     return fail(error, start, "duplicate variable declaration");
             if (p.variable_count >= 64)
                 return fail(error, start, "Boolean variable limit exceeded");
@@ -1068,6 +1152,7 @@ int forever_ir_compile_boolean_program(const char *source,
                            sizeof(p.variables[p.variable_count].name), "%s", name);
             p.variables[p.variable_count].reg = value;
             p.variables[p.variable_count].mutable_binding = mutable_binding;
+            p.variables[p.variable_count].scope_depth = p.block_depth;
             p.variable_count++;
             last = value; have_value = 1;
         } else if (boolean_keyword(&p, "print")) {
@@ -1081,10 +1166,10 @@ int forever_ir_compile_boolean_program(const char *source,
             if (p.position - start >= sizeof(name)) return fail(error, start, "identifier is too long");
             memcpy(name, p.source + start, p.position - start);
             name[p.position - start] = '\0';
-            size_t index;
-            for (index = 0; index < p.variable_count; index++)
-                if (strcmp(p.variables[index].name, name) == 0) break;
-            if (index == p.variable_count) return fail(error, start, "assignment to unknown Boolean variable");
+            size_t index = p.variable_count;
+            while (index > 0 && strcmp(p.variables[index - 1].name, name) != 0) index--;
+            if (index == 0) return fail(error, start, "assignment to unknown Boolean variable");
+            index--;
             if (!p.variables[index].mutable_binding) return fail(error, start, "cannot assign to immutable let variable");
             boolean_skip_space(&p);
             if (p.source[p.position++] != '=') return fail(error, p.position - 1, "expected '=' in Boolean assignment");
