@@ -683,5 +683,50 @@ int main(void) {
                     strstr(error.message, "definitions after control flow") != NULL,
                     "reject register definition after control flow");
     }
+    {
+        ForeverIRInstruction nested_code[] = {
+            {FOREVER_IR_CONST_BOOL, 0, 0, 0, 1.0},
+            {FOREVER_IR_CONST_BOOL, 1, 0, 0, 1.0},
+            {FOREVER_IR_CONST_BOOL, 2, 0, 0, 1.0},
+            {FOREVER_IR_CONST_BOOL, 3, 0, 0, 0.0},
+            {FOREVER_IR_BRANCH_FALSE_BOOL, 0, 0, 0, 10.0},
+            {FOREVER_IR_BRANCH_FALSE_BOOL, 1, 0, 0, 8.0},
+            {FOREVER_IR_PRINT_BOOL, 0, 2, 0, 0.0},
+            {FOREVER_IR_JUMP, 0, 0, 0, 11.0},
+            {FOREVER_IR_PRINT_BOOL, 0, 3, 0, 0.0},
+            {FOREVER_IR_JUMP, 0, 0, 0, 11.0},
+            {FOREVER_IR_PRINT_BOOL, 0, 3, 0, 0.0},
+            {FOREVER_IR_RETURN_BOOL, 0, 0, 0, 0.0}
+        };
+        ForeverIRType nested_types[] = {
+            FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL,
+            FOREVER_IR_TYPE_BOOL, FOREVER_IR_TYPE_BOOL
+        };
+        ForeverIRTypedProgram nested_program = {
+            {FOREVER_IR_VERSION, 4, nested_code, 12}, nested_types, 4
+        };
+        ForeverIRValue nested_result = {FOREVER_IR_TYPE_INVALID, {.boolean = 0}};
+        ForeverIRError nested_error;
+        int nested_prints = 0;
+        ok &= check(forever_ir_verify_typed(&nested_program, &nested_error),
+                    "verify nested forward conditional branches");
+        ok &= check(forever_ir_execute_typed(&nested_program, count_print,
+                    &nested_prints, &nested_result, &nested_error) &&
+                    nested_prints == 1 && nested_result.as.boolean == 1,
+                    "execute nested true/true branch path");
+        nested_code[1].immediate = 0.0;
+        nested_prints = 0;
+        ok &= check(forever_ir_execute_typed(&nested_program, count_print,
+                    &nested_prints, &nested_result, &nested_error) &&
+                    nested_prints == 1 && nested_result.as.boolean == 1,
+                    "execute nested true/false branch path");
+        nested_code[0].immediate = 0.0;
+        nested_code[1].immediate = 1.0;
+        nested_prints = 0;
+        ok &= check(forever_ir_execute_typed(&nested_program, count_print,
+                    &nested_prints, &nested_result, &nested_error) &&
+                    nested_prints == 1 && nested_result.as.boolean == 0,
+                    "execute nested false outer branch path");
+    }
     return ok ? 0 : 1;
 }
