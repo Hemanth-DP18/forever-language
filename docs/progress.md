@@ -313,3 +313,22 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## Native IR v2 post-merge expression lowering (in progress)
+
+- Extended the bounded one-variable F64 merge compiler so the final `print` accepts a numeric expression rather than only the merged variable name.
+- The expression is lowered in the join block with the merged SSA block parameter as its source binding; the return value is the expression result and the printed value matches it.
+- Added positive tests for arithmetic after both an assigning and an unchanged-value branch edge.
+- Updated the public API comment and native subset documentation. Existing source forms remain valid.
+- **Validation status:** source and tests were committed to a feature branch; no C build or GitHub Actions result has yet been observed for this branch.
+- **Still outstanding:** multiple outer variables, BOOL-variable merges, nested/sequential conditionals, and integration with the general statement compiler.
+
+
+## Native IR v2 post-merge expression capacity boundary (in progress)
+
+- Added an exact instruction-capacity boundary test for a conditional merge followed by a multi-operation print expression.
+- The test checks that capacity 10 fails when the generated expression fits but its final print instruction does not, and that capacity 11 succeeds.
+- Failure must leave the output program unpublished (blocks == NULL, block_count == 0); the exact-capacity case verifies the positive boundary.
+- This is regression hardening for the post-merge expression lowering in PR #86, not an expansion of the supported source-language subset.
+- **Validation status:** committed to a follow-up branch; no local C build or GitHub Actions result has yet been observed.
