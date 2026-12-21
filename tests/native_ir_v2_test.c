@@ -16,7 +16,11 @@ static void expect_valid(const ForeverIRV2Program *p) {
 static void expect_invalid(const ForeverIRV2Program *p, const char *message) {
     ForeverIRV2Error error;
     assert(!forever_ir_v2_verify_structure(p, &error));
-    if (strstr(error.message, message) == NULL) {\n        fprintf(stderr, "expected error containing [%s], got [%s] at block %zu\\n",\n                message, error.message, error.block_index);\n        assert(0);\n    }
+    if (strstr(error.message, message) == NULL) {
+        fprintf(stderr, "expected error containing [%s], got [%s] at block %zu\n",
+                message, error.message, error.block_index);
+        assert(0);
+    }
 }
 
 int main(void) {
