@@ -22,5 +22,7 @@ jobs:
         run: make native-test
       - name: Test native numeric compiler, IR verifier and executor
         run: make native-ir-test
+      - name: Test native IR v2 structural verifier
+        run: make native-ir-v2-test
       - name: Check native shared-language conformance
         run: python tests/native_conformance.py ./build/forever-native
