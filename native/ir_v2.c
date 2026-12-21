@@ -447,8 +447,7 @@ int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
                 ins->op == FOREVER_IR_V2_MUL_F64 || ins->op == FOREVER_IR_V2_DIV_F64 ||
                 ins->op == FOREVER_IR_V2_EQ_F64 || ins->op == FOREVER_IR_V2_NE_F64 ||
                 ins->op == FOREVER_IR_V2_LT_F64 || ins->op == FOREVER_IR_V2_LE_F64 ||
-                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64 ||
-                ins->op == FOREVER_IR_V2_AND_BOOL || ins->op == FOREVER_IR_V2_OR_BOOL {
+                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64) {
                 if (!v2_use_available(ins->lhs, i, order, def_block, def_order, dom, words) ||
                     !v2_use_available(ins->rhs, i, order, def_block, def_order, dom, words)) {
                     free(def_block); free(def_order); free(types); free(dom);
