@@ -335,18 +335,17 @@ int main(void) {
         assert(expression_count == 3);
         assert(expression_value == 4 && next_value == 5);
         {
-            const ForeverIRV2Instruction entry_and_expression[] = {
-                {FOREVER_IR_V2_CONST_F64, 0, 0, 0, 5.0},
-                {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 9.0},
-                {FOREVER_IR_V2_CONST_F64, 2, 0, 0, 2.0},
-                {FOREVER_IR_V2_MUL_F64, 3, 1, 2, 0.0},
-                {FOREVER_IR_V2_ADD_F64, 4, 0, 3, 0.0}
-            };
+            ForeverIRV2Instruction all_code[34];
+            all_code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 0, 0, 0, 5.0};
+            all_code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 9.0};
+            memcpy(all_code + 2, expression_code, expression_count * sizeof(*expression_code));
             const ForeverIRV2Block blocks[] = {
-                {1, NULL, 0, entry_and_expression, 5,
-                 {FOREVER_IR_V2_RETURN_F64, 4, 0, 0}}
+                {1, NULL, 0, all_code, expression_count + 2,
+                 {FOREVER_IR_V2_RETURN_F64, expression_value, 0, 0}}
             };
-            const ForeverIRV2Program program = {FOREVER_IR_V2_VERSION, 5, blocks, 1};
+            const ForeverIRV2Program program = {
+                FOREVER_IR_V2_VERSION, next_value, blocks, 1
+            };
             ForeverIRV2Value result;
             assert(forever_ir_v2_verify(&program, &expression_error));
             assert(forever_ir_v2_execute(&program, NULL, NULL, 20,
