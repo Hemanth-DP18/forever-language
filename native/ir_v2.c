@@ -506,3 +506,123 @@ int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
     free(def_block); free(def_order); free(types); free(dom);
     return 1;
 }
+
+int forever_ir_v2_execute(const ForeverIRV2Program *p,
+                          ForeverIRV2PrintFn print_fn, void *print_context,
+                          size_t max_steps, ForeverIRV2Value *result,
+                          ForeverIRV2Error *error) {
+    ForeverIRV2Value *values;
+    size_t block_index = 0, steps = 0;
+    uint32_t predecessor_id = UINT32_MAX;
+
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!result) return v2_fail(error, 0, "result pointer is null");
+    if (max_steps == 0) return v2_fail(error, 0, "execution step limit must be greater than zero");
+    if (!forever_ir_v2_verify(p, error)) return 0;
+
+    values = (ForeverIRV2Value *)calloc(p->value_count, sizeof(*values));
+    if (!values) return v2_fail(error, 0, "out of memory executing IR v2");
+
+    for (;;) {
+        const ForeverIRV2Block *block = &p->blocks[block_index];
+
+        /* Materialize each phi-like block parameter from the edge just taken. */
+        if (predecessor_id != UINT32_MAX) {
+            for (size_t i = 0; i < block->parameter_count; ++i) {
+                const ForeverIRV2BlockParameter *param = &block->parameters[i];
+                size_t k;
+                for (k = 0; k < param->incoming_count; ++k)
+                    if (param->incoming[k].predecessor_block_id == predecessor_id) break;
+                if (k == param->incoming_count) {
+                    free(values);
+                    return v2_fail(error, block_index, "missing runtime block parameter input");
+                }
+                values[param->value_id] = values[param->incoming[k].value_id];
+            }
+        }
+
+        for (size_t i = 0; i < block->instruction_count; ++i) {
+            const ForeverIRV2Instruction *ins = &block->instructions[i];
+            if (steps >= max_steps) {
+                free(values);
+                return v2_fail(error, block_index, "execution step limit exceeded");
+            }
+            steps++;
+            switch (ins->op) {
+                case FOREVER_IR_V2_CONST_F64:
+                    values[ins->dst].type = FOREVER_IR_V2_TYPE_F64;
+                    values[ins->dst].as.f64 = ins->immediate;
+                    break;
+                case FOREVER_IR_V2_CONST_BOOL:
+                    values[ins->dst].type = FOREVER_IR_V2_TYPE_BOOL;
+                    values[ins->dst].as.boolean = ins->immediate != 0.0;
+                    break;
+                case FOREVER_IR_V2_ADD_F64:
+                case FOREVER_IR_V2_SUB_F64:
+                case FOREVER_IR_V2_MUL_F64:
+                case FOREVER_IR_V2_DIV_F64: {
+                    double lhs = values[ins->lhs].as.f64;
+                    double rhs = values[ins->rhs].as.f64;
+                    double value;
+                    if (ins->op == FOREVER_IR_V2_DIV_F64 && rhs == 0.0) {
+                        free(values);
+                        return v2_fail(error, block_index, "division by zero");
+                    }
+                    if (ins->op == FOREVER_IR_V2_ADD_F64) value = lhs + rhs;
+                    else if (ins->op == FOREVER_IR_V2_SUB_F64) value = lhs - rhs;
+                    else if (ins->op == FOREVER_IR_V2_MUL_F64) value = lhs * rhs;
+                    else value = lhs / rhs;
+                    if (!isfinite(value)) {
+                        free(values);
+                        return v2_fail(error, block_index, "non-finite arithmetic result");
+                    }
+                    values[ins->dst].type = FOREVER_IR_V2_TYPE_F64;
+                    values[ins->dst].as.f64 = value;
+                    break;
+                }
+                case FOREVER_IR_V2_EQ_F64:
+                    values[ins->dst].type = FOREVER_IR_V2_TYPE_BOOL;
+                    values[ins->dst].as.boolean =
+                        values[ins->lhs].as.f64 == values[ins->rhs].as.f64;
+                    break;
+                case FOREVER_IR_V2_NOT_BOOL:
+                    values[ins->dst].type = FOREVER_IR_V2_TYPE_BOOL;
+                    values[ins->dst].as.boolean = !values[ins->lhs].as.boolean;
+                    break;
+                case FOREVER_IR_V2_PRINT_F64:
+                case FOREVER_IR_V2_PRINT_BOOL:
+                    if (!print_fn) {
+                        free(values);
+                        return v2_fail(error, block_index, "print requires a host callback");
+                    }
+                    if (!print_fn(&values[ins->lhs], print_context)) {
+                        free(values);
+                        return v2_fail(error, block_index, "print callback failed");
+                    }
+                    break;
+                default:
+                    free(values);
+                    return v2_fail(error, block_index, "unknown IR v2 instruction during execution");
+            }
+        }
+
+        if (steps >= max_steps) {
+            free(values);
+            return v2_fail(error, block_index, "execution step limit exceeded");
+        }
+        steps++;
+        const ForeverIRV2Terminator *term = &block->terminator;
+        if (term->kind == FOREVER_IR_V2_RETURN_F64 ||
+            term->kind == FOREVER_IR_V2_RETURN_BOOL) {
+            *result = values[term->value_id];
+            free(values);
+            return 1;
+        }
+        predecessor_id = block->id;
+        if (term->kind == FOREVER_IR_V2_JUMP)
+            block_index = v2_find_block(p, term->true_target);
+        else
+            block_index = v2_find_block(p, values[term->value_id].as.boolean ?
+                                        term->true_target : term->false_target);
+    }
+}
