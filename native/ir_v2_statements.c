@@ -199,6 +199,11 @@ int forever_ir_v2_compile_statements(
         if (expression_begin >= expression_end)
             { statement_fail(error, start, "statement requires an expression"); goto fail; }
 
+        if (instruction_count >= capacity) {
+            statement_fail(error, start, "IR v2 statement instruction buffer is too small");
+            goto fail;
+        }
+
         {
             size_t expression_length = (size_t)(expression_end - expression_begin);
             char *expression = (char *)malloc(expression_length + 1);
