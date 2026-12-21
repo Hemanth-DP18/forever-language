@@ -169,3 +169,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added `tests/native_ir_v2_test.c` with a valid two-way merge and negative cases for duplicate block IDs, unknown targets, missing predecessor inputs, duplicate predecessor inputs, unreachable blocks and invalid terminators.
 - Added `make native-ir-v2-test` and a dedicated GitHub Actions step. CI evidence is pending until the new workflow run completes.
 - **Not implemented:** edge-sensitive dominance/availability, type compatibility, v2 execution, source lowering, or enabling outer-scope mutation. The verifier intentionally does not claim these properties yet.
+
+
+## Follow-up implementation — IR v2 edge-sensitive verifier (2026-12-21)
+
+- Added `forever_ir_v2_verify`, retaining `forever_ir_v2_verify_structure` as the first independent validation pass.
+- The full verifier computes block dominators and checks same-block instruction order plus cross-block dominance for all uses.
+- Block-parameter incoming values are checked at the end of their named predecessor edge, with exact static type matching.
+- Static types are checked for F64 arithmetic, F64 equality to BOOL, Boolean NOT, print operations, branch conditions and return terminators.
+- Added tests for a valid merge, branch-input type mismatch, sibling-branch value leakage, and use-before-definition within a block.
+- CI validation is pending for this increment. IR v2 execution and source lowering remain unimplemented; IR v1 and its existing source restrictions remain unchanged.
