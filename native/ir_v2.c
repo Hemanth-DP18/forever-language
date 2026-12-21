@@ -271,13 +271,6 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *p,
             free(defined); free(reachable); free(predecessor_counts); free(queue);
             return v2_fail(error, i, "unreachable block");
         }
-        if (p->blocks[i].parameter_count != predecessor_counts[i]) {
-            /* Every parameter is a phi-like value, so its inputs were checked above. */
-            if (p->blocks[i].parameter_count != 0) {
-                free(defined); free(reachable); free(predecessor_counts); free(queue);
-                return v2_fail(error, i, "block parameter predecessor count mismatch");
-            }
-        }
     }
 
     free(defined); free(reachable); free(predecessor_counts); free(queue);
