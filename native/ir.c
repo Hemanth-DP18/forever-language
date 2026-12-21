@@ -1088,7 +1088,6 @@ int forever_ir_compile_boolean_program(const char *source,
     IRBooleanCompiler p = {0};
     uint32_t last = 0;
     int have_value = 0;
-    int conditional_seen = 0;
     if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (out_program) memset(out_program, 0, sizeof(*out_program));
     if (!source || !storage || !capacity || !type_storage || !out_program)
@@ -1102,7 +1101,6 @@ int forever_ir_compile_boolean_program(const char *source,
         uint32_t value = 0;
         boolean_skip_statement_separators(&p);
         if (!p.source[p.position]) break;
-        if (conditional_seen) return fail(error, p.position, "if/else must be the final statement in this compiler subset");
         if (boolean_keyword(&p, "if")) {
             uint32_t condition = 0;
             size_t branch_index, jump_index, else_index, end_index;
@@ -1125,7 +1123,7 @@ int forever_ir_compile_boolean_program(const char *source,
             if (!boolean_parse_block(&p)) return 0;
             end_index = p.count;
             p.storage[jump_index].immediate = (double)end_index;
-            last = condition; have_value = 1; conditional_seen = 1;
+            last = condition; have_value = 1;
             if (!boolean_finish_statement(&p)) return 0;
         } else if (boolean_keyword(&p, "let") || boolean_keyword(&p, "var")) {
             int mutable_binding = p.source[p.position - 1] == 'r';
