@@ -442,11 +442,11 @@ This file records durable language and implementation decisions. New records are
 
 ## ADR-0044 — Provide one typed IR v2 expression-fragment entry point
 
-- **Status:** Implemented; CI validation pending
+- **Status:** Implemented and CI-validated
 - **Date:** 2026-12-21
 - **Decision:** Add `forever_ir_v2_compile_typed_expression_with_bindings` as a single dispatch API over the existing F64 and BOOL binding-aware parsers.
 - **Reason:** A future statement compiler should resolve all visible names through one typed environment instead of having to guess expression type or duplicate parser selection logic.
 - **Behavior:** The dispatcher accepts mixed F64/BOOL bindings, reports the expression result type, and copies generated instructions from private scratch storage only after one parser succeeds. A failed parser attempt cannot leak partial instructions into caller storage.
 - **Compatibility:** Existing F64 and BOOL fragment APIs and IR v1/IR v2 layouts remain unchanged. The new API is additive.
 - **Limits:** It compiles expressions only. It does not add declarations, assignments, print statements, source-level branches or block-parameter construction.
-- **Validation:** Tests verify and execute numeric and mixed Boolean expressions and confirm that a failed compilation leaves caller storage unchanged. Full CI evidence is tracked by the implementation PR.
+- **Validation:** Tests verify and execute numeric and mixed Boolean expressions and confirm that a failed compilation leaves caller storage unchanged. GitHub Actions runs 50820765503 and 50820785481 passed on the PR head, including the native IR v2 test target and shared-language conformance.
