@@ -323,3 +323,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Updated the public API comment and native subset documentation. Existing source forms remain valid.
 - **Validation status:** source and tests were committed to a feature branch; no C build or GitHub Actions result has yet been observed for this branch.
 - **Still outstanding:** multiple outer variables, BOOL-variable merges, nested/sequential conditionals, and integration with the general statement compiler.
+
+
+## Native IR v2 branch-merge edge-case coverage
+
+- Expanded the one-variable F64 branch-merge tests to exercise conditions that read the pre-branch binding, arithmetic expressions in both branch assignments, and parenthesized arithmetic after the join.
+- Added runtime coverage for both outcomes of a value-dependent condition, plus the case where both predecessor edges carry the unchanged initial SSA value.
+- Consolidated rejection checks for type-changing assignments, non-Boolean conditions, unknown final identifiers, and assignments to a different variable. Each failure must leave the output program unpublished and provide a diagnostic.
+- This is test coverage only; it does not extend the source grammar or add multiple-variable/BOOL merges.
+- **Validation:** no local C build or GitHub Actions result has been observed for this branch; no test pass is claimed.
