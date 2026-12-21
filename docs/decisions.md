@@ -334,3 +334,14 @@ This file records durable language and implementation decisions. New records are
 - **Limits:** Assignment to an outer-scope binding inside a conditional block is rejected. Block locals are unavailable in sibling branches and after the block. The bounded Boolean compiler still accepts one final top-level conditional and does not implement general branch result expressions.
 - **Validation:** Native IR tests cover block-local immutable declarations, mutable local reassignment, shadowing, rejected outer-scope mutation, and rejected cross-branch local leakage. GitHub Actions run **1652** passed the configured full workflow for PR #67.
 - **Compatibility:** Existing IR v1 opcodes and compiler function signatures are unchanged; the Python reference interpreter and standalone native source parser are untouched.
+
+
+## ADR-0035 — Continue Boolean source programs after conditional joins
+
+- **Status:** Accepted
+- **Date:** 2026-12-21
+- **Decision:** Remove the requirement that a top-level conditional be the final statement in the typed Boolean IR source compiler. Ordinary top-level declarations, assignments, print statements, and further conditionals may follow a completed `if/else` join.
+- **Reason:** Both branches of the bounded conditional lowering converge at a forward join instruction. Subsequent instructions execute after either branch and can safely define new SSA registers. Existing outer bindings are unchanged by branch-local statements; conditional mutation of outer bindings remains rejected until a merge representation is designed.
+- **Limits:** Block-local names do not escape their block. Branch-produced values are not merged, and outer-scope mutation inside branches remains unsupported.
+- **Validation:** Tests cover print after a conditional, declarations and reassignment after a conditional, sequential top-level conditionals, and rejection of block-local leakage. GitHub Actions run **1663** passed the configured full workflow for PR #68.
+- **Compatibility:** No IR v1 opcode values or public compiler signatures changed.
