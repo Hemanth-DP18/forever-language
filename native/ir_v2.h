@@ -93,6 +93,10 @@ typedef struct {
 int forever_ir_v2_verify_structure(const ForeverIRV2Program *program,
                                    ForeverIRV2Error *error);
 
+/* Verify SSA availability along predecessor edges and all static operand types. */
+int forever_ir_v2_verify(const ForeverIRV2Program *program,
+                         ForeverIRV2Error *error);
+
 #ifdef __cplusplus
 }
 #endif
