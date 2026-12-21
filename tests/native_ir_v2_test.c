@@ -4,6 +4,21 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct { size_t calls; double last_f64; int last_bool; } PrintState;
+
+static int capture_print(const ForeverIRV2Value *value, void *context) {
+    PrintState *state = (PrintState *)context;
+    state->calls++;
+    if (value->type == FOREVER_IR_V2_TYPE_F64) state->last_f64 = value->as.f64;
+    else state->last_bool = value->as.boolean;
+    return 1;
+}
+
+static int reject_print(const ForeverIRV2Value *value, void *context) {
+    (void)value; (void)context;
+    return 0;
+}
+
 static void expect_valid(const ForeverIRV2Program *p) {
     ForeverIRV2Error error;
     if (!forever_ir_v2_verify_structure(p, &error)) {
@@ -158,6 +173,73 @@ int main(void) {
         assert(strstr(error.message, "not available on this path") != NULL);
     }
 
-    puts("native IR v2 structural and typed verifier tests passed");
+
+    {
+        const ForeverIRV2Instruction false_entry[] = {
+            {FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, 0.0},
+            {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 10.0},
+            {FOREVER_IR_V2_CONST_F64, 2, 0, 0, 20.0}
+        };
+        const ForeverIRV2Block blocks[] = {
+            {1, NULL, 0, false_entry, 3, {FOREVER_IR_V2_BRANCH_BOOL, 0, 10, 20}},
+            {10, NULL, 0, NULL, 0, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+            {20, NULL, 0, NULL, 0, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+            {30, merge_param, 1, NULL, 0, {FOREVER_IR_V2_RETURN_F64, 3, 0, 0}}
+        };
+        const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 4, blocks, 4};
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        assert(forever_ir_v2_execute(&good, NULL, NULL, 20, &result, &error));
+        assert(result.type == FOREVER_IR_V2_TYPE_F64 && result.as.f64 == 10.0);
+        assert(forever_ir_v2_execute(&p, NULL, NULL, 20, &result, &error));
+        assert(result.type == FOREVER_IR_V2_TYPE_F64 && result.as.f64 == 20.0);
+    }
+    {
+        const ForeverIRV2Instruction code[] = {
+            {FOREVER_IR_V2_CONST_F64, 0, 0, 0, 42.5},
+            {FOREVER_IR_V2_PRINT_F64, 0, 0, 0, 0.0}
+        };
+        const ForeverIRV2Block blocks[] = {
+            {1, NULL, 0, code, 2, {FOREVER_IR_V2_RETURN_F64, 0, 0, 0}}
+        };
+        const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 1, blocks, 1};
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        PrintState state = {0, 0.0, 0};
+        assert(forever_ir_v2_execute(&p, capture_print, &state, 10, &result, &error));
+        assert(state.calls == 1 && state.last_f64 == 42.5);
+        assert(!forever_ir_v2_execute(&p, NULL, NULL, 10, &result, &error));
+        assert(strstr(error.message, "host callback") != NULL);
+        assert(!forever_ir_v2_execute(&p, reject_print, NULL, 10, &result, &error));
+        assert(strstr(error.message, "callback failed") != NULL);
+    }
+    {
+        const ForeverIRV2Block blocks[] = {
+            {1, NULL, 0, NULL, 0, {FOREVER_IR_V2_JUMP, 0, 2, 0}},
+            {2, NULL, 0, NULL, 0, {FOREVER_IR_V2_JUMP, 0, 2, 0}}
+        };
+        const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 1, blocks, 2};
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        assert(!forever_ir_v2_execute(&p, NULL, NULL, 3, &result, &error));
+        assert(strstr(error.message, "step limit") != NULL);
+    }
+    {
+        const ForeverIRV2Instruction divide_zero[] = {
+            {FOREVER_IR_V2_CONST_F64, 0, 0, 0, 9.0},
+            {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 0.0},
+            {FOREVER_IR_V2_DIV_F64, 2, 0, 1, 0.0}
+        };
+        const ForeverIRV2Block blocks[] = {
+            {1, NULL, 0, divide_zero, 3, {FOREVER_IR_V2_RETURN_F64, 2, 0, 0}}
+        };
+        const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 3, blocks, 1};
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        assert(!forever_ir_v2_execute(&p, NULL, NULL, 10, &result, &error));
+        assert(strstr(error.message, "division by zero") != NULL);
+    }
+
+    puts("native IR v2 verifier and executor tests passed");
     return 0;
 }
