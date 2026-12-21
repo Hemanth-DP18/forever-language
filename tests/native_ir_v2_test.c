@@ -424,6 +424,47 @@ int main(void) {
         assert(expression_count == 0);
     }
 
+
+    {
+        const ForeverIRV2SourceBinding bindings[] = {
+            {"x", 0, FOREVER_IR_V2_TYPE_F64},
+            {"y", 1, FOREVER_IR_V2_TYPE_F64},
+            {"enabled", 2, FOREVER_IR_V2_TYPE_BOOL}
+        };
+        ForeverIRV2Instruction expression_code[64];
+        size_t expression_count = 0;
+        uint32_t expression_value = 0, next_value = 0;
+        ForeverIRV2Error expression_error;
+        assert(forever_ir_v2_compile_bool_expression_with_bindings(
+            "enabled && (x + 1.0 <= y * 2) && !(x == y)",
+            bindings, 3, 3, expression_code, 64, &expression_count,
+            &expression_value, &next_value, &expression_error));
+        {
+            ForeverIRV2Instruction all_code[68];
+            all_code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 0, 0, 0, 2.0};
+            all_code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 2.0};
+            all_code[2] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_BOOL, 2, 0, 0, 1.0};
+            memcpy(all_code + 3, expression_code, expression_count * sizeof(*expression_code));
+            const ForeverIRV2Block blocks[] = {
+                {1, NULL, 0, all_code, expression_count + 3,
+                 {FOREVER_IR_V2_RETURN_BOOL, expression_value, 0, 0}}
+            };
+            const ForeverIRV2Program program = {
+                FOREVER_IR_V2_VERSION, next_value, blocks, 1
+            };
+            ForeverIRV2Value result;
+            assert(forever_ir_v2_verify(&program, &expression_error));
+            assert(forever_ir_v2_execute(&program, NULL, NULL, 64, &result, &expression_error));
+            assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
+        }
+        assert(!forever_ir_v2_compile_bool_expression_with_bindings(
+            "x && true", bindings, 3, 3, expression_code, 64,
+            &expression_count, &expression_value, &next_value, &expression_error));
+        assert(!forever_ir_v2_compile_bool_expression_with_bindings(
+            "x < ", bindings, 3, 3, expression_code, 64,
+            &expression_count, &expression_value, &next_value, &expression_error));
+    }
+
     puts("native IR v2 verifier and executor tests passed");
     return 0;
 }
