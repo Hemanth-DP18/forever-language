@@ -199,3 +199,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - PR #72 (typed IR v2 executor) merged as `e98848c54bd2dd62a129a3ec274f2c722b5c4df5`; run **1722** passed.
 - The low-level IR v2 can now validate and execute branch-produced merged values. The existing source compiler has not yet been migrated to emit IR v2; its outer-scope branch assignment restriction remains intentional.
 - Next gate: implement and test source lowering for mutable outer-scope assignments, including nested branches and unchanged-value fall-through paths, before removing that restriction.
+
+
+## Follow-up implementation — IR v2 comparison and Boolean operators (PR #73)
+
+- Added stable additive IR v2 opcodes for numeric inequality and ordering comparisons (`!=`, `<`, `<=`, `>`, `>=`) plus Boolean AND/OR. Existing opcode values and all IR v1 interfaces remain unchanged.
+- Extended structural operand validation, global SSA definition checks, dominance/availability checks, and static typing. Comparisons consume F64 and produce BOOL; AND/OR consume and produce BOOL.
+- Extended the typed executor with the new comparisons and Boolean operations.
+- Added regression tests for all six numeric comparison operators and Boolean AND/OR execution.
+- PR #73 is awaiting the GitHub Actions result; no passing CI claim is made yet.
+- This closes an IR v2 expression-capability gap before source lowering. It does not enable outer-scope branch assignments in `.fr`; the source compiler still requires a separate CFG/SSA lowering migration.
