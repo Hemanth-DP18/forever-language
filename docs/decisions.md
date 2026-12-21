@@ -489,3 +489,14 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Additive API and source file; existing IR v1 and IR v2 APIs and existing source compiler behavior remain unchanged.
 - **Limitations:** Only one outer F64 variable is supported; both branches must assign it; no BOOL variable merge, unchanged-value edge, multiple variables, branch-local declarations, nested/sequential conditionals, missing else, or general statement integration is claimed.
 - **Validation:** Added true/false execution cases, predecessor-coverage assertions and negative tests. GitHub Actions is authoritative; branch validation is pending.
+
+
+## ADR-0048 — Preserve an outer F64 value on an unchanged conditional edge
+
+- **Status:** Proposed; implementation and CI validation in progress
+- **Date:** 2026-12-21
+- **Decision:** In the bounded forever_ir_v2_compile_if_else_merge_f64 source form, allow either branch body to be empty. For an empty branch, use the pre-conditional SSA value as that predecessor's incoming value for the existing typed F64 join parameter.
+- **Reason:** A source conditional must preserve a mutable binding on a path that does not assign it. This is the smallest backward-compatible extension of the first branch-merge slice.
+- **Compatibility:** The public function signature and IR layouts are unchanged. Existing source forms where both branches assign remain valid. The change is limited to the separate IR v2 merge compiler.
+- **Limits:** Exactly one outer F64 variable, one if/else and a final print remain required. This does not add multiple variables, BOOL merging, nested/sequential control flow, branch-local declarations or integration with the ordinary statement compiler.
+- **Validation:** Added execution tests for both choices of unchanged branch. CI is authoritative; status remains in progress until the full workflow passes.
