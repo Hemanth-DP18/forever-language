@@ -218,3 +218,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - GitHub Actions run **1738** completed with conclusion **success**. All configured workflow steps passed, including native IR v2 tests.
 - IR v2 now has full numeric comparison operators and Boolean AND/OR alongside NOT, with matching static verification and execution.
 - Next: introduce a source-level CFG/SSA lowering layer that maps `.fr` variables to current SSA values and emits block parameters at joins. Preserve IR v1 and keep branch mutation rejected until the new source API has full nested/multiple-variable/fall-through tests.
+
+
+## Native IR v2 source-expression lowering (PR in progress)
+
+- Added `forever_ir_v2_compile_expression`, a source-facing entry point that reuses the existing numeric and Boolean expression parsers and translates their typed IR v1 instructions into IR v2.
+- Numeric arithmetic and Boolean expressions (comparisons, NOT, AND and OR) lower to a single-block IR v2 program with a typed return terminator.
+- Added tests that verify and execute arithmetic, nested Boolean/comparison expressions, malformed source and insufficient output capacity.
+- Updated the native Makefile target so the IR v2 test executable links the v1 parser, v2 verifier/executor and new lowering module.
+- Scope is intentionally limited to expressions. Statements, variable environments and conditional CFG/SSA lowering are still outstanding; outer-scope branch mutation remains rejected in the existing source compiler.
+- CI result is pending until the PR workflow completes.
