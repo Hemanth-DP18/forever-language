@@ -181,7 +181,10 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *p,
                     break;
                 case FOREVER_IR_V2_ADD_F64: case FOREVER_IR_V2_SUB_F64:
                 case FOREVER_IR_V2_MUL_F64: case FOREVER_IR_V2_DIV_F64:
-                case FOREVER_IR_V2_EQ_F64:
+                case FOREVER_IR_V2_EQ_F64: case FOREVER_IR_V2_NE_F64:
+                case FOREVER_IR_V2_LT_F64: case FOREVER_IR_V2_LE_F64:
+                case FOREVER_IR_V2_GT_F64: case FOREVER_IR_V2_GE_F64:
+                case FOREVER_IR_V2_AND_BOOL: case FOREVER_IR_V2_OR_BOOL:
                     if (ins->lhs >= p->value_count || ins->rhs >= p->value_count) {
                         free(defined); free(reachable); free(predecessor_counts); free(queue);
                         return v2_fail(error, i, "instruction operand is out of range");
@@ -222,7 +225,10 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *p,
             const ForeverIRV2Instruction *ins = &b->instructions[j];
             if (ins->op == FOREVER_IR_V2_ADD_F64 || ins->op == FOREVER_IR_V2_SUB_F64 ||
                 ins->op == FOREVER_IR_V2_MUL_F64 || ins->op == FOREVER_IR_V2_DIV_F64 ||
-                ins->op == FOREVER_IR_V2_EQ_F64) {
+                ins->op == FOREVER_IR_V2_EQ_F64 || ins->op == FOREVER_IR_V2_NE_F64 ||
+                ins->op == FOREVER_IR_V2_LT_F64 || ins->op == FOREVER_IR_V2_LE_F64 ||
+                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64 ||
+                ins->op == FOREVER_IR_V2_AND_BOOL || ins->op == FOREVER_IR_V2_OR_BOOL {
                 if (!defined[ins->lhs] || !defined[ins->rhs]) {
                     free(defined); free(reachable); free(predecessor_counts); free(queue);
                     return v2_fail(error, i, "instruction references an undefined value");
@@ -343,7 +349,11 @@ int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
                 case FOREVER_IR_V2_MUL_F64: case FOREVER_IR_V2_DIV_F64:
                     type = FOREVER_IR_V2_TYPE_F64; break;
                 case FOREVER_IR_V2_CONST_BOOL:
-                case FOREVER_IR_V2_EQ_F64: case FOREVER_IR_V2_NOT_BOOL:
+                case FOREVER_IR_V2_EQ_F64: case FOREVER_IR_V2_NE_F64:
+                case FOREVER_IR_V2_LT_F64: case FOREVER_IR_V2_LE_F64:
+                case FOREVER_IR_V2_GT_F64: case FOREVER_IR_V2_GE_F64:
+                case FOREVER_IR_V2_NOT_BOOL: case FOREVER_IR_V2_AND_BOOL:
+                case FOREVER_IR_V2_OR_BOOL:
                     type = FOREVER_IR_V2_TYPE_BOOL; break;
                 case FOREVER_IR_V2_PRINT_F64: case FOREVER_IR_V2_PRINT_BOOL:
                     continue;
@@ -436,7 +446,10 @@ int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
             size_t order = j + 1u;
             if (ins->op == FOREVER_IR_V2_ADD_F64 || ins->op == FOREVER_IR_V2_SUB_F64 ||
                 ins->op == FOREVER_IR_V2_MUL_F64 || ins->op == FOREVER_IR_V2_DIV_F64 ||
-                ins->op == FOREVER_IR_V2_EQ_F64) {
+                ins->op == FOREVER_IR_V2_EQ_F64 || ins->op == FOREVER_IR_V2_NE_F64 ||
+                ins->op == FOREVER_IR_V2_LT_F64 || ins->op == FOREVER_IR_V2_LE_F64 ||
+                ins->op == FOREVER_IR_V2_GT_F64 || ins->op == FOREVER_IR_V2_GE_F64 ||
+                ins->op == FOREVER_IR_V2_AND_BOOL || ins->op == FOREVER_IR_V2_OR_BOOL {
                 if (!v2_use_available(ins->lhs, i, order, def_block, def_order, dom, words) ||
                     !v2_use_available(ins->rhs, i, order, def_block, def_order, dom, words)) {
                     free(def_block); free(def_order); free(types); free(dom);
