@@ -17,7 +17,7 @@ native-ir-test:
 
 native-ir-v2-test:
 	mkdir -p build
-	$(CC) $(CFLAGS) native/ir.c native/ir_v2.c native/ir_v2_source.c native/ir_v2_expression_env.c native/ir_v2_bool_expression_env.c native/ir_v2_typed_expression_env.c native/ir_v2_statements.c tests/native_ir_v2_test.c -o build/native-ir-v2-test
+	$(CC) $(CFLAGS) native/ir.c native/ir_v2.c native/ir_v2_source.c native/ir_v2_expression_env.c native/ir_v2_bool_expression_env.c native/ir_v2_typed_expression_env.c native/ir_v2_statements.c native/ir_v2_if_else.c tests/native_ir_v2_test.c tests/native_ir_v2_cfg_test.c -o build/native-ir-v2-test
 	./build/native-ir-v2-test
 
 clean:
