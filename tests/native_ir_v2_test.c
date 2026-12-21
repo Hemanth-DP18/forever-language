@@ -240,6 +240,47 @@ int main(void) {
         assert(strstr(error.message, "division by zero") != NULL);
     }
 
+    {
+        const ForeverIRV2Opcode comparisons[] = {
+            FOREVER_IR_V2_EQ_F64, FOREVER_IR_V2_NE_F64,
+            FOREVER_IR_V2_LT_F64, FOREVER_IR_V2_LE_F64,
+            FOREVER_IR_V2_GT_F64, FOREVER_IR_V2_GE_F64
+        };
+        const int expected[] = {0, 1, 1, 1, 0, 0};
+        for (size_t i = 0; i < sizeof(comparisons) / sizeof(comparisons[0]); ++i) {
+            const ForeverIRV2Instruction code[] = {
+                {FOREVER_IR_V2_CONST_F64, 0, 0, 0, 2.0},
+                {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 3.0},
+                {comparisons[i], 2, 0, 1, 0.0}
+            };
+            const ForeverIRV2Block blocks[] = {
+                {1, NULL, 0, code, 3, {FOREVER_IR_V2_RETURN_BOOL, 2, 0, 0}}
+            };
+            const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 3, blocks, 1};
+            ForeverIRV2Value result;
+            ForeverIRV2Error error;
+            assert(forever_ir_v2_execute(&p, NULL, NULL, 10, &result, &error));
+            assert(result.type == FOREVER_IR_V2_TYPE_BOOL);
+            assert(result.as.boolean == expected[i]);
+        }
+    }
+    {
+        const ForeverIRV2Instruction code[] = {
+            {FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, 1.0},
+            {FOREVER_IR_V2_CONST_BOOL, 1, 0, 0, 0.0},
+            {FOREVER_IR_V2_AND_BOOL, 2, 0, 1, 0.0},
+            {FOREVER_IR_V2_OR_BOOL, 3, 0, 1, 0.0},
+            {FOREVER_IR_V2_NOT_BOOL, 4, 1, 0, 0.0}
+        };
+        const ForeverIRV2Block blocks[] = {
+            {1, NULL, 0, code, 5, {FOREVER_IR_V2_RETURN_BOOL, 3, 0, 0}}
+        };
+        const ForeverIRV2Program p = {FOREVER_IR_V2_VERSION, 5, blocks, 1};
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        assert(forever_ir_v2_execute(&p, NULL, NULL, 10, &result, &error));
+        assert(result.type == FOREVER_IR_V2_TYPE_BOOL && result.as.boolean == 1);
+    }
     puts("native IR v2 verifier and executor tests passed");
     return 0;
 }

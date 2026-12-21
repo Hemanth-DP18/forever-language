@@ -26,7 +26,15 @@ typedef enum {
     FOREVER_IR_V2_EQ_F64 = 7,
     FOREVER_IR_V2_NOT_BOOL = 8,
     FOREVER_IR_V2_PRINT_F64 = 9,
-    FOREVER_IR_V2_PRINT_BOOL = 10
+    FOREVER_IR_V2_PRINT_BOOL = 10,
+    /* Additive opcodes: existing v2 numeric values remain stable. */
+    FOREVER_IR_V2_NE_F64 = 11,
+    FOREVER_IR_V2_LT_F64 = 12,
+    FOREVER_IR_V2_LE_F64 = 13,
+    FOREVER_IR_V2_GT_F64 = 14,
+    FOREVER_IR_V2_GE_F64 = 15,
+    FOREVER_IR_V2_AND_BOOL = 16,
+    FOREVER_IR_V2_OR_BOOL = 17
 } ForeverIRV2Opcode;
 
 typedef struct {
