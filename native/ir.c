@@ -141,8 +141,12 @@ bad_branch_reg:
         unsigned char *state = incoming + i * r;
         size_t successors[2], successor_count = 0;
         if (!seen[i]) {
+            int follows_return = i > 0 &&
+                (program->instructions[i - 1].op == FOREVER_IR_RETURN_F64 ||
+                 program->instructions[i - 1].op == FOREVER_IR_RETURN_BOOL);
             free(incoming); free(seen); free(defined);
-            return fail(error, i, "unreachable instruction");
+            return fail(error, i, follows_return ?
+                        "instruction appears after return" : "unreachable instruction");
         }
         switch (ins->op) {
             case FOREVER_IR_BRANCH_FALSE_BOOL:
