@@ -659,6 +659,7 @@ typedef struct {
     const char *source;
     size_t position;
     size_t depth;
+    size_t block_depth;
     ForeverIRInstruction *storage;
     size_t capacity;
     size_t count;
@@ -899,20 +900,99 @@ static void boolean_skip_all_space(IRBooleanCompiler *p) {
            p->source[p->position] == '\r' || p->source[p->position] == '\n')
         p->position++;
 }
-static int boolean_parse_print_block(IRBooleanCompiler *p, uint32_t *value) {
+static int boolean_parse_block(IRBooleanCompiler *p) {
+    size_t statements = 0;
+    if (p->block_depth >= 128)
+        return fail(p->error, p->position, "conditional block nesting limit exceeded");
+    p->block_depth++;
     boolean_skip_all_space(p);
-    if (p->source[p->position++] != '{')
+    if (p->source[p->position++] != '{') {
+        p->block_depth--;
         return fail(p->error, p->position - 1, "expected '{' after if/else");
-    boolean_skip_all_space(p);
-    if (!boolean_keyword(p, "print"))
-        return fail(p->error, p->position, "if/else blocks currently require one print statement");
-    if (!boolean_or(p, value)) return 0;
-    boolean_skip_all_space(p);
-    if (p->source[p->position] == ';') p->position++;
-    boolean_skip_all_space(p);
-    if (p->source[p->position++] != '}')
-        return fail(p->error, p->position - 1, "expected '}' after conditional print");
-    return 1;
+    }
+    for (;;) {
+        uint32_t value = 0;
+        boolean_skip_statement_separators(p);
+        boolean_skip_all_space(p);
+        if (p->source[p->position] == '}') {
+            if (statements == 0) {
+                p->block_depth--;
+                return fail(p->error, p->position, "conditional blocks must not be empty");
+            }
+            p->position++;
+            p->block_depth--;
+            return 1;
+        }
+        if (p->source[p->position] == '\\0') {
+            p->block_depth--;
+            return fail(p->error, p->position, "expected '}' to close conditional block");
+        }
+        if (boolean_keyword(p, "print")) {
+            if (!boolean_or(p, &value)) {
+                p->block_depth--;
+                return 0;
+            }
+            if (p->count >= p->capacity) {
+                p->block_depth--;
+                return fail(p->error, p->position, "IR instruction buffer is too small");
+            }
+            p->storage[p->count++] =
+                (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, value, 0, 0.0};
+            statements++;
+        } else if (boolean_keyword(p, "if")) {
+            uint32_t condition = 0;
+            size_t branch_index, jump_index, else_index, end_index;
+            boolean_skip_all_space(p);
+            if (p->source[p->position++] != '(') {
+                p->block_depth--;
+                return fail(p->error, p->position - 1, "expected '(' after if");
+            }
+            if (!boolean_or(p, &condition)) {
+                p->block_depth--;
+                return 0;
+            }
+            boolean_skip_all_space(p);
+            if (p->source[p->position++] != ')') {
+                p->block_depth--;
+                return fail(p->error, p->position - 1, "expected ')' after if condition");
+            }
+            if (p->count >= p->capacity) {
+                p->block_depth--;
+                return fail(p->error, p->position, "IR instruction buffer is too small");
+            }
+            branch_index = p->count++;
+            p->storage[branch_index] =
+                (ForeverIRInstruction){FOREVER_IR_BRANCH_FALSE_BOOL, 0, condition, 0, 0.0};
+            if (!boolean_parse_block(p)) {
+                p->block_depth--;
+                return 0;
+            }
+            boolean_skip_all_space(p);
+            if (!boolean_keyword(p, "else")) {
+                p->block_depth--;
+                return fail(p->error, p->position, "if statement requires an else block");
+            }
+            if (p->count >= p->capacity) {
+                p->block_depth--;
+                return fail(p->error, p->position, "IR instruction buffer is too small");
+            }
+            jump_index = p->count++;
+            p->storage[jump_index] = (ForeverIRInstruction){FOREVER_IR_JUMP, 0, 0, 0, 0.0};
+            else_index = p->count;
+            p->storage[branch_index].immediate = (double)else_index;
+            if (!boolean_parse_block(p)) {
+                p->block_depth--;
+                return 0;
+            }
+            end_index = p->count;
+            p->storage[jump_index].immediate = (double)end_index;
+            statements++;
+        } else {
+            p->block_depth--;
+            return fail(p->error, p->position,
+                        "conditional blocks support print statements and nested if/else only");
+        }
+    }
 }
 
 int forever_ir_compile_boolean_program(const char *source,
@@ -941,27 +1021,26 @@ int forever_ir_compile_boolean_program(const char *source,
         if (!p.source[p.position]) break;
         if (conditional_seen) return fail(error, p.position, "if/else must be the final statement in this compiler subset");
         if (boolean_keyword(&p, "if")) {
-            uint32_t condition = 0, then_value = 0, else_value = 0;
+            uint32_t condition = 0;
             size_t branch_index, jump_index, else_index, end_index;
             boolean_skip_all_space(&p);
             if (p.source[p.position++] != '(') return fail(error, p.position - 1, "expected '(' after if");
             if (!boolean_or(&p, &condition)) return 0;
             boolean_skip_all_space(&p);
             if (p.source[p.position++] != ')') return fail(error, p.position - 1, "expected ')' after if condition");
-            if (!boolean_parse_print_block(&p, &then_value)) return 0;
-            boolean_skip_all_space(&p);
-            if (!boolean_keyword(&p, "else")) return fail(error, p.position, "if statement requires an else block");
-            if (!boolean_parse_print_block(&p, &else_value)) return 0;
-            if (p.count + 4 >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
+            if (p.count >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
             branch_index = p.count++;
             p.storage[branch_index] = (ForeverIRInstruction){FOREVER_IR_BRANCH_FALSE_BOOL, 0, condition, 0, 0.0};
-            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, then_value, 0, 0.0};
+            if (!boolean_parse_block(&p)) return 0;
+            boolean_skip_all_space(&p);
+            if (!boolean_keyword(&p, "else")) return fail(error, p.position, "if statement requires an else block");
+            if (p.count >= p.capacity) return fail(error, p.position, "IR instruction buffer is too small");
             jump_index = p.count++;
             p.storage[jump_index] = (ForeverIRInstruction){FOREVER_IR_JUMP, 0, 0, 0, 0.0};
             else_index = p.count;
-            p.storage[p.count++] = (ForeverIRInstruction){FOREVER_IR_PRINT_BOOL, 0, else_value, 0, 0.0};
-            end_index = p.count;
             p.storage[branch_index].immediate = (double)else_index;
+            if (!boolean_parse_block(&p)) return 0;
+            end_index = p.count;
             p.storage[jump_index].immediate = (double)end_index;
             last = condition; have_value = 1; conditional_seen = 1;
             if (!boolean_finish_statement(&p)) return 0;
