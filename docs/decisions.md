@@ -454,11 +454,11 @@ This file records durable language and implementation decisions. New records are
 
 ## ADR-0045 — Introduce a transactional straight-line IR v2 statement compiler
 
-- **Status:** Implemented; CI validation pending
+- **Status:** Implemented and CI-validated
 - **Date:** 2026-12-21
 - **Decision:** Add `forever_ir_v2_compile_statements` as an additive source compiler for a deliberately bounded one-block subset: F64/BOOL `let` and `var`, same-type mutable reassignment, and typed `print`.
 - **Reason:** The typed expression-fragment API now provides mixed F64/BOOL parsing against SSA bindings. A straight-line statement layer is the smallest useful step toward source-to-IR v2 migration without prematurely exposing incomplete CFG lowering.
 - **Semantics:** `let` is immutable; `var` may be reassigned only with its original static type. Declarations share one top-level scope; duplicate declarations and unknown assignments are errors. Each reassignment emits a new SSA value and updates the binding's current value ID.
 - **Safety/compatibility:** The compiler emits into private scratch storage and publishes the block/program only after all statements succeed. Existing IR v1 APIs, source compiler behavior and opcode values are unchanged.
 - **Limits:** No conditionals, loops, nested scopes, functions, strings or collections. The output is one block terminated by a typed return of the last statement expression. This API does not claim general source compilation.
-- **Validation:** Native tests exercise numeric and Boolean declarations, reassignment, print callbacks, syntax/type errors, and failed-compilation output atomicity. Full CI evidence will be recorded after the PR workflow completes.
+- **Validation:** Native tests exercise numeric and Boolean declarations, reassignment, print callbacks, syntax/type errors, and failed-compilation output atomicity. GitHub Actions run 50829487049 passed on the final implementation head, including the native IR v2 statement tests and shared-language conformance.
