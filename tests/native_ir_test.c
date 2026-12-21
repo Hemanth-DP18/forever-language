@@ -614,7 +614,11 @@ int main(void) {
     ok &= run_boolean_if_else("if (true) { if (false) { print true } else { print false } } else { print true }", 0, "source nested conditional takes inner false result");
     ok &= run_boolean_if_else("if (false) { if (true) { print true } else { print false } } else { print true }", 1, "source nested conditional skips outer true block");
     ok &= reject_boolean_program("if (true) { print true }", "requires an else", "reject source if without else");
-    ok &= reject_boolean_program("if (true) { let x = true } else { print false }", "support print statements", "reject declarations inside conditional block");
+    ok &= run_boolean_if_else("if (true) { let local = true; print local } else { print false }", 1, "conditional block local Boolean declaration");
+    ok &= run_boolean_if_else("if (true) { var local = false; local = !local; print local } else { print false }", 1, "conditional block mutable local reassignment");
+    ok &= run_boolean_if_else("let outer = true; if (true) { let outer = false; print outer } else { print outer }", 0, "conditional block local shadows outer binding");
+    ok &= reject_boolean_program("var outer = true; if (true) { outer = false; print outer } else { print outer }", "outer-scope variable", "reject outer variable mutation without value merging");
+    ok &= reject_boolean_program("if (true) { let local = true; print local } else { print local }", "unknown or not-yet-declared", "reject local variable leaking across branches");
     ok &= reject_boolean_program("if (true) { } else { print false }", "must not be empty", "reject empty conditional block");
 
     ok &= run_boolean_program("let enabled = true\nlet allowed = enabled && (3 < 4)\nprint allowed", 1, "Boolean let variables");
