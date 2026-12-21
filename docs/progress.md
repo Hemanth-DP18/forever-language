@@ -284,3 +284,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Compilation uses private scratch storage and only publishes caller output after the entire source succeeds.
 - Added positive execution tests for numeric and Boolean variables/prints and negative/atomicity tests.
 - **Validation:** GitHub Actions run 50829487049 completed successfully. Python tests, CLI checks, standalone native build/smoke tests, native IR v1 compiler/verifier/executor tests, native IR v2 verifier/executor/source-lowering tests, and shared-language conformance all passed. This is a straight-line one-block subset only; it does not add branch lowering, loops, functions, strings, collections or general native FLS 1.0 compilation.
+## Native IR v2 first conditional CFG source-lowering slice (in progress)
+
+- Added `forever_ir_v2_compile_if_else_print`, a separate caller-owned-storage API that lowers one `if (condition) { ... } else { ... }` into four IR v2 blocks: condition, then, else and join.
+- The initial supported branch-body subset is deliberately limited to one or more `print` statements per branch. Conditions and printed expressions use the existing typed expression compiler; the generated CFG is checked by the full IR v2 verifier before output is published.
+- Added execution tests for true and false runtime paths, multiple prints, malformed/missing `else`, non-Boolean conditions, unsupported branch statements and insufficient block capacity.
+- Existing straight-line `forever_ir_v2_compile_statements` remains unchanged.
+- **Not implemented by this slice:** declarations or assignments inside branches, mutable outer-binding merges, block parameters, nested/sequential conditionals and `if` without `else`. These remain required follow-up work; this is not general conditional source compilation.
+- CI validation is pending for the implementation PR.
+

@@ -206,6 +206,19 @@ int forever_ir_v2_compile_statements(const char *source,
                                      ForeverIRV2Program *out_program,
                                      ForeverIRV2Error *error);
 
+
+/*
+ * Compile one bounded if/else source statement with print-only branch bodies.
+ * The caller supplies instruction and block arrays; at least four blocks are
+ * required. This initial CFG slice does not yet support declarations,
+ * assignments, nested conditionals, or branch-value merging.
+ */
+int forever_ir_v2_compile_if_else_print(
+    const char *source, ForeverIRV2Instruction *instruction_storage,
+    size_t instruction_capacity, ForeverIRV2Block *block_storage,
+    size_t block_capacity, ForeverIRV2Program *out_program,
+    ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,

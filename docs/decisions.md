@@ -462,3 +462,17 @@ This file records durable language and implementation decisions. New records are
 - **Safety/compatibility:** The compiler emits into private scratch storage and publishes the block/program only after all statements succeed. Existing IR v1 APIs, source compiler behavior and opcode values are unchanged.
 - **Limits:** No conditionals, loops, nested scopes, functions, strings or collections. The output is one block terminated by a typed return of the last statement expression. This API does not claim general source compilation.
 - **Validation:** Native tests exercise numeric and Boolean declarations, reassignment, print callbacks, syntax/type errors, and failed-compilation output atomicity. GitHub Actions run 50829487049 passed on the final implementation head, including the native IR v2 statement tests and shared-language conformance.
+
+
+## ADR-0046 — Add a bounded print-only IR v2 conditional CFG compiler
+
+- **Status:** Implemented in a feature branch; CI pending
+- **Date:** 2026-12-21
+- **Decision:** Add `forever_ir_v2_compile_if_else_print` as a separate caller-owned-storage API for one `if (condition) { ... } else { ... }` source statement.
+- **Lowering:** Emit four blocks (condition entry, then, else, join). The entry evaluates a BOOL condition and branches to the two effect blocks; each branch executes its print statements and jumps to the join. The join returns the condition value, which dominates both branch paths.
+- **Scope:** Branch bodies currently accept print statements only. The compiler uses the typed expression dispatcher, assigns disjoint SSA IDs across branches, and runs the full IR v2 verifier before publishing the program.
+- **Reason:** This establishes an executable source-to-CFG path without changing the existing straight-line statement API or pretending that mutable binding merges are solved.
+- **Compatibility:** Additive API and source file; existing IR v1 and IR v2 APIs and opcode layouts are unchanged.
+- **Limitations:** No declarations, assignments, outer-variable mutation, block parameters, nested/sequential conditionals, or missing-else form. Branch-value merging remains the next major compiler task.
+- **Validation:** Added true/false execution and negative syntax/capacity tests. Final CI status is pending.
+
