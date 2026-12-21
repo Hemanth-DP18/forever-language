@@ -70,7 +70,7 @@ int main(void) {
             "var x = 1; if (true) { x = 2 } else { x = 3 } print x",
             instructions, 2, blocks, 4, parameters, 1, incoming, 2, &program, &error));
         assert(program.blocks == NULL);
-        assert(error.message[0] != '\\0');
+        assert(error.message[0] != '\0');
 
         /* The public API rejects missing caller-owned output storage. */
         assert(!forever_ir_v2_compile_if_else_merge_f64(
