@@ -415,3 +415,15 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing IR v1 APIs and the original IR v2 expression API are unchanged. The new API is additive.
 - **Limitations:** Boolean binding expressions, declarations, assignment statements, printing statements, and source-level branches remain unsupported by this API.
 - **Validation:** The native IR v2 test target executes the generated fragment and tests unknown names, wrong binding types, and insufficient capacity. Full GitHub Actions validation is tracked by the implementation PR.
+
+
+## ADR-0042 — Add a BOOL binding-aware IR v2 expression fragment
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Add `forever_ir_v2_compile_bool_expression_with_bindings` as an additive bounded fragment API. It resolves BOOL identifiers from a caller-provided typed SSA environment and emits fresh SSA instructions without a terminator.
+- **Scope:** Boolean literals, BOOL identifiers, parentheses, logical NOT, AND and OR. AND binds more tightly than OR; unary NOT binds most tightly. The environment may contain F64 entries, but using one as a Boolean operand is a type error.
+- **Reason:** Statement lowering needs both numeric and Boolean source names to resolve through explicit typed environments. A separate typed entry point keeps the existing F64 parser and API stable while providing a clear next increment.
+- **Safety and compatibility:** Caller owns storage and remains responsible for assembling and verifying the full IR program. Existing IR v1 and IR v2 APIs are unchanged.
+- **Limitations:** This API does not yet parse numeric comparisons with F64 identifiers inside Boolean expressions, compile declarations/assignments/print statements, or lower CFG source statements.
+- **Validation:** Native tests assemble, verify and execute a generated Boolean fragment and reject unknown names, F64-as-BOOL operands, duplicate bindings and insufficient capacity.
