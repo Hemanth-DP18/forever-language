@@ -60,7 +60,7 @@ int main(void) {
     {
         const ForeverIRV2Incoming missing[] = {{10, 1}};
         const ForeverIRV2BlockParameter param[] = {
-            {2, FOREVER_IR_V2_TYPE_F64, missing, 1}
+            {3, FOREVER_IR_V2_TYPE_F64, missing, 1}
         };
         const ForeverIRV2Block blocks[] = {
             {1, NULL, 0, entry_code, 3, {FOREVER_IR_V2_BRANCH_BOOL, 0, 10, 20}},
