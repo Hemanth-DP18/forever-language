@@ -167,8 +167,8 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added `native/ir_v2.h` as a separate public API with version 2 block, instruction, terminator, value and block-parameter structures. Existing `native/ir.h` and IR v1 layouts/opcodes were not changed.
 - Added `native/ir_v2.c` structural verification for unique block IDs, valid branch/jump targets, valid terminators, entry block predecessor constraints, reachable blocks, unique SSA value definitions, referenced value existence, and exact one-per-predecessor block parameter inputs.
 - Added `tests/native_ir_v2_test.c` with a valid two-way merge and negative cases for duplicate block IDs, unknown targets, missing predecessor inputs, duplicate predecessor inputs, unreachable blocks and invalid terminators.
-- Added `make native-ir-v2-test` and a dedicated GitHub Actions step. CI evidence is pending until the new workflow run completes.
-- **Not implemented:** edge-sensitive dominance/availability, type compatibility, v2 execution, source lowering, or enabling outer-scope mutation. The verifier intentionally does not claim these properties yet.
+- Added `make native-ir-v2-test` and a dedicated GitHub Actions step. GitHub Actions run **1694** completed with conclusion **success**.
+- **Still not implemented:** `.fr` source lowering into IR v2 or enabling outer-scope mutation in the existing source compiler.
 
 
 ## Follow-up implementation — IR v2 edge-sensitive verifier (2026-12-21)
