@@ -74,9 +74,10 @@ int forever_ir_v2_compile_expression(const char *source,
         value_count = numeric.register_count;
     } else {
         if (error) {
-            error->block_index = legacy_error.instruction_index;
-            (void)snprintf(error->message, sizeof(error->message), "%s",
-                           legacy_error.message);
+            error->block_index = 0;
+            (void)snprintf(error->message, sizeof(error->message),
+                           "source byte %zu: %s",
+                           legacy_error.instruction_index, legacy_error.message);
         }
         free(legacy); free(types);
         return 0;
