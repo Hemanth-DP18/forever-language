@@ -44,7 +44,7 @@ static int merge_expression(const char *begin, size_t length,
 }
 
 static int merge_assignment(const char *begin, const char *end, const char *name,
-                            uint32_t first, ForeverIRV2Instruction *storage, size_t capacity,
+                            uint32_t binding_id, uint32_t first, ForeverIRV2Instruction *storage, size_t capacity,
                             size_t *count, uint32_t *value, uint32_t *next,
                             ForeverIRV2Error *error) {
     const char *p = merge_ws(begin);
@@ -56,7 +56,7 @@ static int merge_assignment(const char *begin, const char *end, const char *name
         return merge_fail(error, "branch must assign the declared variable");
     p = merge_ws(p + name_len);
     if (*p++ != '=') return merge_fail(error, "expected '=' in branch assignment");
-    binding = (ForeverIRV2SourceBinding){name, first ? first - 1 : 0, FOREVER_IR_V2_TYPE_F64};
+    binding = (ForeverIRV2SourceBinding){name, binding_id, FOREVER_IR_V2_TYPE_F64};
     if (!merge_expression(p, (size_t)(end - p), &binding, 1, first,
                          storage, capacity, count, value, next, &type, error)) return 0;
     if (type != FOREVER_IR_V2_TYPE_F64) return merge_fail(error, "branch assignment must remain F64");
@@ -154,13 +154,13 @@ int forever_ir_v2_compile_if_else_merge_f64(
         return merge_fail(error, "final statement must print the merged variable");
 
     then_offset = used;
-    if (!merge_assignment(then_start, then_end, name, next, instructions + used,
+    if (!merge_assignment(then_start, then_end, name, initial_id, next, instructions + used,
                           instruction_capacity - used, &then_count, &then_id, &next, &local)) {
         if (error) *error = local; return 0;
     }
     used += then_count;
     else_offset = used;
-    if (!merge_assignment(else_start, else_end, name, next, instructions + used,
+    if (!merge_assignment(else_start, else_end, name, initial_id, next, instructions + used,
                           instruction_capacity - used, &else_count, &else_id, &next, &local)) {
         if (error) *error = local; return 0;
     }
