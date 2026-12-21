@@ -345,3 +345,16 @@ This file records durable language and implementation decisions. New records are
 - **Limits:** Block-local names do not escape their block. Branch-produced values are not merged, and outer-scope mutation inside branches remains unsupported.
 - **Validation:** Tests cover print after a conditional, declarations and reassignment after a conditional, sequential top-level conditionals, and rejection of block-local leakage. GitHub Actions run **1663** passed the configured full workflow for PR #68.
 - **Compatibility:** No IR v1 opcode values or public compiler signatures changed.
+
+
+## ADR-0036 — Model branch value merging in a new native IR revision
+
+- **Status:** Accepted
+- **Date:** 2026-12-21
+- **Decision:** Do not overload IR v1's linear instruction layout to represent branch-produced values. Introduce a separately versioned IR v2 control-flow model with explicit basic blocks, predecessor identities, typed block parameters (phi values), and validated terminator edges. Keep the existing IR v1 structures, opcode numbers, compiler APIs, verifier and executor behavior stable.
+- **Reason:** IR v1 deliberately uses single-assignment registers and forward-only instruction indices. Its verifier currently computes definite initialization by intersecting register states at joins. That correctly rejects a register defined on only one incoming path, but it cannot safely express a value selected from distinct predecessor paths. Treating a branch condition as an ordinary select, or merely weakening the intersection check, would permit invalid cross-path reads and break nested-branch correctness.
+- **Semantics:** A merged value is defined at a join block and has exactly one incoming value for each reachable predecessor. All incoming values must have the same static type. A mutable source binding remains immutable at the IR level: each branch assignment creates a new SSA value, and the join creates a new version for the source binding. `let` remains non-assignable. A conditional without an `else` cannot establish a new value unless the prior binding value is also supplied on the fall-through edge.
+- **Required verifier rules:** Every block has a unique identity; every terminator has valid successors; each block parameter names exactly one value per predecessor; incoming values must be defined on that predecessor's path and have the declared type; unreachable blocks and malformed predecessor lists are rejected; every read must be definitely initialized; return terminators are final for their block. Nested joins must be validated compositionally.
+- **Compatibility:** IR v1 remains supported without opcode or struct changes. IR v2 is additive and receives separate public structures and verification/execution entry points. No existing `.fr` program changes meaning.
+- **Implementation gate:** First add v2 data structures and structural verifier tests; then edge-sensitive definite-definition and type verification; then executor semantics; then source lowering for outer-scope `var` updates. Do not enable the source syntax before all gates pass.
+- **Validation:** Required cases include both branches assigning a value, one branch retaining the previous value, one-path-only initialization rejection, immutable assignment rejection, type mismatch rejection, nested joins, shadowing, and multiple independently merged variables.
