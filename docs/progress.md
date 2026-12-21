@@ -291,5 +291,16 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added execution tests for true and false runtime paths, multiple prints, malformed/missing `else`, non-Boolean conditions, unsupported branch statements and insufficient block capacity.
 - Existing straight-line `forever_ir_v2_compile_statements` remains unchanged.
 - **Not implemented by this slice:** declarations or assignments inside branches, mutable outer-binding merges, block parameters, nested/sequential conditionals and `if` without `else`. These remain required follow-up work; this is not general conditional source compilation.
-- CI validation is pending for the implementation PR.
+- **Validation:** PR #82 merged as `bf01485b3c149fa545041b715f77131c3f03af2c`; post-merge GitHub Actions run 50832147898 passed.
 
+
+
+## Native IR v2 first branch-value merge (in progress)
+
+- Added `forever_ir_v2_compile_if_else_merge_f64` as a separate caller-storage API.
+- Supports one initialized outer mutable F64 variable, one Boolean if/else, one same-type assignment in each branch, and a final print of the merged variable.
+- Emits a typed F64 block parameter with one incoming SSA value from each branch predecessor. The full IR v2 verifier checks the generated program before success.
+- Added true/false execution tests, join-edge metadata assertions, and negative tests for type-changing assignment, non-Boolean condition and incorrect final print target.
+- Existing statement and print-only conditional APIs remain unchanged.
+- **Not implemented:** unchanged-value edges, multiple or Boolean variables, branch-local scopes, nested/sequential conditionals, if-without-else, and general statement integration.
+- **Validation:** implementation and tests are committed to the feature branch; GitHub Actions has not yet validated this branch.

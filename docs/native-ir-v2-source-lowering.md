@@ -99,3 +99,15 @@ The statement compiler should use a bounded internal builder for blocks, instruc
 - **Stage E — integration:** expose the public bounded-storage API, document exact syntax, update the feature-parity matrix and conformance fixtures, and run the full workflow.
 
 A stage is complete only when its implementation, tests, documentation, and CI evidence are all present. IR v2 source statement lowering is not complete at this design checkpoint.
+
+
+## Implemented bounded branch-merge slice
+
+The implementation branch adds `forever_ir_v2_compile_if_else_merge_f64` for one initialized outer `var` with an F64 value, one Boolean `if/else`, one assignment to that variable in each branch, and a final `print` of the variable.
+
+- Each branch compiles its assignment expression against the pre-branch SSA binding.
+- The join defines one F64 block parameter. Its incoming records identify the then and else predecessor blocks and the branch-produced SSA values.
+- The generated four-block program is checked by `forever_ir_v2_verify`; tests execute both condition outcomes and inspect the join's incoming-edge metadata.
+- The API requires caller-owned instruction, block, block-parameter and incoming-edge buffers.
+
+This is only the first Stage C slice. It does not support unchanged-value edges, multiple or BOOL bindings, branch-local declarations, nested/sequential conditionals, an if without else, or integration with the ordinary multi-statement compiler. CI validation is pending.

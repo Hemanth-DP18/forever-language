@@ -219,6 +219,21 @@ int forever_ir_v2_compile_if_else_print(
     size_t block_capacity, ForeverIRV2Program *out_program,
     ForeverIRV2Error *error);
 
+
+/*
+ * Compile one bounded F64 mutable-binding conditional with a typed join.
+ * Source form: var name = expr; if (bool_expr) { name = expr } else
+ * { name = expr } print name. Both branches must assign the one outer var.
+ * Caller owns instruction, block, parameter and incoming-edge storage.
+ */
+int forever_ir_v2_compile_if_else_merge_f64(
+    const char *source, ForeverIRV2Instruction *instruction_storage,
+    size_t instruction_capacity, ForeverIRV2Block *block_storage,
+    size_t block_capacity, ForeverIRV2BlockParameter *parameter_storage,
+    size_t parameter_capacity, ForeverIRV2Incoming *incoming_storage,
+    size_t incoming_capacity, ForeverIRV2Program *out_program,
+    ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,

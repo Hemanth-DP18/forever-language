@@ -476,3 +476,16 @@ This file records durable language and implementation decisions. New records are
 - **Limitations:** No declarations, assignments, outer-variable mutation, block parameters, nested/sequential conditionals, or missing-else form. Branch-value merging remains the next major compiler task.
 - **Validation:** Added true/false execution and negative syntax/capacity tests. Final CI status is pending.
 
+
+
+## ADR-0047 — Merge one outer F64 binding across an IR v2 conditional
+
+- **Status:** Implemented in feature branch; CI pending
+- **Date:** 2026-12-21
+- **Decision:** Add the separate API `forever_ir_v2_compile_if_else_merge_f64` for one bounded source form: one initialized mutable F64 binding, one Boolean `if/else`, one assignment to that binding in each branch, and a final print of the merged binding.
+- **Lowering:** The condition block branches to two assignment blocks. Each assignment emits a distinct SSA value. The join block defines one F64 block parameter with predecessor-specific incoming values, then prints and returns that merged value.
+- **Ownership:** The caller supplies instruction, block, block-parameter and incoming-edge storage. The generated program is passed through the full IR v2 verifier before success is reported.
+- **Reason:** This is the smallest executable source-level demonstration of phi-style mutable-value merging using the existing IR v2 verifier and executor.
+- **Compatibility:** Additive API and source file; existing IR v1 and IR v2 APIs and existing source compiler behavior remain unchanged.
+- **Limitations:** Only one outer F64 variable is supported; both branches must assign it; no BOOL variable merge, unchanged-value edge, multiple variables, branch-local declarations, nested/sequential conditionals, missing else, or general statement integration is claimed.
+- **Validation:** Added true/false execution cases, predecessor-coverage assertions and negative tests. GitHub Actions is authoritative; branch validation is pending.
