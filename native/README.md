@@ -132,3 +132,8 @@ The additive `native/ir_v2.h` API defines block-based IR v2 without changing the
 ### Native IR v2 edge-sensitive verification
 
 `forever_ir_v2_verify` builds on the structural pass and checks that every SSA operand is available at its exact use: earlier in the same block or in a block that dominates the use block. For each block parameter, each incoming value must be available at the end of the named predecessor, and its type must match the parameter type. Instruction operands, branch conditions, print operands and return values receive static F64/BOOL checks. The verifier uses iterative predecessor-intersection dominator sets, so a value defined on one branch cannot be used as if it existed on a sibling branch. This still does not execute IR v2 or lower `.fr` source.
+
+
+### Native IR v2 execution
+
+`forever_ir_v2_execute` first runs the full structural, dominance and type verifier, then interprets the selected block path. It materializes each block parameter from the input associated with the actual predecessor block, so only the chosen branch's value reaches a join. It supports F64 constants/arithmetic, F64 equality, Boolean constants/NOT, typed print callbacks, conditional branches, jumps and typed returns. Division by zero and non-finite arithmetic results are runtime errors. A caller-supplied `max_steps` budget counts instructions and terminators and prevents an accidental infinite loop from running without bound. This remains a low-level IR API; the `.fr` source compiler does not yet lower branch assignments into it.

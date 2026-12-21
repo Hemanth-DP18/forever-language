@@ -379,3 +379,14 @@ This file records durable language and implementation decisions. New records are
 - **Reason:** Global definition existence alone is insufficient: it would allow a value produced on one branch to leak into a sibling branch. Dominance plus predecessor-edge checks prevent that error while retaining phi-style joins.
 - **Compatibility:** IR v1 is unchanged. IR v2 remains additive; execution and source lowering are still gated separately.
 - **Validation:** Regression cases cover a valid merge, input type mismatch, sibling-edge value leakage and same-block use-before-definition. GitHub Actions is the authoritative test result.
+
+
+## ADR-0039 — Execute IR v2 with predecessor-selected block parameters
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Add `forever_ir_v2_execute` as a separate interpreter for verified IR v2. On block entry, each block parameter is assigned from the incoming value associated with the predecessor block actually taken at runtime.
+- **Operations:** F64 and BOOL constants, F64 arithmetic, F64 equality, Boolean NOT, typed print callback, jump, Boolean conditional branch, and typed return.
+- **Safety:** Execution invokes the full verifier before running. Division by zero and non-finite arithmetic are rejected. A required nonzero `max_steps` budget counts instructions and terminators to bound loops. Host output remains callback-controlled.
+- **Compatibility:** IR v1 APIs and behavior remain unchanged. This executor does not imply source compiler integration or full language parity.
+- **Validation:** Tests exercise both branch outcomes through a merge, callback success and failure, division by zero and loop step exhaustion. GitHub Actions is the authoritative result.

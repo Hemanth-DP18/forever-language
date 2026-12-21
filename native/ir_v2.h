@@ -84,6 +84,13 @@ typedef struct {
     char message[160];
 } ForeverIRV2Error;
 
+typedef struct {
+    ForeverIRV2Type type;
+    union { double f64; int boolean; } as;
+} ForeverIRV2Value;
+
+typedef int (*ForeverIRV2PrintFn)(const ForeverIRV2Value *value, void *context);
+
 /*
  * Validate the v2 control-flow skeleton, SSA definition identities, block
  * reachability, terminators and exact predecessor coverage for block parameters.
@@ -96,6 +103,12 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *program,
 /* Verify SSA availability along predecessor edges and all static operand types. */
 int forever_ir_v2_verify(const ForeverIRV2Program *program,
                          ForeverIRV2Error *error);
+
+/* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
+int forever_ir_v2_execute(const ForeverIRV2Program *program,
+                          ForeverIRV2PrintFn print_fn, void *print_context,
+                          size_t max_steps, ForeverIRV2Value *result,
+                          ForeverIRV2Error *error);
 
 #ifdef __cplusplus
 }
