@@ -442,7 +442,7 @@ int main(void) {
         {
             ForeverIRV2Instruction all_code[68];
             all_code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 0, 0, 0, 2.0};
-            all_code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 2.0};
+            all_code[1] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 1, 0, 0, 3.0};
             all_code[2] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_BOOL, 2, 0, 0, 1.0};
             memcpy(all_code + 3, expression_code, expression_count * sizeof(*expression_code));
             const ForeverIRV2Block blocks[] = {
