@@ -19,14 +19,12 @@ static int valid_register(uint32_t reg, uint32_t count) {
 }
 
 int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
-    unsigned char *defined;
-    int returned = 0;
-    int saw_control_flow = 0;
-
-    if (error) {
-        error->instruction_index = 0;
-        error->message[0] = '\0';
-    }
+    unsigned char *incoming = NULL;
+    unsigned char *seen = NULL;
+    unsigned char *defined = NULL;
+    size_t n, r;
+    int has_return = 0;
+    if (error) { error->instruction_index = 0; error->message[0] = '\0'; }
     if (!program) return fail(error, 0, "program is null");
     if (program->version != FOREVER_IR_VERSION)
         return fail(error, 0, "unsupported IR version");
@@ -34,131 +32,191 @@ int forever_ir_verify(const ForeverIRProgram *program, ForeverIRError *error) {
         return fail(error, 0, "register count must be greater than zero");
     if (!program->instructions || program->instruction_count == 0)
         return fail(error, 0, "program must contain instructions");
-
-    /* Single-assignment registers need one defining instruction each. */
-    if ((uint64_t)program->register_count > (uint64_t)program->instruction_count)
+    n = program->instruction_count;
+    r = program->register_count;
+    if ((uint64_t)r > (uint64_t)n)
         return fail(error, 0, "register count exceeds instruction count");
+    if (n > SIZE_MAX / r)
+        return fail(error, 0, "IR verification size overflow");
+    incoming = (unsigned char *)calloc(n, r);
+    seen = (unsigned char *)calloc(n, sizeof(*seen));
+    defined = (unsigned char *)calloc(r, sizeof(*defined));
+    if (!incoming || !seen || !defined) {
+        free(incoming); free(seen); free(defined);
+        return fail(error, 0, "out of memory verifying IR");
+    }
 
-    defined = (unsigned char *)calloc(program->register_count, sizeof(*defined));
-    if (!defined) return fail(error, 0, "out of memory verifying IR");
-
-    for (size_t i = 0; i < program->instruction_count; i++) {
+    /* Validate instruction shapes and globally enforce single-assignment SSA registers. */
+    for (size_t i = 0; i < n; i++) {
         const ForeverIRInstruction *ins = &program->instructions[i];
-        if (returned) {
-            free(defined);
-            return fail(error, i, "instruction appears after return");
-        }
+        uint32_t dst = ins->dst;
+        int writes = 0;
         switch (ins->op) {
             case FOREVER_IR_BRANCH_FALSE_BOOL:
-                if (!valid_register(ins->lhs, program->register_count) || !defined[ins->lhs]) {
-                    free(defined); return fail(error, i, "conditional branch reads an invalid or undefined register");
-                }
+                if (!valid_register(ins->lhs, program->register_count)) goto bad_branch_reg;
                 if (!isfinite(ins->immediate) || ins->immediate < 0.0 ||
                     floor(ins->immediate) != ins->immediate ||
-                    ins->immediate <= (double)i ||
-                    ins->immediate >= (double)program->instruction_count) {
-                    free(defined); return fail(error, i, "conditional branch target must be a forward instruction index");
+                    ins->immediate <= (double)i || ins->immediate >= (double)n) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "conditional branch target must be a forward instruction index");
                 }
-                saw_control_flow = 1;
                 break;
             case FOREVER_IR_JUMP:
                 if (!isfinite(ins->immediate) || ins->immediate < 0.0 ||
                     floor(ins->immediate) != ins->immediate ||
-                    ins->immediate <= (double)i ||
-                    ins->immediate >= (double)program->instruction_count) {
-                    free(defined); return fail(error, i, "jump target must be a forward instruction index");
+                    ins->immediate <= (double)i || ins->immediate >= (double)n) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "jump target must be a forward instruction index");
                 }
-                saw_control_flow = 1;
                 break;
             case FOREVER_IR_CONST_BOOL:
-                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
-                if (ins->immediate != 0.0 && ins->immediate != 1.0) { free(defined); return fail(error, i, "Boolean constant must be zero or one"); }
-                if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean destination register is out of range"); }
-                if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
-                defined[ins->dst] = 1; break;
+                if (ins->immediate != 0.0 && ins->immediate != 1.0) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "Boolean constant must be zero or one");
+                }
+                writes = 1; break;
             case FOREVER_IR_NOT_BOOL:
-                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
-                if (!valid_register(ins->lhs, program->register_count) || !defined[ins->lhs]) { free(defined); return fail(error, i, "Boolean NOT reads an invalid or undefined register"); }
-                if (!valid_register(ins->dst, program->register_count)) { free(defined); return fail(error, i, "Boolean NOT destination register is out of range"); }
-                if (defined[ins->dst]) { free(defined); return fail(error, i, "register is assigned more than once"); }
-                defined[ins->dst] = 1;
-                break;
+                if (!valid_register(ins->lhs, program->register_count)) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "Boolean NOT reads an invalid or undefined register");
+                }
+                writes = 1; break;
             case FOREVER_IR_CONST_F64:
-                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (!isfinite(ins->immediate)) {
-                    free(defined);
+                    free(incoming); free(seen); free(defined);
                     return fail(error, i, "constant immediate must be finite");
                 }
-                if (!valid_register(ins->dst, program->register_count)) {
-                    free(defined);
-                    return fail(error, i, "constant destination register is out of range");
-                }
-                if (defined[ins->dst]) {
-                    free(defined);
-                    return fail(error, i, "register is assigned more than once");
-                }
-                defined[ins->dst] = 1;
-                break;
-            case FOREVER_IR_ADD_F64:
-            case FOREVER_IR_SUB_F64:
-            case FOREVER_IR_MUL_F64:
-            case FOREVER_IR_DIV_F64:
+                writes = 1; break;
+            case FOREVER_IR_ADD_F64: case FOREVER_IR_SUB_F64:
+            case FOREVER_IR_MUL_F64: case FOREVER_IR_DIV_F64:
             case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64:
             case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64:
             case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
             case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
-                if (saw_control_flow) { free(defined); return fail(error, i, "register definitions after control flow are not supported in IR v1"); }
                 if (!valid_register(ins->lhs, program->register_count) ||
                     !valid_register(ins->rhs, program->register_count)) {
-                    free(defined);
-                    return fail(error, i, "arithmetic operand register is out of range");
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "operand register is out of range");
                 }
-                if (!defined[ins->lhs] || !defined[ins->rhs]) {
-                    free(defined);
-                    return fail(error, i, "arithmetic reads an undefined register");
-                }
-                if (!valid_register(ins->dst, program->register_count)) {
-                    free(defined);
-                    return fail(error, i, "arithmetic destination register is out of range");
-                }
-                if (defined[ins->dst]) {
-                    free(defined);
-                    return fail(error, i, "register is assigned more than once");
-                }
-                defined[ins->dst] = 1;
-                break;
+                writes = 1; break;
             case FOREVER_IR_PRINT_F64: case FOREVER_IR_PRINT_BOOL:
-                if (!valid_register(ins->lhs, program->register_count)) {
-                    free(defined);
-                    return fail(error, i, "print register is out of range");
-                }
-                if (!defined[ins->lhs]) {
-                    free(defined);
-                    return fail(error, i, "print reads an undefined register");
-                }
-                break;
             case FOREVER_IR_RETURN_F64: case FOREVER_IR_RETURN_BOOL:
                 if (!valid_register(ins->lhs, program->register_count)) {
-                    free(defined);
-                    return fail(error, i, "return register is out of range");
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "effect register is out of range");
                 }
-                if (!defined[ins->lhs]) {
-                    free(defined);
-                    return fail(error, i, "return reads an undefined register");
-                }
-                returned = 1;
+                if (ins->op == FOREVER_IR_RETURN_F64 || ins->op == FOREVER_IR_RETURN_BOOL)
+                    has_return = 1;
                 break;
             default:
-                free(defined);
+                free(incoming); free(seen); free(defined);
                 return fail(error, i, "unknown IR opcode");
         }
+        if (writes) {
+            if (!valid_register(dst, program->register_count)) {
+                free(incoming); free(seen); free(defined);
+                return fail(error, i, "destination register is out of range");
+            }
+            if (defined[dst]) {
+                free(incoming); free(seen); free(defined);
+                return fail(error, i, "register is assigned more than once");
+            }
+            defined[dst] = 1;
+        }
+        continue;
+bad_branch_reg:
+        free(incoming); free(seen); free(defined);
+        return fail(error, i, "conditional branch reads an invalid or undefined register");
     }
-    free(defined);
-    if (!returned)
-        return fail(error, program->instruction_count, "program has no return instruction");
+    if (!has_return) {
+        free(incoming); free(seen); free(defined);
+        return fail(error, n, "program has no return instruction");
+    }
+
+    /* Forward-only CFG permits one ordered data-flow pass. At joins, a register
+       is definitely initialized only when every incoming path defines it. */
+    seen[0] = 1;
+    for (size_t i = 0; i < n; i++) {
+        const ForeverIRInstruction *ins = &program->instructions[i];
+        unsigned char *state = incoming + i * r;
+        size_t successors[2], successor_count = 0;
+        if (!seen[i]) {
+            int follows_return = i > 0 &&
+                (program->instructions[i - 1].op == FOREVER_IR_RETURN_F64 ||
+                 program->instructions[i - 1].op == FOREVER_IR_RETURN_BOOL);
+            free(incoming); free(seen); free(defined);
+            return fail(error, i, follows_return ?
+                        "instruction appears after return" : "unreachable instruction");
+        }
+        switch (ins->op) {
+            case FOREVER_IR_BRANCH_FALSE_BOOL:
+                if (!state[ins->lhs]) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "conditional branch reads an invalid or undefined register");
+                }
+                successors[successor_count++] = i + 1;
+                successors[successor_count++] = (size_t)ins->immediate;
+                break;
+            case FOREVER_IR_JUMP:
+                successors[successor_count++] = (size_t)ins->immediate;
+                break;
+            case FOREVER_IR_NOT_BOOL:
+                if (!state[ins->lhs]) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "Boolean NOT reads an invalid or undefined register");
+                }
+                state[ins->dst] = 1;
+                successors[successor_count++] = i + 1;
+                break;
+            case FOREVER_IR_CONST_BOOL: case FOREVER_IR_CONST_F64:
+                state[ins->dst] = 1;
+                successors[successor_count++] = i + 1;
+                break;
+            case FOREVER_IR_ADD_F64: case FOREVER_IR_SUB_F64:
+            case FOREVER_IR_MUL_F64: case FOREVER_IR_DIV_F64:
+            case FOREVER_IR_EQ_F64: case FOREVER_IR_NE_F64:
+            case FOREVER_IR_LT_F64: case FOREVER_IR_LE_F64:
+            case FOREVER_IR_GT_F64: case FOREVER_IR_GE_F64:
+            case FOREVER_IR_AND_BOOL: case FOREVER_IR_OR_BOOL:
+                if (!state[ins->lhs] || !state[ins->rhs]) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, "arithmetic reads an undefined register");
+                }
+                state[ins->dst] = 1;
+                successors[successor_count++] = i + 1;
+                break;
+            case FOREVER_IR_PRINT_F64: case FOREVER_IR_PRINT_BOOL:
+            case FOREVER_IR_RETURN_F64: case FOREVER_IR_RETURN_BOOL:
+                if (!state[ins->lhs]) {
+                    free(incoming); free(seen); free(defined);
+                    return fail(error, i, ins->op == FOREVER_IR_PRINT_F64 ||
+                           ins->op == FOREVER_IR_PRINT_BOOL ?
+                           "print reads an undefined register" : "return reads an undefined register");
+                }
+                if (ins->op == FOREVER_IR_RETURN_F64 || ins->op == FOREVER_IR_RETURN_BOOL)
+                    break;
+                successors[successor_count++] = i + 1;
+                break;
+            default: break;
+        }
+        for (size_t s = 0; s < successor_count; s++) {
+            size_t target = successors[s];
+            if (target >= n) {
+                free(incoming); free(seen); free(defined);
+                return fail(error, i, "control flow can fall through without return");
+            }
+            unsigned char *next = incoming + target * r;
+            if (!seen[target]) {
+                memcpy(next, state, r);
+                seen[target] = 1;
+            } else {
+                for (size_t reg = 0; reg < r; reg++) next[reg] &= state[reg];
+            }
+        }
+    }
+    free(incoming); free(seen); free(defined);
     return 1;
 }
-
 int forever_ir_verify_typed(const ForeverIRTypedProgram *typed,
                             ForeverIRError *error) {
     const ForeverIRProgram *program;
