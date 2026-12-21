@@ -427,3 +427,14 @@ This file records durable language and implementation decisions. New records are
 - **Safety and compatibility:** Caller owns storage and remains responsible for assembling and verifying the full IR program. Existing IR v1 and IR v2 APIs are unchanged.
 - **Limitations:** This API does not yet parse numeric comparisons with F64 identifiers inside Boolean expressions, compile declarations/assignments/print statements, or lower CFG source statements.
 - **Validation:** Native tests assemble, verify and execute a generated Boolean fragment and reject unknown names, F64-as-BOOL operands, duplicate bindings and insufficient capacity.
+
+
+## ADR-0043 — Compose numeric comparisons with bound Boolean expressions
+
+- **Status:** Implemented; CI pending
+- **Date:** 2026-12-21
+- **Decision:** Extend `forever_ir_v2_compile_bool_expression_with_bindings` so Boolean primaries may be typed numeric comparisons over F64 bindings and arithmetic expressions. The comparison emits a BOOL SSA value and composes with the existing BOOL logical grammar.
+- **Operators:** `==`, `!=`, `<`, `<=`, `>`, `>=`; logical precedence remains NOT, comparison, AND, OR.
+- **Compatibility:** The change is additive to the IR v2 source-fragment API. IR v1, existing IR v2 opcode values and the standalone numeric/Boolean expression APIs remain unchanged. Numeric expression environments may contain BOOL entries, but a BOOL identifier is rejected when used as an F64 operand.
+- **Limits:** This is still expression-fragment lowering, not a declaration/assignment/print or statement-level CFG compiler. The caller must assemble and run the complete IR v2 verifier.
+- **Validation:** Added a mixed-expression execute/verify test and negative tests for bare F64 truthiness and incomplete comparisons. CI is required before this ADR can be considered fully validated.
