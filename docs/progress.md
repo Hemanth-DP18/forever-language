@@ -283,4 +283,4 @@ This design record is not an implementation claim. No branch-value merging synta
 - Uses the typed binding-aware expression dispatcher and assigns new SSA values on each reassignment. Immutable reassignment, duplicate declarations, unknown names, type-changing assignments and unsupported control-flow syntax are rejected.
 - Compilation uses private scratch storage and only publishes caller output after the entire source succeeds.
 - Added positive execution tests for numeric and Boolean variables/prints and negative/atomicity tests.
-- **Validation:** Awaiting PR CI. This is a straight-line one-block subset only; it does not add branch lowering, loops, functions, strings, collections or general native FLS 1.0 compilation.
+- **Validation:** GitHub Actions run 50829487049 completed successfully. Python tests, CLI checks, standalone native build/smoke tests, native IR v1 compiler/verifier/executor tests, native IR v2 verifier/executor/source-lowering tests, and shared-language conformance all passed. This is a straight-line one-block subset only; it does not add branch lowering, loops, functions, strings, collections or general native FLS 1.0 compilation.
