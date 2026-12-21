@@ -47,3 +47,27 @@ Required order:
 ## Completion policy
 
 Do not mark a feature complete because it parses or because one happy-path example runs. Require positive, negative, boundary, and diagnostic tests; compatibility with existing fixtures; documentation; and passing CI. Do not claim self-hosting or Python independence until a reproducible bootstrap passes in CI.
+
+
+## Follow-up audit — 2026-12-21
+
+### PR #65 result
+
+- PR #65, **feat(native): verify forward control flow and branch-safe registers**, was squash-merged into `main`.
+- Merge commit: `562f88c1c81853164b71e67470fb648ab88c2962`.
+- GitHub Actions run **1631** for head commit `0584026010d075bba9e2a04f248d433348860267` completed with conclusion **success**.
+- The verifier now checks forward branch/jump targets, reachable control flow, terminal return behavior, globally unique register definitions, and definite initialization across incoming branch paths.
+- The former blanket restriction against definitions after control flow has been removed. A register read is rejected if it is not initialized on every path reaching that read.
+- This is an IR verifier improvement. It does not, by itself, add nested source-level conditional syntax or expand native FLS 1.0 conformance.
+
+### Next gate
+
+1. Add positive and negative verifier tests for branch-local definitions, valid joins, invalid joins, and unreachable instructions.
+2. Verify the typed executor's behavior for nested branch paths and confirm all existing IR tests remain compatible.
+3. Only then extend source-to-IR lowering for nested conditional blocks and branch-local statements.
+4. Keep the Python reference interpreter and existing `.fr` behavior unchanged.
+5. Update feature parity and roadmap only after the new source syntax is exercised by tests and CI.
+
+### Evidence boundary
+
+The successful run proves that the configured workflow passed for PR #65. No claim is made here that native compilation is complete, that the native runtime matches the Python reference implementation, or that Forever is self-hosting or Python-independent.
