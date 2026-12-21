@@ -21,6 +21,8 @@ native-ir-v2-test:
 	./build/native-ir-v2-test
 	$(CC) $(CFLAGS) native/ir.c native/ir_v2.c native/ir_v2_source.c native/ir_v2_expression_env.c native/ir_v2_bool_expression_env.c native/ir_v2_typed_expression_env.c native/ir_v2_statements.c native/ir_v2_if_else.c native/ir_v2_merge.c tests/native_ir_v2_cfg_test.c -o build/native-ir-v2-cfg-test
 	./build/native-ir-v2-cfg-test
+	$(CC) $(CFLAGS) native/ir.c native/ir_v2.c native/ir_v2_source.c native/ir_v2_expression_env.c native/ir_v2_bool_expression_env.c native/ir_v2_typed_expression_env.c native/ir_v2_statements.c native/ir_v2_if_else.c native/ir_v2_merge.c tests/native_ir_v2_merge_test.c -o build/native-ir-v2-merge-test
+	./build/native-ir-v2-merge-test
 
 clean:
 	rm -rf build
