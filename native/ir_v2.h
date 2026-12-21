@@ -87,8 +87,8 @@ typedef struct {
 /*
  * Validate the v2 control-flow skeleton, SSA definition identities, block
  * reachability, terminators and exact predecessor coverage for block parameters.
- * This is a structural verifier: edge-sensitive dominance and type checking,
- * execution, and source lowering are separate later milestones.
+ * The structural entry point validates graph shape. The full verifier additionally
+ * checks edge-sensitive SSA availability and static operand types.
  */
 int forever_ir_v2_verify_structure(const ForeverIRV2Program *program,
                                    ForeverIRV2Error *error);
