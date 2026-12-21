@@ -493,10 +493,10 @@ This file records durable language and implementation decisions. New records are
 
 ## ADR-0048 — Preserve an outer F64 value on an unchanged conditional edge
 
-- **Status:** Proposed; implementation and CI validation in progress
+- **Status:** Implemented and CI-validated
 - **Date:** 2026-12-21
 - **Decision:** In the bounded forever_ir_v2_compile_if_else_merge_f64 source form, allow either branch body to be empty. For an empty branch, use the pre-conditional SSA value as that predecessor's incoming value for the existing typed F64 join parameter.
 - **Reason:** A source conditional must preserve a mutable binding on a path that does not assign it. This is the smallest backward-compatible extension of the first branch-merge slice.
 - **Compatibility:** The public function signature and IR layouts are unchanged. Existing source forms where both branches assign remain valid. The change is limited to the separate IR v2 merge compiler.
 - **Limits:** Exactly one outer F64 variable, one if/else and a final print remain required. This does not add multiple variables, BOOL merging, nested/sequential control flow, branch-local declarations or integration with the ordinary statement compiler.
-- **Validation:** Added execution tests for both choices of unchanged branch. CI is authoritative; status remains in progress until the full workflow passes.
+- **Validation:** Added execution tests for both choices of unchanged branch. PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; GitHub Actions run 50835882180 passed the full workflow.
