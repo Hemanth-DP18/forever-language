@@ -43,6 +43,8 @@ int main(void) {
     run("var x = 10; if (false) { x = x + 2 } else { x = x * 3 } print x", 30.0);
     run("var x = 10; if (true) { x = x + 2 } else { } print x", 12.0);
     run("var x = 10; if (false) { } else { x = x + 5 } print x", 15.0);
+    run("var x = 10; if (true) { x = x + 2 } else { x = x + 5 } print x + 5", 17.0);
+    run("var x = 10; if (false) { } else { x = x + 5 } print x * 2 + 1", 31.0);
     {
         ForeverIRV2Instruction instructions[32];
         ForeverIRV2Block blocks[4];

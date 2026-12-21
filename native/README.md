@@ -174,3 +174,8 @@ The bound Boolean expression fragment now accepts numeric comparisons over named
 `forever_ir_v2_compile_statements` lowers a bounded straight-line source program into one verified IR v2 block. Supported statements are numeric and Boolean `let`/`var` declarations, reassignment of mutable `var` bindings without changing their declared type, and typed `print`. Newlines and semicolons separate statements; `//` starts a line comment. Names are resolved through a single top-level environment, duplicate declarations are rejected, and immutable `let` bindings cannot be reassigned. Compilation is transactional: caller instruction storage and output program structures are published only after the complete source succeeds.
 
 The API intentionally does not compile `if/else`, loops, functions, nested scopes, strings or collection values. It returns the last statement expression's typed value. Branch-aware source lowering and block-parameter construction remain the next major stage; the existing IR v1 source compiler remains unchanged.
+
+
+### IR v2 post-merge expression lowering
+
+The bounded `forever_ir_v2_compile_if_else_merge_f64` source subset now permits a numeric expression after the conditional, for example `print total * 2 + 1`. The expression is lowered in the join block against the merged F64 block parameter, so it reads the value selected by the actual predecessor edge. The compiler still supports exactly one outer mutable F64 binding, one `if/else`, one assignment-or-empty body per branch, and one final numeric print expression. This is not yet general statement integration, multiple-variable merging, Boolean-variable merging, or nested/sequential conditional lowering.
