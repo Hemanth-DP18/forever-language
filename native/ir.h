@@ -141,7 +141,7 @@ int forever_ir_compile_program(const char *source,
                                ForeverIRProgram *out_program,
                                ForeverIRError *error);
 
-/* Compile Boolean let/var, reassignment and print statements. A final if/else supports nested blocks, block-local declarations and local mutable assignments, plus print statements. Mutating outer-scope variables and using block locals after their scope are rejected until branch value merging is implemented. */
+/* Compile Boolean let/var, reassignment and print statements. If/else statements support nested blocks, block-local declarations and local mutable assignments, and subsequent top-level statements execute after the branch join. Mutating outer-scope variables inside a branch and using block locals after their scope are rejected until branch value merging is implemented. */
 int forever_ir_compile_boolean_program(const char *source,
                                        ForeverIRInstruction *storage,
                                        size_t capacity,
