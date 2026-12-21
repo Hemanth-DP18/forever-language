@@ -923,7 +923,7 @@ static int boolean_parse_block(IRBooleanCompiler *p) {
             p->block_depth--;
             return 1;
         }
-        if (p->source[p->position] == '\\0') {
+        if (p->source[p->position] == '\0') {
             p->block_depth--;
             return fail(p->error, p->position, "expected '}' to close conditional block");
         }
