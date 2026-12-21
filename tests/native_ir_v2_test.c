@@ -543,8 +543,11 @@ int main(void) {
             "x = x * 3\n"
             "print x\n"
             "print enabled && (x >= 6) // typed output\n";
-        assert(forever_ir_v2_compile_statements(source, code, 64,
-                                                &block, &program, &error));
+        if (!forever_ir_v2_compile_statements(source, code, 64,
+                                                &block, &program, &error)) {
+            fprintf(stderr, "IR v2 statement compile diagnostic: %s\\n", error.message);
+            assert(0);
+        }
         assert(forever_ir_v2_verify(&program, &error));
         assert(forever_ir_v2_execute(&program, capture_print, &printed,
                                      100, &result, &error));
