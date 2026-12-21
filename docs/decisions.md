@@ -390,3 +390,15 @@ This file records durable language and implementation decisions. New records are
 - **Safety:** Execution invokes the full verifier before running. Division by zero and non-finite arithmetic are rejected. A required nonzero `max_steps` budget counts instructions and terminators to bound loops. Host output remains callback-controlled.
 - **Compatibility:** IR v1 APIs and behavior remain unchanged. This executor does not imply source compiler integration or full language parity.
 - **Validation:** Tests exercise both branch outcomes through a merge, callback success and failure, division by zero and loop step exhaustion. GitHub Actions is the authoritative result.
+
+
+## ADR-0040 — Reuse the reference expression parser for the first IR v2 lowering stage
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Add a separate `forever_ir_v2_compile_expression` entry point that compiles numeric and Boolean expressions using the existing bounded IR v1 expression parsers, then translates the resulting typed expression instructions into IR v2 and emits a typed return terminator.
+- **Scope:** Numeric arithmetic; Boolean literals; numeric comparisons; Boolean NOT, AND and OR; single-block output. Caller-owned instruction storage and block lifetime are explicit in the API.
+- **Reason:** Reusing the established expression parser avoids introducing a second grammar or changing existing IR v1 compiler behavior while creating a tested source-to-IR-v2 boundary.
+- **Non-goals:** This stage does not compile declarations, variable references, assignments, print statements, branches or block parameters. It does not enable outer-scope mutation in the existing .fr source compiler. Control-flow lowering remains a separate milestone.
+- **Compatibility:** IR v1 APIs and behavior are unchanged. The new API is additive.
+- **Validation:** Numeric precedence, Boolean comparison/logical expressions, verifier acceptance, execution results and invalid/capacity-limited input are covered by the native IR v2 test target.
