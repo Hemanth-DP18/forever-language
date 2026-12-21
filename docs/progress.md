@@ -304,3 +304,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Existing statement and print-only conditional APIs remain unchanged.
 - **Not implemented:** unchanged-value edges, multiple or Boolean variables, branch-local scopes, nested/sequential conditionals, if-without-else, and general statement integration.
 - **Validation:** implementation and tests are committed to the feature branch; GitHub Actions has not yet validated this branch.
+
+
+## Native IR v2 unchanged-value branch edge (implementation in progress)
+
+- Extended the bounded one-variable F64 conditional merge compiler so either branch body may be empty.
+- An empty branch forwards the pre-branch SSA value as that predecessor's incoming value to the typed join; the other branch may assign a new F64 value.
+- Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
+- Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
+- CI validation is required before this increment is considered complete.
