@@ -247,3 +247,11 @@ This design record is not an implementation claim. No branch-value merging synta
 - The API emits expression instructions only, allowing a later statement compiler to append them to a current block. Binding IDs must predate newly emitted IDs; the caller remains responsible for CFG availability and verification.
 - Tests execute the exact generated instruction fragment in an IR v2 program and cover unknown names, non-F64 bindings, and capacity exhaustion.
 - This is Stage A's first numeric slice only. Boolean identifier expressions and complete declaration/assignment/print statements are not implemented by this increment.
+
+
+## IR v2 Boolean binding-aware expression lowering
+
+- Added `forever_ir_v2_compile_bool_expression_with_bindings` as a separate bounded fragment API for BOOL SSA bindings.
+- Supports Boolean literals, identifiers, parentheses, logical NOT, AND and OR with explicit precedence. F64 names are allowed in the typed environment but rejected when used as Boolean operands.
+- Tests assemble the fragment with pre-existing BOOL SSA values, verify and execute it, and cover unknown names, wrong operand types, duplicate names and capacity exhaustion.
+- This remains expression-fragment support only; declarations, assignment statements, typed mixed numeric-comparison expressions and CFG source lowering are not implemented by this increment.
