@@ -14,7 +14,7 @@ static int capture(const ForeverIRV2Value *value, void *context) {
     return 1;
 }
 
-static void run_case(const char *source, double expected, size_t calls) {
+static void run_case(const char *source, double expected, size_t calls, int condition) {
     ForeverIRV2Instruction instructions[64];
     ForeverIRV2Block blocks[4];
     ForeverIRV2Program program;
@@ -29,13 +29,13 @@ static void run_case(const char *source, double expected, size_t calls) {
     assert(printed.calls == calls);
     assert(printed.values[0] == expected);
     assert(result.type == FOREVER_IR_V2_TYPE_BOOL);
-    assert(result.as.boolean == (expected == 10.0));
+    assert(result.as.boolean == condition);
 }
 
 int main(void) {
-    run_case("if (2 < 3) { print 10 } else { print 20 }", 10.0, 1);
-    run_case("if (2 > 3) { print 10 } else { print 20 }", 20.0, 1);
-    run_case("if (true) { print 1; print 2 } else { print 3 }", 1.0, 2);
+    run_case("if (2 < 3) { print 10 } else { print 20 }", 10.0, 1, 1);
+    run_case("if (2 > 3) { print 10 } else { print 20 }", 20.0, 1, 0);
+    run_case("if (true) { print 1; print 2 } else { print 3 }", 1.0, 2, 1);
 
     {
         ForeverIRV2Instruction instructions[8];
