@@ -265,3 +265,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added native tests assembling, verifying and executing a mixed expression, plus rejection tests for bare F64 truthiness and an incomplete comparison.
 - **Validation:** GitHub Actions run 1803 completed successfully on the final PR head. The workflow passed Python tests, CLI checks, standalone native build/smoke tests, native IR v1 tests, native IR v2 tests, and shared-language conformance.
 - **Still outstanding:** source-level declarations, assignments, print statements and CFG lowering into IR v2.
+
+
+## IR v2 typed expression dispatch
+
+- Added `forever_ir_v2_compile_typed_expression_with_bindings`, a single source-facing API that dispatches numeric and Boolean expressions against one mixed F64/BOOL SSA environment.
+- The API reports the result type, supports Boolean comparisons over F64 bindings combined with BOOL identifiers, and copies generated instructions to caller storage only after a successful parse.
+- Added execution/verifier tests for numeric and mixed Boolean expressions, plus a failure test confirming no partial output is published.
+- Added the new implementation to the native IR v2 test build.
+- Validation is pending the pull-request CI workflow. This remains expression-fragment support; source declarations, assignments, print statements and CFG lowering are not yet implemented in IR v2.
