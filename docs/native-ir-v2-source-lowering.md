@@ -111,3 +111,8 @@ The implementation branch adds `forever_ir_v2_compile_if_else_merge_f64` for one
 - The API requires caller-owned instruction, block, block-parameter and incoming-edge buffers.
 
 This is only the first Stage C slice. It does not support unchanged-value edges, multiple or BOOL bindings, branch-local declarations, nested/sequential conditionals, an if without else, or integration with the ordinary multi-statement compiler. CI validation is pending.
+
+
+## Unchanged-value edge extension
+
+The bounded F64 merge compiler now permits an empty then or else body. The empty predecessor supplies the pre-conditional SSA value to the join parameter, while the assigning predecessor supplies its newly computed value. Both runtime paths are covered by native execution tests. Multiple bindings, BOOL joins, nested/sequential control flow, branch-local declarations and ordinary statement-compiler integration remain unsupported. CI validation is pending.
