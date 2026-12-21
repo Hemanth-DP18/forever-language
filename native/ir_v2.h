@@ -126,6 +126,35 @@ int forever_ir_v2_compile_expression(const char *source,
                                      ForeverIRV2Program *out_program,
                                      ForeverIRV2Error *error);
 
+
+/* A source-level binding visible to the bounded IR v2 expression fragment compiler. */
+typedef struct {
+    const char *name;
+    uint32_t value_id;
+    ForeverIRV2Type type;
+} ForeverIRV2SourceBinding;
+
+/*
+ * Lower a numeric expression that may reference previously-defined F64 values.
+ * Binding value IDs must be less than first_value_id. New SSA IDs begin at
+ * first_value_id. The function emits only expression instructions (no return
+ * terminator), allowing a statement compiler to append them to its current
+ * block. out_next_value_id is the first unused ID after lowering.
+ * The caller owns storage and must ensure the binding values are available
+ * at the eventual use according to the IR v2 verifier.
+ */
+int forever_ir_v2_compile_f64_expression_with_bindings(
+    const char *source,
+    const ForeverIRV2SourceBinding *bindings,
+    size_t binding_count,
+    uint32_t first_value_id,
+    ForeverIRV2Instruction *storage,
+    size_t capacity,
+    size_t *out_instruction_count,
+    uint32_t *out_value_id,
+    uint32_t *out_next_value_id,
+    ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,

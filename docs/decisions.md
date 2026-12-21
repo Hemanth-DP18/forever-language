@@ -402,3 +402,16 @@ This file records durable language and implementation decisions. New records are
 - **Non-goals:** This stage does not compile declarations, variable references, assignments, print statements, branches or block parameters. It does not enable outer-scope mutation in the existing .fr source compiler. Control-flow lowering remains a separate milestone.
 - **Compatibility:** IR v1 APIs and behavior are unchanged. The new API is additive.
 - **Validation:** Numeric precedence, Boolean comparison/logical expressions, verifier acceptance, execution results and invalid/capacity-limited input are covered by the native IR v2 test target.
+
+
+## ADR-0041 — Lower numeric source expressions against an explicit SSA binding environment
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Add a separate bounded IR v2 expression-fragment API that resolves F64 identifiers through an explicit caller-provided binding list. It emits fresh SSA instructions beginning at a caller-provided value ID and returns the resulting value ID and next unused ID.
+- **Reason:** Statement lowering needs expression parsing to resolve source names without textual substitution or dependence on hidden mutable compiler state. An explicit environment makes symbol lookup, type checks, and SSA identity visible to the future statement builder.
+- **Scope:** F64 literals, F64 bindings, unary plus/minus, parentheses, and +, -, *, /. Existing arithmetic precedence is retained. Only F64 bindings are accepted in this first slice.
+- **Safety and ownership:** Caller owns all input and output storage. The API validates binding names, duplicate names, types, and prior value-ID bounds; it checks output capacity and value-ID exhaustion. It emits no terminator and does not claim to verify CFG availability by itself.
+- **Compatibility:** Existing IR v1 APIs and the original IR v2 expression API are unchanged. The new API is additive.
+- **Limitations:** Boolean binding expressions, declarations, assignment statements, printing statements, and source-level branches remain unsupported by this API.
+- **Validation:** The native IR v2 test target executes the generated fragment and tests unknown names, wrong binding types, and insufficient capacity. Full GitHub Actions validation is tracked by the implementation PR.

@@ -149,3 +149,10 @@ IR v2 now includes the six numeric comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`
 `forever_ir_v2_compile_expression` is the first source-facing IR v2 lowering entry point. It reuses the existing, tested IR v1 expression parsers and translates their typed expression instructions into the corresponding IR v2 opcodes. It accepts numeric expressions and Boolean expressions containing numeric comparisons, Boolean literals, `!`, `&&` and `||`. The result is a verified single-block IR v2 program with a typed return terminator. The caller owns the output instruction array and block object.
 
 This API deliberately compiles expressions only. It does not yet compile variable declarations, assignments, print statements, `if/else` statements or branch joins. The existing multi-statement Boolean source compiler remains on IR v1, and outer-scope assignments inside its conditional blocks remain rejected. The expression-lowering tests are run by `make native-ir-v2-test`.
+
+
+### Binding-aware numeric expression fragments
+
+The additive `forever_ir_v2_compile_f64_expression_with_bindings` API lowers a numeric expression against an explicit list of named F64 SSA bindings. It supports numeric literals, identifiers, unary signs, parentheses, and `+`, `-`, `*`, `/` with normal arithmetic precedence. New SSA IDs start at the caller-provided `first_value_id`; the API returns the instruction count, expression result ID, and next unused ID.
+
+The emitted instructions are a fragment, not a complete program or block terminator. The caller must append them to a suitable block and run `forever_ir_v2_verify` on the assembled program. This API does not yet implement declarations, assignments, print statements, Boolean variable expressions, or conditional CFG lowering.

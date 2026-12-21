@@ -238,3 +238,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added `forever_ir_v2_compile_expression`: it reuses the existing numeric and Boolean expression parsers, translates typed expression instructions to IR v2, and emits a one-block program with a typed return.
 - Verified arithmetic, numeric comparisons, Boolean NOT/AND/OR, malformed input, and insufficient buffer handling.
 - This is expression lowering only. It does not yet compile declarations, variables, assignments, print statements or `if/else`; the existing `.fr` source compiler still rejects outer-scope mutation inside conditionals. The next gate is source statement/CFG lowering with block-parameter merges, including nested branches, multiple variables and unchanged-value paths.
+
+
+## IR v2 typed binding-aware expression lowering (Stage A)
+
+- Added `ForeverIRV2SourceBinding` and `forever_ir_v2_compile_f64_expression_with_bindings` as an additive source-lowering fragment API.
+- The bounded parser resolves previously-defined F64 SSA values by source identifier and lowers numeric literals, unary signs, parentheses, and arithmetic with the existing precedence rules.
+- The API emits expression instructions only, allowing a later statement compiler to append them to a current block. Binding IDs must predate newly emitted IDs; the caller remains responsible for CFG availability and verification.
+- Tests execute the exact generated instruction fragment in an IR v2 program and cover unknown names, non-F64 bindings, and capacity exhaustion.
+- This is Stage A's first numeric slice only. Boolean identifier expressions and complete declaration/assignment/print statements are not implemented by this increment.
