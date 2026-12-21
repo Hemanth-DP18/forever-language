@@ -263,5 +263,5 @@ This design record is not an implementation claim. No branch-value merging synta
 - Comparisons support `==`, `!=`, `<`, `<=`, `>` and `>=`; results compose with BOOL bindings, `!`, `&&` and `||`.
 - The numeric fragment validator now accepts a mixed F64/BOOL binding environment while still rejecting a BOOL binding when referenced as a numeric operand.
 - Added native tests assembling, verifying and executing a mixed expression, plus rejection tests for bare F64 truthiness and an incomplete comparison.
-- **Validation status:** source and tests have been committed to the feature branch; local compilation and CI have not yet been run. Do not treat this milestone as validated until the dedicated native test and full workflow pass.
+- **Validation:** GitHub Actions run 1803 completed successfully on the final PR head. The workflow passed Python tests, CLI checks, standalone native build/smoke tests, native IR v1 tests, native IR v2 tests, and shared-language conformance.
 - **Still outstanding:** source-level declarations, assignments, print statements and CFG lowering into IR v2.
