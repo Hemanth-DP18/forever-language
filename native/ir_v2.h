@@ -223,8 +223,9 @@ int forever_ir_v2_compile_if_else_print(
 /*
  * Compile one bounded F64 mutable-binding conditional with a typed join.
  * Source form: var name = expr; if (bool_expr) { name = expr } else
- * { name = expr } print name. Both branches must assign the one outer var.
- * Caller owns instruction, block, parameter and incoming-edge storage.
+ * { name = expr } print name. Either branch may be empty; an empty branch
+ * carries the pre-branch value to the typed join. Only one outer F64 var is
+ * supported. Caller owns instruction, block, parameter and incoming-edge storage.
  */
 int forever_ir_v2_compile_if_else_merge_f64(
     const char *source, ForeverIRV2Instruction *instruction_storage,
