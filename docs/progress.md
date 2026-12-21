@@ -273,4 +273,4 @@ This design record is not an implementation claim. No branch-value merging synta
 - The API reports the result type, supports Boolean comparisons over F64 bindings combined with BOOL identifiers, and copies generated instructions to caller storage only after a successful parse.
 - Added execution/verifier tests for numeric and mixed Boolean expressions, plus a failure test confirming no partial output is published.
 - Added the new implementation to the native IR v2 test build.
-- Validation is pending the pull-request CI workflow. This remains expression-fragment support; source declarations, assignments, print statements and CFG lowering are not yet implemented in IR v2.
+- **Validation:** GitHub Actions runs 50820765503 and 50820785481 completed successfully. Python tests, CLI checks, standalone native build/smoke tests, native IR v1 tests, native IR v2 tests, and shared-language conformance passed. This remains expression-fragment support; source declarations, assignments, print statements and CFG lowering are not yet implemented in IR v2.
