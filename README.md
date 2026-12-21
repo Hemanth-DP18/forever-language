@@ -1,8 +1,10 @@
+> **Status: experimental, not production-ready.** Forever 1.31.0 is an evolving language implementation. APIs and runtime coverage may change; do not rely on it for production or safety-critical workloads.
+
 # Forever Programming Language
 
-Forever is an experimental general-purpose programming language. Its long-term goal is to support software development, AI/ML workflows, and controlled AI agent development.
+Forever is an experimental programming language exploring safe, reviewable AI agent programming, alongside general-purpose language and educational AI/ML experiments. Its longer-term direction is broader, but that vision is not a claim about current completeness.
 
-**Current version: Forever 1.31.0 (native typed Boolean programs with a first source-level if/else subset).** Forever is a small interpreter, not yet a complete general-purpose language. The interpreter delegates neural-network and agent/task operations to dedicated modules; this keeps ML and agent runtime code separate from language execution while preserving the same `.fr` built-ins.
+**Current version: Forever 1.31.0.** The Python interpreter is the complete reference runtime. The C11 runtime is a standalone, tested subset; neither implementation is a production-ready or fully conforming general-purpose toolchain.
 
 ## Language conformance tests
 
@@ -10,7 +12,7 @@ The implementation-neutral core fixtures live in `tests/conformance/core.json`. 
 
 ## Independence and implementation status
 
-Forever has its own `.fr` syntax, lexer, parser, language runtime, standard built-ins, and command-line interface. The complete reference interpreter is written in Python. A standalone C11 runtime executes a tested subset of the language without Python. Forever is **not yet self-hosting**; the Python implementation remains the complete reference runtime.
+Forever defines its own `.fr` syntax, lexer, parser, language runtime, standard built-ins, and command-line interface. The complete reference interpreter is written in Python. A standalone C11 runtime executes a tested subset of the language without Python. Forever is **not yet self-hosting**, and it is not yet independent of Python: the Python implementation remains the complete reference runtime. The goal of a native, self-hosting toolchain is a long-term vision, not a current capability.
 
 The engineering goal is a genuinely independent toolchain:
 1. Specify language and runtime behaviour independently of Python implementation details.
@@ -49,7 +51,7 @@ The authoritative language contract is [Forever Language Specification (FLS) 1.0
 
 The earlier [language-spec-v1.md](docs/language-spec-v1.md) is retained as a historical document and is superseded by FLS 1.0. The older [grammar-v1.22.ebnf](docs/grammar-v1.22.ebnf) is a historical grammar draft, not the current normative grammar.
 
-Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. The shared fixture set currently contains 46 cases; the Python reference suite runs all cases, while the native runner uses an explicit allowlist for its implemented subset.
+Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. The shared fixture set currently contains 46 cases; the Python reference suite runs all cases, while the native runner uses an explicit allowlist for its implemented subset. Full Python/native parity is not yet achieved.
 
 ## Agent example
 
@@ -208,7 +210,7 @@ forever-language/
 
 ## License
 
-No reuse license has been selected yet. A license will be added before a stable public release.
+Forever is licensed under the [Apache License, Version 2.0](LICENSE). The license includes an express patent grant and permits use, modification, and redistribution subject to its terms.
 
 
 ### Adam optimizer (v1.11)
