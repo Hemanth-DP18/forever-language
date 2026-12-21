@@ -1,3 +1,9 @@
+## Unreleased
+
+- Added the Apache License 2.0 and declared the license in package metadata.
+- Clarified that Forever is experimental, not production-ready, not self-hosting, and not yet independent of its Python reference runtime.
+- Recorded the phased credibility delivery gates in the engineering roadmap.
+
 ## 1.31.0 — 2026-12-20
 
 - Added source-level Boolean `if (condition) { print expression } else { print expression }` lowering to typed conditional-branch and jump IR.
