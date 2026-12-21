@@ -178,7 +178,7 @@ This design record is not an implementation claim. No branch-value merging synta
 - Block-parameter incoming values are checked at the end of their named predecessor edge, with exact static type matching.
 - Static types are checked for F64 arithmetic, F64 equality to BOOL, Boolean NOT, print operations, branch conditions and return terminators.
 - Added tests for a valid merge, branch-input type mismatch, sibling-branch value leakage, and use-before-definition within a block.
-- CI validation is pending for this increment. IR v2 execution and source lowering remain unimplemented; IR v1 and its existing source restrictions remain unchanged.
+- GitHub Actions run **1709** completed with conclusion **success**. IR v2 execution was implemented in the following increment; `.fr` source lowering remains unimplemented. IR v1 and its existing source restrictions remain unchanged.
 
 
 ## Follow-up implementation — native IR v2 execution (2026-12-21)
@@ -188,4 +188,14 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added F64 constants and arithmetic, F64 equality, Boolean constants and NOT, typed print callbacks, conditional branches, jumps and typed returns.
 - Runtime errors cover division by zero, non-finite arithmetic, missing/failed print callbacks and exhausted step budgets. `max_steps` bounds loops by counting each instruction and terminator.
 - Added execution tests for both outcomes of a two-way branch merge, print callback success/failure, division by zero and a bounded loop.
-- CI validation is pending. The native source compiler remains unchanged and still rejects mutation of outer-scope variables inside branches.
+- GitHub Actions run **1722** completed with conclusion **success**. The native source compiler remains unchanged and still rejects mutation of outer-scope variables inside branches.
+
+
+## Current native branch-merge status — 2026-12-21
+
+- PR #69 (ADR-0036 design) merged as `83af8a370c47fdb08fd8fb506d64095f85426ebc`; its workflow passed.
+- PR #70 (IR v2 structural API and verifier) merged as `fbe7b7628d732ee53592854f6c98aae4b829abb1`; run **1694** passed.
+- PR #71 (edge-sensitive dominance and type verifier) merged as `9c06db8c9fd308f6291489de7cdd7d7b39f86370`; run **1709** passed.
+- PR #72 (typed IR v2 executor) merged as `e98848c54bd2dd62a129a3ec274f2c722b5c4df5`; run **1722** passed.
+- The low-level IR v2 can now validate and execute branch-produced merged values. The existing source compiler has not yet been migrated to emit IR v2; its outer-scope branch assignment restriction remains intentional.
+- Next gate: implement and test source lowering for mutable outer-scope assignments, including nested branches and unchanged-value fall-through paths, before removing that restriction.
