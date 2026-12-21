@@ -192,6 +192,20 @@ int forever_ir_v2_compile_typed_expression_with_bindings(
     ForeverIRV2Type *out_type,
     ForeverIRV2Error *error);
 
+/*
+ * Compile straight-line Forever statements into a single IR v2 block.
+ * Supported statements: let/var declarations, reassignment of var bindings,
+ * and print. Expressions may be F64 or BOOL. Newlines and semicolons separate
+ * statements; // begins a line comment. Conditional CFG lowering is separate.
+ * The returned program references caller-owned instruction storage and block.
+ */
+int forever_ir_v2_compile_statements(const char *source,
+                                     ForeverIRV2Instruction *storage,
+                                     size_t capacity,
+                                     ForeverIRV2Block *block,
+                                     ForeverIRV2Program *out_program,
+                                     ForeverIRV2Error *error);
+
 /* Execute verified IR v2. max_steps bounds loops and counts instructions/terminators. */
 int forever_ir_v2_execute(const ForeverIRV2Program *program,
                           ForeverIRV2PrintFn print_fn, void *print_context,
