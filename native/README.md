@@ -142,3 +142,10 @@ The additive `native/ir_v2.h` API defines block-based IR v2 without changing the
 ### IR v2 comparison and Boolean operators
 
 IR v2 now includes the six numeric comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`) and Boolean conjunction/disjunction (`&&`, `||`) in addition to Boolean NOT. The verifier checks numeric operands and Boolean operands separately, requires comparison results and logical-operation results to be BOOL, and applies the same edge-sensitive SSA availability rules to both operands. The executor evaluates these operations with real typed values. These are IR capabilities only; the `.fr` source compiler has not yet been migrated to emit IR v2.
+
+
+### Native source-expression lowering into IR v2
+
+`forever_ir_v2_compile_expression` is the first source-facing IR v2 lowering entry point. It reuses the existing, tested IR v1 expression parsers and translates their typed expression instructions into the corresponding IR v2 opcodes. It accepts numeric expressions and Boolean expressions containing numeric comparisons, Boolean literals, `!`, `&&` and `||`. The result is a verified single-block IR v2 program with a typed return terminator. The caller owns the output instruction array and block object.
+
+This API deliberately compiles expressions only. It does not yet compile variable declarations, assignments, print statements, `if/else` statements or branch joins. The existing multi-statement Boolean source compiler remains on IR v1, and outer-scope assignments inside its conditional blocks remain rejected. The expression-lowering tests are run by `make native-ir-v2-test`.
