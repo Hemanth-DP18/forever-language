@@ -65,6 +65,30 @@ int main(void) {
             instructions, 32, blocks, 4, parameters, 1, incoming, 2, &program, &error));
         assert(program.blocks == NULL);
     }
+
+    {
+        /* The post-merge expression needs four instructions and the final
+         * print needs one more. Capacity 10 leaves room for the expression
+         * but not its print; capacity 11 is the exact successful boundary. */
+        ForeverIRV2Instruction instructions[11];
+        ForeverIRV2Block blocks[4];
+        ForeverIRV2BlockParameter parameters[1];
+        ForeverIRV2Incoming incoming[2];
+        ForeverIRV2Program program;
+        ForeverIRV2Error error;
+        const char *source =
+            "var x = 10; if (true) { x = x + 2 } else { x = x + 5 } print x * 2 + 1";
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            source, instructions, 10, blocks, 4, parameters, 1,
+            incoming, 2, &program, &error));
+        assert(program.blocks == NULL);
+        assert(program.block_count == 0);
+        assert(forever_ir_v2_compile_if_else_merge_f64(
+            source, instructions, 11, blocks, 4, parameters, 1,
+            incoming, 2, &program, &error));
+        assert(program.blocks == blocks);
+        assert(program.block_count == 4);
+    }
     puts("native IR v2 branch-value merge tests passed");
     return 0;
 }
