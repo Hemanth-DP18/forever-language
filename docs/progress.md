@@ -323,3 +323,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Updated the public API comment and native subset documentation. Existing source forms remain valid.
 - **Validation status:** source and tests were committed to a feature branch; no C build or GitHub Actions result has yet been observed for this branch.
 - **Still outstanding:** multiple outer variables, BOOL-variable merges, nested/sequential conditionals, and integration with the general statement compiler.
+
+
+## Native IR v2 post-merge expression rejection tests (in progress)
+
+- Added negative compiler tests proving that a final Boolean expression is rejected by the F64-only merge API.
+- Added a negative test for an unknown identifier in the post-merge expression.
+- Both cases assert transactional publication behavior: the output program remains empty and a diagnostic is produced after failure.
+- These tests harden PR #86's expression lowering; they do not expand the currently supported one-F64-binding conditional subset.
+- **Validation status:** committed on a follow-up branch based on the PR #86 implementation. CI/build results have not yet been observed.
