@@ -117,3 +117,25 @@ Run 1640 proves the configured checks passed for PR #66. It does not prove compl
 ### Evidence boundary
 
 Run 1652 proves the configured workflow passed for PR #67. It does not establish full FLS 1.0 native conformance, self-hosting, or Python independence.
+
+
+## Follow-up audit — 2026-12-21 (PR #68)
+
+### Statements after conditional joins
+
+- PR #68, **feat(native): allow statements after Boolean conditionals**, was squash-merged into `main`.
+- Merge commit: `4abd88ca92d2a802937e69fcceb78f04253962e5`.
+- GitHub Actions run **1663** completed with conclusion **success**. Python tests, CLI check, standalone native build and smoke tests, native IR compiler/verifier/executor tests, and native shared-language conformance passed.
+- The typed Boolean source compiler now accepts ordinary top-level statements and additional conditionals after a completed branch join. Code after the join executes regardless of which branch was selected.
+- Block-local names remain scoped to their block. Mutation of outer-scope bindings from inside a conditional remains rejected pending branch value merging.
+- No IR opcode values or public compiler signatures changed.
+
+### Next engineering gate
+
+1. Specify branch value merging and how mutable outer bindings are represented across control-flow joins.
+2. Add verifier/compiler tests for values initialized on both branches and rejected when initialized on only one path.
+3. Only then enable conditional updates to outer variables and use of branch-produced values after the join.
+
+### Evidence boundary
+
+Run 1663 proves the configured workflow passed for PR #68. It does not prove full native source compilation, complete FLS 1.0 parity, self-hosting, or Python independence.
