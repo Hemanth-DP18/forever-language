@@ -307,6 +307,8 @@ int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
     int changed;
 
     if (!forever_ir_v2_verify_structure(p, error)) return 0;
+    if (p->block_count > UINT32_MAX)
+        return v2_fail(error, 0, "too many blocks for v2 definition metadata");
     if (p->block_count > SIZE_MAX - 63u)
         return v2_fail(error, 0, "dominator matrix size overflow");
     words = (p->block_count + 63u) / 64u;
