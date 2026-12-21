@@ -33,7 +33,7 @@
 | Agent/task/allowlisted host tools | Implemented in Python host runtime | Not implemented | Python-only |
 | Reviewable update workflow | Python host API | Not implemented | Python-only |
 | Native managed-heap statistics | Not applicable | Implemented with `heap_stats()` snapshot | Native-only |
-| Native IR v1 compiler, verifier and executor | Not applicable | Compiles finite numeric literals, unary signs, parentheses and `+`, `-`, `*`, `/`; offers a print-expression lowering API; verifies and executes constants, arithmetic, callback print and return | Native compiler foundation; bounded numeric-expression subset only |
+| Native IR v1 compiler, verifier and executor | Not applicable | Compiles finite numeric expressions and a typed Boolean subset; verifies forward CFG edges and definite register initialization across branch joins; lowers a final source-level `if/else` with nested conditional blocks and branch-local print effects | Native compiler foundation; bounded source-to-IR subset, not full `.fr` compilation |
 | Native standalone execution | Not applicable | Implemented for supported subset | Native-only |
 | Async tasks/channels | Not implemented | Not implemented | Missing |
 | Package manager | Not implemented | Not implemented | Missing |
