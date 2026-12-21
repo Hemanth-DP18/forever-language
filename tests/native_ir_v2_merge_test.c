@@ -43,6 +43,8 @@ int main(void) {
     run("var x = 10; if (false) { x = x + 2 } else { x = x * 3 } print x", 30.0);
     run("var x = 10; if (true) { x = x + 2 } else { } print x", 12.0);
     run("var x = 10; if (false) { } else { x = x + 5 } print x", 15.0);
+    run("var x = 10; if (true) { } else { } print x", 10.0);
+    run("var x = 10; if (false) { } else { } print x", 10.0);
     {
         ForeverIRV2Instruction instructions[32];
         ForeverIRV2Block blocks[4];
@@ -61,6 +63,19 @@ int main(void) {
         assert(!forever_ir_v2_compile_if_else_merge_f64(
             "var x = 1; if (true) { x = 2 } else { x = 3 } print y",
             instructions, 32, blocks, 4, parameters, 1, incoming, 2, &program, &error));
+        assert(program.blocks == NULL);
+
+        /* A too-small caller buffer must fail without publishing a program. */
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            "var x = 1; if (true) { x = 2 } else { x = 3 } print x",
+            instructions, 2, blocks, 4, parameters, 1, incoming, 2, &program, &error));
+        assert(program.blocks == NULL);
+        assert(error.message[0] != '\\0');
+
+        /* The public API rejects missing caller-owned output storage. */
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            "var x = 1; if (true) { } else { } print x",
+            NULL, 32, blocks, 4, parameters, 1, incoming, 2, &program, &error));
         assert(program.blocks == NULL);
     }
     puts("native IR v2 branch-value merge tests passed");
