@@ -89,8 +89,8 @@ int forever_ir_v2_compile_if_else_merge_f64(
     const char *print_start;
     char name[64];
     size_t used = 0, init_count = 0, cond_count = 0, then_count = 0, else_count = 0;
-    size_t then_offset, else_offset, join_offset;
-    uint32_t initial_id = 0, condition_id = 0, then_id = 0, else_id = 0, next = 0, merged_id;
+    size_t then_offset, else_offset, join_offset, join_count = 0;
+    uint32_t initial_id = 0, condition_id = 0, then_id = 0, else_id = 0, next = 0, merged_id, print_id = 0;
     ForeverIRV2Type type = FOREVER_IR_V2_TYPE_F64, condition_type = FOREVER_IR_V2_TYPE_F64;
     ForeverIRV2SourceBinding binding;
     ForeverIRV2Error local = {0, ""};
@@ -156,9 +156,7 @@ int forever_ir_v2_compile_if_else_merge_f64(
     else_end = p++;
     if (!merge_word(&p, "print")) return merge_fail(error, "expected print after conditional");
     print_start = merge_ws(p);
-    if (strlen(print_start) != strlen(name) || strncmp(print_start, name, strlen(name)) != 0 ||
-        *merge_ws(print_start + strlen(name)) != '\0')
-        return merge_fail(error, "final statement must print the merged variable");
+    if (!*print_start) return merge_fail(error, "expected expression after print");
 
     then_offset = used;
     if (!merge_assignment(then_start, then_end, name, initial_id, next, instructions + used,
@@ -174,15 +172,25 @@ int forever_ir_v2_compile_if_else_merge_f64(
         return 0;
     }
     used += else_count;
-    if (next == UINT32_MAX || used >= instruction_capacity)
-        return merge_fail(error, "branch-merge output capacity exhausted");
+    if (next == UINT32_MAX)
+        return merge_fail(error, "branch-merge SSA value capacity exhausted");
     merged_id = next++;
     join_offset = used;
-    instructions[join_offset] = (ForeverIRV2Instruction){
-        FOREVER_IR_V2_PRINT_F64, 0, merged_id, 0, 0.0
+    binding = (ForeverIRV2SourceBinding){name, merged_id, FOREVER_IR_V2_TYPE_F64};
+    if (!merge_expression(print_start, strlen(print_start), &binding, 1, next,
+                          instructions + join_offset, instruction_capacity - join_offset,
+                          &join_count, &print_id, &next, &type, &local)) {
+        if (error) *error = local;
+        return 0;
+    }
+    if (type != FOREVER_IR_V2_TYPE_F64)
+        return merge_fail(error, "final print expression must be F64");
+    if (join_count >= instruction_capacity - join_offset)
+        return merge_fail(error, "branch-merge output capacity exhausted");
+    instructions[join_offset + join_count] = (ForeverIRV2Instruction){
+        FOREVER_IR_V2_PRINT_F64, 0, print_id, 0, 0.0
     };
-    ++used;
-    if (next == UINT32_MAX) return merge_fail(error, "SSA value capacity overflow");
+    used = join_offset + join_count + 1u;
 
     incoming[0] = (ForeverIRV2Incoming){1, then_id};
     incoming[1] = (ForeverIRV2Incoming){2, else_id};
@@ -193,8 +201,8 @@ int forever_ir_v2_compile_if_else_merge_f64(
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
     blocks[2] = (ForeverIRV2Block){2, NULL, 0, instructions + else_offset, else_count,
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
-    blocks[3] = (ForeverIRV2Block){3, parameters, 1, instructions + join_offset, 1,
-        {FOREVER_IR_V2_RETURN_F64, merged_id, 0, 0}};
+    blocks[3] = (ForeverIRV2Block){3, parameters, 1, instructions + join_offset, join_count + 1u,
+        {FOREVER_IR_V2_RETURN_F64, print_id, 0, 0}};
     *out = (ForeverIRV2Program){FOREVER_IR_V2_VERSION, next, blocks, 4};
     if (!forever_ir_v2_verify(out, error)) {
         memset(blocks, 0, block_capacity * sizeof(*blocks));
