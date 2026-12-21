@@ -538,11 +538,11 @@ int main(void) {
         ForeverIRV2Error error;
         PrintState printed = {0, 0.0, 0};
         const char *source =
-            "var x = 2\\n"
-            "let enabled = true\\n"
-            "x = x * 3\\n"
-            "print x\\n"
-            "print enabled && (x >= 6) // typed output\\n";
+            "var x = 2\n"
+            "let enabled = true\n"
+            "x = x * 3\n"
+            "print x\n"
+            "print enabled && (x >= 6) // typed output\n";
         assert(forever_ir_v2_compile_statements(source, code, 64,
                                                 &block, &program, &error));
         assert(forever_ir_v2_verify(&program, &error));
@@ -575,22 +575,22 @@ int main(void) {
         ForeverIRV2Program program;
         ForeverIRV2Error error;
         assert(!forever_ir_v2_compile_statements(
-            "let fixed = 1\\nfixed = 2", code, 16, &block, &program, &error));
+            "let fixed = 1\nfixed = 2", code, 16, &block, &program, &error));
         assert(strstr(error.message, "immutable") != NULL);
         assert(block.instructions == NULL && program.blocks == NULL);
         assert(!forever_ir_v2_compile_statements(
-            "var changing = 1\\nchanging = true", code, 16,
+            "var changing = 1\nchanging = true", code, 16,
             &block, &program, &error));
         assert(strstr(error.message, "changes the variable's type") != NULL);
         assert(!forever_ir_v2_compile_statements(
             "print missing", code, 16, &block, &program, &error));
         assert(strstr(error.message, "unknown") != NULL);
         assert(!forever_ir_v2_compile_statements(
-            "let duplicate = 1\\nlet duplicate = 2", code, 16,
+            "let duplicate = 1\nlet duplicate = 2", code, 16,
             &block, &program, &error));
         assert(strstr(error.message, "duplicate") != NULL);
         assert(!forever_ir_v2_compile_statements(
-            "if true\\nprint 1", code, 16, &block, &program, &error));
+            "if true\nprint 1", code, 16, &block, &program, &error));
         assert(strstr(error.message, "expected let") != NULL);
     }
     {
@@ -600,7 +600,7 @@ int main(void) {
         ForeverIRV2Error error;
         code[0] = (ForeverIRV2Instruction){FOREVER_IR_V2_CONST_F64, 77, 0, 0, 77.0};
         assert(!forever_ir_v2_compile_statements(
-            "let x = 1\\nprint x", code, 1, &block, &program, &error));
+            "let x = 1\nprint x", code, 1, &block, &program, &error));
         assert(strstr(error.message, "buffer is too small") != NULL);
         assert(code[0].dst == 77); /* Compilation failure does not publish partial IR. */
         assert(block.instructions == NULL && program.blocks == NULL);
