@@ -73,6 +73,7 @@ Deliver incrementally, with shared tests and matching diagnostics:
 - [x] Add typed Boolean NOT, AND and OR operations with truth-table and type-mismatch tests.
 - [x] Lower Boolean literals and logical expressions (!, &&, ||) into typed IR with precedence, grouping and strict rejection of numeric truthiness. Numeric comparisons in Boolean source expressions, including fully parenthesized numeric left operands, are supported; Boolean variables in multi-statement programs and a full source type-checking boundary remain open.
 - [x] Add read-only managed-heap statistics and regression coverage for object-kind counts.
+- [x] Lower bounded straight-line `let`/`var`, mutable reassignment and typed `print` statements into IR v2; add branch-aware CFG source lowering only after this statement layer is validated.
 - Add deterministic native builds, diagnostics and runtime API tests.
 - Keep the Python reference runtime working during migration.
 

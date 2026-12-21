@@ -450,3 +450,15 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** Existing F64 and BOOL fragment APIs and IR v1/IR v2 layouts remain unchanged. The new API is additive.
 - **Limits:** It compiles expressions only. It does not add declarations, assignments, print statements, source-level branches or block-parameter construction.
 - **Validation:** Tests verify and execute numeric and mixed Boolean expressions and confirm that a failed compilation leaves caller storage unchanged. GitHub Actions runs 50820765503 and 50820785481 passed on the PR head, including the native IR v2 test target and shared-language conformance.
+
+
+## ADR-0045 — Introduce a transactional straight-line IR v2 statement compiler
+
+- **Status:** Implemented and CI-validated
+- **Date:** 2026-12-21
+- **Decision:** Add `forever_ir_v2_compile_statements` as an additive source compiler for a deliberately bounded one-block subset: F64/BOOL `let` and `var`, same-type mutable reassignment, and typed `print`.
+- **Reason:** The typed expression-fragment API now provides mixed F64/BOOL parsing against SSA bindings. A straight-line statement layer is the smallest useful step toward source-to-IR v2 migration without prematurely exposing incomplete CFG lowering.
+- **Semantics:** `let` is immutable; `var` may be reassigned only with its original static type. Declarations share one top-level scope; duplicate declarations and unknown assignments are errors. Each reassignment emits a new SSA value and updates the binding's current value ID.
+- **Safety/compatibility:** The compiler emits into private scratch storage and publishes the block/program only after all statements succeed. Existing IR v1 APIs, source compiler behavior and opcode values are unchanged.
+- **Limits:** No conditionals, loops, nested scopes, functions, strings or collections. The output is one block terminated by a typed return of the last statement expression. This API does not claim general source compilation.
+- **Validation:** Native tests exercise numeric and Boolean declarations, reassignment, print callbacks, syntax/type errors, and failed-compilation output atomicity. GitHub Actions run 50829487049 passed on the final implementation head, including the native IR v2 statement tests and shared-language conformance.
