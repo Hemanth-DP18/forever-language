@@ -125,5 +125,5 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Add lexical block scope, local `let`/`var` declarations, local mutable assignments, nearest-binding lookup and nested shadowing to the Boolean IR source compiler.
 - [x] Permit top-level statements and sequential conditionals after a completed conditional join.
 - [x] Add a separately versioned IR v2 API with explicit blocks, predecessor edges and typed block parameters (ADR-0036); implement its structural verifier and regression target.
-- [ ] Implement edge-sensitive definition/dominance and type verification, then typed execution and source lowering for safe outer-scope mutable updates.
+- [x] Implement edge-sensitive definition/dominance and static type verification for IR v2 block parameters, instructions and terminators.\n- [ ] Implement typed IR v2 execution and source lowering for safe outer-scope mutable updates.
 - [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.

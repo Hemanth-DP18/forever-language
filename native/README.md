@@ -127,3 +127,8 @@ ADR-0036 specifies a separately versioned IR v2 with explicit basic blocks, pred
 ### Native IR v2 structural foundation
 
 The additive `native/ir_v2.h` API defines block-based IR v2 without changing the IR v1 public structures or opcode values. Each block has an explicit terminator; branch targets are block IDs; block parameters carry predecessor/value pairs for future phi-style merging. `forever_ir_v2_verify_structure` currently validates unique block IDs, valid terminator targets, entry-block constraints, block reachability, SSA value-definition uniqueness, referenced-value existence, and exact unique predecessor coverage for every block parameter. The dedicated `make native-ir-v2-test` target exercises valid branch joins and malformed graphs. This is deliberately only the structural gate: edge-sensitive availability/dominance, type compatibility, execution, and source lowering are not implemented yet.
+
+
+### Native IR v2 edge-sensitive verification
+
+`forever_ir_v2_verify` builds on the structural pass and checks that every SSA operand is available at its exact use: earlier in the same block or in a block that dominates the use block. For each block parameter, each incoming value must be available at the end of the named predecessor, and its type must match the parameter type. Instruction operands, branch conditions, print operands and return values receive static F64/BOOL checks. The verifier uses iterative predecessor-intersection dominator sets, so a value defined on one branch cannot be used as if it existed on a sibling branch. This still does not execute IR v2 or lower `.fr` source.

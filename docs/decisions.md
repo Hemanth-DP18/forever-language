@@ -368,3 +368,14 @@ This file records durable language and implementation decisions. New records are
 - **Scope:** Define blocks, block-local instructions, explicit terminators, globally unique SSA value IDs, typed block parameters and predecessor/value input pairs. The first verifier pass validates structure, unique block identities, target existence, entry constraints, reachability, definition uniqueness, reference existence and exactly one distinct incoming predecessor record per block parameter.
 - **Non-goals:** This pass does not prove edge-sensitive dominance or value availability, does not check operand/type compatibility, does not execute v2 programs, and does not lower `.fr` source. These are separate gates and must not be implied by structural validity.
 - **Validation:** Dedicated native tests cover a valid two-predecessor merge and malformed IDs, targets, predecessor inputs, reachability and terminators. The GitHub Actions run is the authoritative result.
+
+
+## ADR-0038 — Verify IR v2 SSA availability at control-flow edges
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Keep structural validation as a distinct first pass and add `forever_ir_v2_verify` for edge-sensitive availability and static type checks. A value is usable within its defining block only after its definition; across blocks, its definition must dominate the use block. A block parameter's incoming value is checked at the end of the exact predecessor named by that input.
+- **Type rules:** F64 arithmetic consumes and produces F64; F64 equality consumes F64 and produces BOOL; Boolean NOT consumes and produces BOOL; print operations consume their declared type; branch conditions are BOOL; return terminator type must match its return kind; each block parameter input must match the parameter's declared type.
+- **Reason:** Global definition existence alone is insufficient: it would allow a value produced on one branch to leak into a sibling branch. Dominance plus predecessor-edge checks prevent that error while retaining phi-style joins.
+- **Compatibility:** IR v1 is unchanged. IR v2 remains additive; execution and source lowering are still gated separately.
+- **Validation:** Regression cases cover a valid merge, input type mismatch, sibling-edge value leakage and same-block use-before-definition. GitHub Actions is the authoritative test result.

@@ -276,3 +276,233 @@ int forever_ir_v2_verify_structure(const ForeverIRV2Program *p,
     free(defined); free(reachable); free(predecessor_counts); free(queue);
     return 1;
 }
+
+static int v2_has_dominator(const uint64_t *dom, size_t words,
+                            size_t block, size_t definition) {
+    return (dom[block * words + definition / 64u] &
+            (UINT64_C(1) << (definition % 64u))) != 0;
+}
+
+static int v2_use_available(uint32_t value, size_t block, size_t order,
+                            const uint32_t *def_block, const size_t *def_order,
+                            const uint64_t *dom, size_t words) {
+    size_t definition = def_block[value];
+    if (definition == block) return def_order[value] < order;
+    return v2_has_dominator(dom, words, block, definition);
+}
+
+static int v2_expect_type(ForeverIRV2Error *error, size_t block,
+                          ForeverIRV2Type actual, ForeverIRV2Type expected,
+                          const char *message) {
+    if (actual != expected) return v2_fail(error, block, message);
+    return 1;
+}
+
+int forever_ir_v2_verify(const ForeverIRV2Program *p, ForeverIRV2Error *error) {
+    uint32_t *def_block = NULL;
+    size_t *def_order = NULL;
+    ForeverIRV2Type *types = NULL;
+    uint64_t *dom = NULL;
+    size_t words;
+    int changed;
+
+    if (!forever_ir_v2_verify_structure(p, error)) return 0;
+    if (p->block_count > UINT32_MAX)
+        return v2_fail(error, 0, "too many blocks for v2 definition metadata");
+    if (p->block_count > SIZE_MAX - 63u)
+        return v2_fail(error, 0, "dominator matrix size overflow");
+    words = (p->block_count + 63u) / 64u;
+    if (words == 0 || p->block_count > SIZE_MAX / words ||
+        p->block_count * words > SIZE_MAX / sizeof(*dom))
+        return v2_fail(error, 0, "dominator matrix size overflow");
+
+    def_block = (uint32_t *)calloc(p->value_count, sizeof(*def_block));
+    def_order = (size_t *)calloc(p->value_count, sizeof(*def_order));
+    types = (ForeverIRV2Type *)calloc(p->value_count, sizeof(*types));
+    dom = (uint64_t *)calloc(p->block_count * words, sizeof(*dom));
+    if (!def_block || !def_order || !types || !dom) {
+        free(def_block); free(def_order); free(types); free(dom);
+        return v2_fail(error, 0, "out of memory verifying IR v2 types and dominance");
+    }
+
+    /* Record the unique definition site and static type of every SSA value. */
+    for (size_t i = 0; i < p->block_count; ++i) {
+        const ForeverIRV2Block *b = &p->blocks[i];
+        for (size_t j = 0; j < b->parameter_count; ++j) {
+            const ForeverIRV2BlockParameter *param = &b->parameters[j];
+            def_block[param->value_id] = (uint32_t)i;
+            def_order[param->value_id] = 0;
+            types[param->value_id] = param->type;
+        }
+        for (size_t j = 0; j < b->instruction_count; ++j) {
+            const ForeverIRV2Instruction *ins = &b->instructions[j];
+            ForeverIRV2Type type = FOREVER_IR_V2_TYPE_F64;
+            switch (ins->op) {
+                case FOREVER_IR_V2_CONST_F64:
+                case FOREVER_IR_V2_ADD_F64: case FOREVER_IR_V2_SUB_F64:
+                case FOREVER_IR_V2_MUL_F64: case FOREVER_IR_V2_DIV_F64:
+                    type = FOREVER_IR_V2_TYPE_F64; break;
+                case FOREVER_IR_V2_CONST_BOOL:
+                case FOREVER_IR_V2_EQ_F64: case FOREVER_IR_V2_NOT_BOOL:
+                    type = FOREVER_IR_V2_TYPE_BOOL; break;
+                case FOREVER_IR_V2_PRINT_F64: case FOREVER_IR_V2_PRINT_BOOL:
+                    continue;
+                default:
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return v2_fail(error, i, "unknown IR v2 instruction opcode");
+            }
+            def_block[ins->dst] = (uint32_t)i;
+            def_order[ins->dst] = j + 1u;
+            types[ins->dst] = type;
+        }
+    }
+
+    /* Compute block dominators by fixed-point intersection over predecessor sets. */
+    for (size_t i = 0; i < p->block_count; ++i) {
+        uint64_t *row = dom + i * words;
+        if (i == 0) row[0] = UINT64_C(1);
+        else {
+            for (size_t w = 0; w < words; ++w) row[w] = UINT64_MAX;
+            if (p->block_count % 64u)
+                row[words - 1u] = (UINT64_C(1) << (p->block_count % 64u)) - 1u;
+        }
+    }
+    do {
+        changed = 0;
+        for (size_t i = 1; i < p->block_count; ++i) {
+            uint64_t *row = dom + i * words;
+            uint64_t *next = (uint64_t *)calloc(words, sizeof(*next));
+            int first = 1;
+            if (!next) {
+                free(def_block); free(def_order); free(types); free(dom);
+                return v2_fail(error, i, "out of memory computing dominators");
+            }
+            for (size_t pred = 0; pred < p->block_count; ++pred) {
+                const ForeverIRV2Terminator *term = &p->blocks[pred].terminator;
+                int edge = (term->kind == FOREVER_IR_V2_JUMP &&
+                            term->true_target == p->blocks[i].id) ||
+                           (term->kind == FOREVER_IR_V2_BRANCH_BOOL &&
+                            (term->true_target == p->blocks[i].id ||
+                             term->false_target == p->blocks[i].id));
+                if (!edge) continue;
+                const uint64_t *pred_row = dom + pred * words;
+                if (first) {
+                    memcpy(next, pred_row, words * sizeof(*next));
+                    first = 0;
+                } else {
+                    for (size_t w = 0; w < words; ++w) next[w] &= pred_row[w];
+                }
+            }
+            if (first) {
+                free(next); free(def_block); free(def_order); free(types); free(dom);
+                return v2_fail(error, i, "reachable block has no predecessor");
+            }
+            next[i / 64u] |= UINT64_C(1) << (i % 64u);
+            if (memcmp(row, next, words * sizeof(*row)) != 0) {
+                memcpy(row, next, words * sizeof(*row));
+                changed = 1;
+            }
+            free(next);
+        }
+    } while (changed);
+
+    /* A block parameter input must be available at the end of its exact predecessor. */
+    for (size_t i = 0; i < p->block_count; ++i) {
+        const ForeverIRV2Block *b = &p->blocks[i];
+        for (size_t j = 0; j < b->parameter_count; ++j) {
+            const ForeverIRV2BlockParameter *param = &b->parameters[j];
+            for (size_t k = 0; k < param->incoming_count; ++k) {
+                size_t pred = v2_find_block(p, param->incoming[k].predecessor_block_id);
+                uint32_t value = param->incoming[k].value_id;
+                size_t order = p->blocks[pred].instruction_count + 1u;
+                if (!v2_use_available(value, pred, order, def_block, def_order, dom, words)) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return v2_fail(error, i, "block parameter input is not available on its predecessor edge");
+                }
+                if (!v2_expect_type(error, i, types[value], param->type,
+                                    "block parameter input type mismatch")) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return 0;
+                }
+            }
+        }
+    }
+
+    /* Validate instruction operand availability and types in execution order. */
+    for (size_t i = 0; i < p->block_count; ++i) {
+        const ForeverIRV2Block *b = &p->blocks[i];
+        for (size_t j = 0; j < b->instruction_count; ++j) {
+            const ForeverIRV2Instruction *ins = &b->instructions[j];
+            size_t order = j + 1u;
+            if (ins->op == FOREVER_IR_V2_ADD_F64 || ins->op == FOREVER_IR_V2_SUB_F64 ||
+                ins->op == FOREVER_IR_V2_MUL_F64 || ins->op == FOREVER_IR_V2_DIV_F64 ||
+                ins->op == FOREVER_IR_V2_EQ_F64) {
+                if (!v2_use_available(ins->lhs, i, order, def_block, def_order, dom, words) ||
+                    !v2_use_available(ins->rhs, i, order, def_block, def_order, dom, words)) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return v2_fail(error, i, "instruction operand is not available on this path");
+                }
+                if (!v2_expect_type(error, i, types[ins->lhs], FOREVER_IR_V2_TYPE_F64,
+                                    "numeric instruction requires F64 left operand") ||
+                    !v2_expect_type(error, i, types[ins->rhs], FOREVER_IR_V2_TYPE_F64,
+                                    "numeric instruction requires F64 right operand") ||
+                    !v2_expect_type(error, i, types[ins->dst],
+                                    ins->op == FOREVER_IR_V2_EQ_F64 ?
+                                    FOREVER_IR_V2_TYPE_BOOL : FOREVER_IR_V2_TYPE_F64,
+                                    "numeric instruction destination type mismatch")) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return 0;
+                }
+            } else if (ins->op == FOREVER_IR_V2_NOT_BOOL) {
+                if (!v2_use_available(ins->lhs, i, order, def_block, def_order, dom, words)) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return v2_fail(error, i, "Boolean operand is not available on this path");
+                }
+                if (!v2_expect_type(error, i, types[ins->lhs], FOREVER_IR_V2_TYPE_BOOL,
+                                    "Boolean NOT requires BOOL operand") ||
+                    !v2_expect_type(error, i, types[ins->dst], FOREVER_IR_V2_TYPE_BOOL,
+                                    "Boolean NOT destination must be BOOL")) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return 0;
+                }
+            } else if (ins->op == FOREVER_IR_V2_PRINT_F64 ||
+                       ins->op == FOREVER_IR_V2_PRINT_BOOL) {
+                ForeverIRV2Type expected = ins->op == FOREVER_IR_V2_PRINT_F64 ?
+                                           FOREVER_IR_V2_TYPE_F64 : FOREVER_IR_V2_TYPE_BOOL;
+                if (!v2_use_available(ins->lhs, i, order, def_block, def_order, dom, words)) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return v2_fail(error, i, "print operand is not available on this path");
+                }
+                if (!v2_expect_type(error, i, types[ins->lhs], expected,
+                                    "print operand type mismatch")) {
+                    free(def_block); free(def_order); free(types); free(dom);
+                    return 0;
+                }
+            }
+        }
+    }
+
+    /* Conditions and returns must be available at their block terminator and match its type. */
+    for (size_t i = 0; i < p->block_count; ++i) {
+        const ForeverIRV2Block *b = &p->blocks[i];
+        const ForeverIRV2Terminator *term = &b->terminator;
+        if (term->kind == FOREVER_IR_V2_JUMP) continue;
+        size_t order = b->instruction_count + 1u;
+        if (!v2_use_available(term->value_id, i, order, def_block, def_order, dom, words)) {
+            free(def_block); free(def_order); free(types); free(dom);
+            return v2_fail(error, i, "terminator value is not available on this path");
+        }
+        ForeverIRV2Type expected = term->kind == FOREVER_IR_V2_BRANCH_BOOL ||
+                                   term->kind == FOREVER_IR_V2_RETURN_BOOL ?
+                                   FOREVER_IR_V2_TYPE_BOOL : FOREVER_IR_V2_TYPE_F64;
+        if (!v2_expect_type(error, i, types[term->value_id], expected,
+                            term->kind == FOREVER_IR_V2_BRANCH_BOOL ?
+                            "branch condition must be BOOL" : "return value type mismatch")) {
+            free(def_block); free(def_order); free(types); free(dom);
+            return 0;
+        }
+    }
+
+    free(def_block); free(def_order); free(types); free(dom);
+    return 1;
+}
