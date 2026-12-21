@@ -13,6 +13,24 @@ static int capture(const ForeverIRV2Value *value, void *context) {
     return 1;
 }
 
+
+static void rejects_final_expression(const char *source) {
+    ForeverIRV2Instruction instructions[64];
+    ForeverIRV2Block blocks[4];
+    ForeverIRV2BlockParameter parameters[1];
+    ForeverIRV2Incoming incoming[2];
+    ForeverIRV2Program program;
+    ForeverIRV2Error error;
+    memset(&program, 0xA5, sizeof(program));
+    memset(&error, 0, sizeof(error));
+    assert(!forever_ir_v2_compile_if_else_merge_f64(
+        source, instructions, 64, blocks, 4, parameters, 1,
+        incoming, 2, &program, &error));
+    assert(program.blocks == NULL);
+    assert(program.block_count == 0);
+    assert(error.message[0] != '\0');
+}
+
 static void run(const char *source, double expected) {
     ForeverIRV2Instruction instructions[64];
     ForeverIRV2Block blocks[4];
@@ -65,6 +83,11 @@ int main(void) {
             instructions, 32, blocks, 4, parameters, 1, incoming, 2, &program, &error));
         assert(program.blocks == NULL);
     }
+
+    rejects_final_expression(
+        "var x = 10; if (true) { x = x + 2 } else { x = x + 5 } print true");
+    rejects_final_expression(
+        "var x = 10; if (true) { x = x + 2 } else { x = x + 5 } print missing + 1");
     puts("native IR v2 branch-value merge tests passed");
     return 0;
 }
