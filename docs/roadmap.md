@@ -120,4 +120,6 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Immutable `let`, mutable `var`, reassignment, Boolean expression use, and typed Boolean printing.
 - [x] Add forward-only conditional branch and jump instructions to typed IR, with target/type checks and execution tests.
 - [x] Lower a first Boolean source-level `if/else` subset to typed branch/jump IR (one final conditional with one print expression per branch).
-- [ ] Add general CFG verification, nested conditionals, branch-local values and value merging.
+- [x] Add forward CFG verification with definite register initialization across branch joins.
+- [x] Lower nested source-level Boolean `if/else` blocks with branch-local print effects.
+- [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.
