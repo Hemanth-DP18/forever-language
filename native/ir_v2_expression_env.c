@@ -169,7 +169,8 @@ int forever_ir_v2_compile_f64_expression_with_bindings(
         return expr_fail(&p, "IR v2 value ID limit exceeded");
     for (size_t i = 0; i < binding_count; ++i) {
         if (!bindings[i].name || !bindings[i].name[0] ||
-            bindings[i].type != FOREVER_IR_V2_TYPE_F64 ||
+            (bindings[i].type != FOREVER_IR_V2_TYPE_F64 &&
+             bindings[i].type != FOREVER_IR_V2_TYPE_BOOL) ||
             bindings[i].value_id >= first_value_id)
             return expr_fail(&p, "invalid F64 source binding");
         for (size_t j = i + 1; j < binding_count; ++j)

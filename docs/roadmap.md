@@ -128,12 +128,12 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Implement edge-sensitive definition/dominance and static type verification for IR v2 block parameters, instructions and terminators.\n- [x] Implement typed IR v2 execution with predecessor-selected block parameters and bounded execution steps.
 - [x] Extend IR v2 with all six numeric comparisons and Boolean AND/OR, including typed verification and execution tests.
 - [x] Lower bounded numeric and Boolean source expressions into single-block IR v2 and verify/execute the results.
-- [x] Add an explicit F64 SSA binding environment to the IR v2 numeric expression lowerer (Stage A first slice).\n- [ ] Extend typed binding-aware expression lowering to Boolean identifiers and mixed typed expression contexts.\n- [ ] Lower source-level declarations, assignments and conditional branches into IR v2 block parameters.\n- [ ] Lower source-level outer-scope mutable updates into verified IR v2 joins.
+- [x] Add an explicit F64 SSA binding environment to the IR v2 numeric expression lowerer (Stage A first slice).\n- [x] Extend typed binding-aware Boolean expression lowering to numeric comparisons over F64 bindings and compose them with BOOL identifiers and logical operators.\n- [ ] Lower source-level declarations, assignments and conditional branches into IR v2 block parameters.\n- [ ] Lower source-level outer-scope mutable updates into verified IR v2 joins.
 - [ ] Add block-scoped declarations, branch-produced value merging, and general source-level conditional statements.
 
 
 ### IR v2 binding-aware expression status
 
 - [x] Add BOOL binding-aware expression fragments for Boolean literals, identifiers, parentheses, NOT, AND and OR.
-- [ ] Extend Boolean expressions to include numeric comparisons over F64 bindings.
+- [x] Extend Boolean expressions to include arithmetic numeric comparisons over F64 bindings.
 - [ ] Lower declarations, assignments and print statements into IR v2.

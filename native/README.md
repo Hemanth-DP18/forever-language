@@ -156,3 +156,8 @@ This API deliberately compiles expressions only. It does not yet compile variabl
 The additive `forever_ir_v2_compile_f64_expression_with_bindings` API lowers a numeric expression against an explicit list of named F64 SSA bindings. It supports numeric literals, identifiers, unary signs, parentheses, and `+`, `-`, `*`, `/` with normal arithmetic precedence. New SSA IDs start at the caller-provided `first_value_id`; the API returns the instruction count, expression result ID, and next unused ID.
 
 The emitted instructions are a fragment, not a complete program or block terminator. The caller must append them to a suitable block and run `forever_ir_v2_verify` on the assembled program. This API does not yet implement declarations, assignments, print statements, Boolean variable expressions, or conditional CFG lowering.
+
+
+### Binding-aware mixed Boolean comparisons
+
+The bound Boolean expression fragment now accepts numeric comparisons over named F64 SSA bindings, including arithmetic on either side of `==`, `!=`, `<`, `<=`, `>` and `>=`. These comparisons compose with BOOL identifiers, `!`, `&&` and `||`. A bare F64 identifier remains a type error in Boolean position. The fragment emits typed IR instructions only; callers must assemble and verify the complete program. This does not yet compile source declarations, assignments, print statements or control-flow statements.

@@ -255,3 +255,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - Supports Boolean literals, identifiers, parentheses, logical NOT, AND and OR with explicit precedence. F64 names are allowed in the typed environment but rejected when used as Boolean operands.
 - Tests assemble the fragment with pre-existing BOOL SSA values, verify and execute it, and cover unknown names, wrong operand types, duplicate names and capacity exhaustion.
 - This remains expression-fragment support only; declarations, assignment statements, typed mixed numeric-comparison expressions and CFG source lowering are not implemented by this increment.
+
+
+## IR v2 mixed typed binding-aware Boolean expressions
+
+- Extended the bound Boolean expression compiler to parse numeric comparisons over F64 source bindings and arithmetic expressions on both sides of the comparison.
+- Comparisons support `==`, `!=`, `<`, `<=`, `>` and `>=`; results compose with BOOL bindings, `!`, `&&` and `||`.
+- The numeric fragment validator now accepts a mixed F64/BOOL binding environment while still rejecting a BOOL binding when referenced as a numeric operand.
+- Added native tests assembling, verifying and executing a mixed expression, plus rejection tests for bare F64 truthiness and an incomplete comparison.
+- **Validation status:** source and tests have been committed to the feature branch; local compilation and CI have not yet been run. Do not treat this milestone as validated until the dedicated native test and full workflow pass.
+- **Still outstanding:** source-level declarations, assignments, print statements and CFG lowering into IR v2.
