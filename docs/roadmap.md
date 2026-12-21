@@ -146,3 +146,39 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [ ] Merge outer mutable F64/BOOL bindings through typed IR v2 block parameters, including multiple variables and BOOL values.
 - [x] Extend the bounded F64 merge to support unchanged-value edges (PR #84; CI-validated).\n- [x] Add a first bounded F64-only if/else compiler that merges one outer mutable variable through a typed block parameter; initial bounded implementation complete.
 - [ ] Extend IR v2 source CFG lowering to nested/sequential conditionals, lexical branch scopes and `if` without `else`.
+
+
+## Delivery program status — phased credibility work
+
+This execution sequence is intentionally stricter than the broader milestone plan above. Later phases must not start until the preceding phase's exit checks are complete.
+
+### Phase 1 — Legal and repository housekeeping
+
+- [x] Add the Apache-2.0 root license and record the decision in ADR-0049.
+- [x] Point Python package metadata at the license file.
+- [x] Add the experimental/not-production-ready README banner and correct current-capability wording.
+- [x] Keep the native subset and Python-reference limitations explicit.
+- [ ] Run project metadata/license regression tests in CI before marking the phase fully validated.
+
+**Status:** Implementation prepared in a review PR; CI validation pending.
+
+### Phase 2 — Native runtime parity
+
+- [ ] Audit every row in `docs/feature-parity.md`; implement each gap in C11 or record a specific deferral and rationale.
+- [ ] Expand shared conformance fixtures from 46 to at least 200 and run each applicable case on both runtimes; track any native allowlist as an explicit CI burn-down.
+- [ ] Add lexer/parser fuzzing and typed-collection property tests.
+- [ ] Add reproducible Python/native benchmarks and publish measured results in `docs/benchmarks.md`.
+
+**Status:** Not started. Phase 1 must pass CI first.
+
+### Phase 3 — Compiler bootstrap
+
+- [ ] Implement a Forever-in-Forever lexer, parser, and minimal code generator targeting the existing IR.
+- [ ] Add bootstrap CI: compile with the Python reference runtime, then compile the compiler with its own output and compare deterministic artifacts.
+- [ ] Record the bootstrap process and only mark self-hosting complete after the bootstrap job passes.
+
+**Status:** Not started. Phase 2 must pass its exit gate first.
+
+### Stop gate
+
+Do not begin Phase 4 until Phase 3 is complete and its bootstrap CI is reproducible. This delivery instruction does not change the existing architecture decision that Python remains the reference implementation until bootstrap evidence exists.

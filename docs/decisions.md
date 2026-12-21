@@ -500,3 +500,13 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** The public function signature and IR layouts are unchanged. Existing source forms where both branches assign remain valid. The change is limited to the separate IR v2 merge compiler.
 - **Limits:** Exactly one outer F64 variable, one if/else and a final print remain required. This does not add multiple variables, BOOL merging, nested/sequential control flow, branch-local declarations or integration with the ordinary statement compiler.
 - **Validation:** Added execution tests for both choices of unchanged branch. PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; GitHub Actions run 50835882180 passed the full workflow.
+
+
+## ADR-0049 — Adopt Apache License 2.0
+
+- **Status:** Accepted for the project
+- **Date:** 2026-12-21
+- **Decision:** License the Forever repository under the Apache License, Version 2.0. Add the complete license text as the root `LICENSE` file, declare the license file in package metadata, and link it from the README.
+- **Reason:** Apache-2.0 is a permissive open-source license with an express contributor patent grant and clear redistribution conditions. It is a suitable default for a project intended for public use and contribution.
+- **Scope note:** This decision applies to project material whose rights are controlled by the project owner. Third-party files and dependencies remain subject to their own licenses; contributors should not submit material they are not authorized to license.
+- **Consequences:** The repository and built package metadata identify Apache-2.0. This is a licensing choice, not a claim that the software is production-ready or feature-complete.
