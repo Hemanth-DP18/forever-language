@@ -179,3 +179,13 @@ This design record is not an implementation claim. No branch-value merging synta
 - Static types are checked for F64 arithmetic, F64 equality to BOOL, Boolean NOT, print operations, branch conditions and return terminators.
 - Added tests for a valid merge, branch-input type mismatch, sibling-branch value leakage, and use-before-definition within a block.
 - CI validation is pending for this increment. IR v2 execution and source lowering remain unimplemented; IR v1 and its existing source restrictions remain unchanged.
+
+
+## Follow-up implementation — native IR v2 execution (2026-12-21)
+
+- Added `ForeverIRV2Value`, `ForeverIRV2PrintFn` and `forever_ir_v2_execute`.
+- Execution always validates the program first, then follows block terminators and materializes each block parameter from the actual predecessor edge.
+- Added F64 constants and arithmetic, F64 equality, Boolean constants and NOT, typed print callbacks, conditional branches, jumps and typed returns.
+- Runtime errors cover division by zero, non-finite arithmetic, missing/failed print callbacks and exhausted step budgets. `max_steps` bounds loops by counting each instruction and terminator.
+- Added execution tests for both outcomes of a two-way branch merge, print callback success/failure, division by zero and a bounded loop.
+- CI validation is pending. The native source compiler remains unchanged and still rejects mutation of outer-scope variables inside branches.
