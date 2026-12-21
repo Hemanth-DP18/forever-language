@@ -157,6 +157,7 @@ int forever_ir_v2_compile_f64_expression_with_bindings(
     ForeverIRV2Error *error) {
     V2ExprParser p = {0};
     uint32_t result = 0;
+    p.error = error;
     if (error) { error->block_index = 0; error->message[0] = '\0'; }
     if (out_instruction_count) *out_instruction_count = 0;
     if (out_value_id) *out_value_id = 0;
