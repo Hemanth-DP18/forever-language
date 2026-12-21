@@ -610,8 +610,12 @@ int main(void) {
 
     ok &= run_boolean_if_else("let eligible = 20 >= 18\nif (eligible) { print eligible } else { print false }", 1, "source if/else executes true print branch");
     ok &= run_boolean_if_else("let eligible = 16 >= 18\nif (eligible) { print true } else { print eligible }", 0, "source if/else executes false print branch");
+    ok &= run_boolean_if_else("if (true) { if (false) { print false } else { print true } } else { print false }", 1, "source nested conditional takes inner else branch");
+    ok &= run_boolean_if_else("if (true) { if (false) { print true } else { print false } } else { print true }", 0, "source nested conditional takes inner false result");
+    ok &= run_boolean_if_else("if (false) { if (true) { print true } else { print false } } else { print true }", 1, "source nested conditional skips outer true block");
     ok &= reject_boolean_program("if (true) { print true }", "requires an else", "reject source if without else");
-    ok &= reject_boolean_program("if (true) { let x = true } else { print false }", "one print statement", "reject declarations inside conditional block");
+    ok &= reject_boolean_program("if (true) { let x = true } else { print false }", "support print statements", "reject declarations inside conditional block");
+    ok &= reject_boolean_program("if (true) { } else { print false }", "must not be empty", "reject empty conditional block");
 
     ok &= run_boolean_program("let enabled = true\nlet allowed = enabled && (3 < 4)\nprint allowed", 1, "Boolean let variables");
     ok &= run_boolean_program("var ready = false\nready = !ready\nprint ready", 1, "mutable Boolean reassignment");
