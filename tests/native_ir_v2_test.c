@@ -38,6 +38,79 @@ static void expect_invalid(const ForeverIRV2Program *p, const char *message) {
     }
 }
 
+
+static void run_multiple_typed_join(int condition, double expected_f64,
+                                    int expected_bool) {
+    const ForeverIRV2Instruction entry[] = {
+        {FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, condition ? 1.0 : 0.0}
+    };
+    const ForeverIRV2Instruction then_code[] = {
+        {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 12.0},
+        {FOREVER_IR_V2_CONST_BOOL, 2, 0, 0, 1.0}
+    };
+    const ForeverIRV2Instruction else_code[] = {
+        {FOREVER_IR_V2_CONST_F64, 3, 0, 0, 24.0},
+        {FOREVER_IR_V2_CONST_BOOL, 4, 0, 0, 0.0}
+    };
+    const ForeverIRV2Incoming f64_inputs[] = {{10, 1}, {20, 3}};
+    const ForeverIRV2Incoming bool_inputs[] = {{10, 2}, {20, 4}};
+    const ForeverIRV2BlockParameter parameters[] = {
+        {5, FOREVER_IR_V2_TYPE_F64, f64_inputs, 2},
+        {6, FOREVER_IR_V2_TYPE_BOOL, bool_inputs, 2}
+    };
+    const ForeverIRV2Instruction join_code[] = {
+        {FOREVER_IR_V2_PRINT_F64, 0, 5, 0, 0.0},
+        {FOREVER_IR_V2_PRINT_BOOL, 0, 6, 0, 0.0}
+    };
+    const ForeverIRV2Block blocks[] = {
+        {1, NULL, 0, entry, 1, {FOREVER_IR_V2_BRANCH_BOOL, 0, 10, 20}},
+        {10, NULL, 0, then_code, 2, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+        {20, NULL, 0, else_code, 2, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+        {30, parameters, 2, join_code, 2, {FOREVER_IR_V2_RETURN_F64, 5, 0, 0}}
+    };
+    const ForeverIRV2Program program = {FOREVER_IR_V2_VERSION, 7, blocks, 4};
+    ForeverIRV2Value result;
+    ForeverIRV2Error error;
+    PrintState printed = {0, 0.0, 0};
+    assert(forever_ir_v2_verify(&program, &error));
+    assert(forever_ir_v2_execute(&program, capture_print, &printed,
+                                 32, &result, &error));
+    assert(printed.calls == 2);
+    assert(printed.last_f64 == expected_f64);
+    assert(printed.last_bool == expected_bool);
+    assert(result.type == FOREVER_IR_V2_TYPE_F64);
+    assert(result.as.f64 == expected_f64);
+}
+
+static void test_multiple_typed_join_rejects_bad_edge_type(void) {
+    const ForeverIRV2Instruction entry[] = {
+        {FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, 1.0}
+    };
+    const ForeverIRV2Instruction then_code[] = {
+        {FOREVER_IR_V2_CONST_F64, 1, 0, 0, 12.0}
+    };
+    const ForeverIRV2Instruction else_code[] = {
+        {FOREVER_IR_V2_CONST_F64, 2, 0, 0, 24.0},
+        {FOREVER_IR_V2_CONST_BOOL, 3, 0, 0, 0.0}
+    };
+    const ForeverIRV2Incoming f64_inputs[] = {{10, 1}, {20, 2}};
+    const ForeverIRV2Incoming bool_inputs[] = {{10, 1}, {20, 3}};
+    const ForeverIRV2BlockParameter parameters[] = {
+        {4, FOREVER_IR_V2_TYPE_F64, f64_inputs, 2},
+        {5, FOREVER_IR_V2_TYPE_BOOL, bool_inputs, 2}
+    };
+    const ForeverIRV2Block blocks[] = {
+        {1, NULL, 0, entry, 1, {FOREVER_IR_V2_BRANCH_BOOL, 0, 10, 20}},
+        {10, NULL, 0, then_code, 1, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+        {20, NULL, 0, else_code, 2, {FOREVER_IR_V2_JUMP, 0, 30, 0}},
+        {30, parameters, 2, NULL, 0, {FOREVER_IR_V2_RETURN_F64, 4, 0, 0}}
+    };
+    const ForeverIRV2Program program = {FOREVER_IR_V2_VERSION, 6, blocks, 4};
+    ForeverIRV2Error error;
+    assert(!forever_ir_v2_verify(&program, &error));
+    assert(strstr(error.message, "block parameter input type mismatch") != NULL);
+}
+
 int main(void) {
     const ForeverIRV2Instruction entry_code[] = {
         {FOREVER_IR_V2_CONST_BOOL, 0, 0, 0, 1.0},
@@ -608,6 +681,10 @@ int main(void) {
         assert(code[0].dst == 77); /* Compilation failure does not publish partial IR. */
         assert(block.instructions == NULL && program.blocks == NULL);
     }
+
+    run_multiple_typed_join(1, 12.0, 1);
+    run_multiple_typed_join(0, 24.0, 0);
+    test_multiple_typed_join_rejects_bad_edge_type();
 
     puts("native IR v2 verifier and executor tests passed");
     return 0;

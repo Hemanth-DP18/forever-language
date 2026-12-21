@@ -313,3 +313,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## IR v2 multiple typed block-parameter joins (in progress)
+
+- Added verifier/executor coverage for a single control-flow join carrying two values at once: one F64 and one BOOL.
+- Both incoming edges provide both values; tests execute the true and false predecessor paths and confirm each parameter is materialized from the selected edge.
+- Added a negative test proving a F64 incoming value is rejected for a BOOL block parameter.
+- This validates the low-level IR v2 foundation required by a future multi-variable source compiler. It does **not** yet add source-level multi-variable conditional lowering; the bounded `.fr` branch-merge compiler remains one F64 binding.
+- **Validation status:** test changes are committed; CI/build results are pending.
