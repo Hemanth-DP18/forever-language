@@ -137,3 +137,8 @@ The additive `native/ir_v2.h` API defines block-based IR v2 without changing the
 ### Native IR v2 execution
 
 `forever_ir_v2_execute` first runs the full structural, dominance and type verifier, then interprets the selected block path. It materializes each block parameter from the input associated with the actual predecessor block, so only the chosen branch's value reaches a join. It supports F64 constants/arithmetic, F64 equality, Boolean constants/NOT, typed print callbacks, conditional branches, jumps and typed returns. Division by zero and non-finite arithmetic results are runtime errors. A caller-supplied `max_steps` budget counts instructions and terminators and prevents an accidental infinite loop from running without bound. This remains a low-level IR API; the `.fr` source compiler does not yet lower branch assignments into it.
+
+
+### IR v2 comparison and Boolean operators
+
+IR v2 now includes the six numeric comparisons (`==`, `!=`, `<`, `<=`, `>`, `>=`) and Boolean conjunction/disjunction (`&&`, `||`) in addition to Boolean NOT. The verifier checks numeric operands and Boolean operands separately, requires comparison results and logical-operation results to be BOOL, and applies the same edge-sensitive SSA availability rules to both operands. The executor evaluates these operations with real typed values. These are IR capabilities only; the `.fr` source compiler has not yet been migrated to emit IR v2.
