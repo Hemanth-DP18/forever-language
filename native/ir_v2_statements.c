@@ -154,7 +154,7 @@ int forever_ir_v2_compile_statements(
                 is_assignment = 1;
                 cursor = after_name + 1;
                 cursor = skip_horizontal(cursor);
-                size_t name_length = (size_t)(after_name - name_start);
+                size_t name_length = (size_t)(cursor - name_start);
                 if (name_length >= sizeof(name))
                     { statement_fail(error, start, "identifier is too long"); goto fail; }
                 memcpy(name, name_start, name_length);
