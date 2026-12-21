@@ -116,7 +116,7 @@ int forever_ir_v2_compile_if_else_merge_f64(
     if (!merge_expression(init_start, (size_t)(init_end - init_start), NULL, 0, next,
                           instructions + used, instruction_capacity - used,
                           &init_count, &initial_id, &next, &type, &local)) {
-        if (error) *error = local; return 0;
+        if (error) *error = local;\n        return 0;
     }
     if (type != FOREVER_IR_V2_TYPE_F64) return merge_fail(error, "declared merge variable must be F64");
     used += init_count;
@@ -131,7 +131,7 @@ int forever_ir_v2_compile_if_else_merge_f64(
     if (!merge_expression(condition_start, (size_t)(condition_end - condition_start), &binding, 1, next,
                           instructions + used, instruction_capacity - used,
                           &cond_count, &condition_id, &next, &condition_type, &local)) {
-        if (error) *error = local; return 0;
+        if (error) *error = local;\n        return 0;
     }
     if (condition_type != FOREVER_IR_V2_TYPE_BOOL) return merge_fail(error, "if condition must be BOOL");
     used += cond_count;
@@ -155,13 +155,13 @@ int forever_ir_v2_compile_if_else_merge_f64(
     then_offset = used;
     if (!merge_assignment(then_start, then_end, name, initial_id, next, instructions + used,
                           instruction_capacity - used, &then_count, &then_id, &next, &local)) {
-        if (error) *error = local; return 0;
+        if (error) *error = local;\n        return 0;
     }
     used += then_count;
     else_offset = used;
     if (!merge_assignment(else_start, else_end, name, initial_id, next, instructions + used,
                           instruction_capacity - used, &else_count, &else_id, &next, &local)) {
-        if (error) *error = local; return 0;
+        if (error) *error = local;\n        return 0;
     }
     used += else_count;
     if (next == UINT32_MAX || used >= instruction_capacity)
