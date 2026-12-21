@@ -358,3 +358,13 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** IR v1 remains supported without opcode or struct changes. IR v2 is additive and receives separate public structures and verification/execution entry points. No existing `.fr` program changes meaning.
 - **Implementation gate:** First add v2 data structures and structural verifier tests; then edge-sensitive definite-definition and type verification; then executor semantics; then source lowering for outer-scope `var` updates. Do not enable the source syntax before all gates pass.
 - **Validation:** Required cases include both branches assigning a value, one branch retaining the previous value, one-path-only initialization rejection, immutable assignment rejection, type mismatch rejection, nested joins, shadowing, and multiple independently merged variables.
+
+
+## ADR-0037 — Add the IR v2 structural verifier as an isolated API
+
+- **Status:** Implemented
+- **Date:** 2026-12-21
+- **Decision:** Add `native/ir_v2.h` and `native/ir_v2.c` as an additive, separate version-2 control-flow API. Keep IR v1's header, structures, opcodes, verifier and executor unchanged.
+- **Scope:** Define blocks, block-local instructions, explicit terminators, globally unique SSA value IDs, typed block parameters and predecessor/value input pairs. The first verifier pass validates structure, unique block identities, target existence, entry constraints, reachability, definition uniqueness, reference existence and exactly one distinct incoming predecessor record per block parameter.
+- **Non-goals:** This pass does not prove edge-sensitive dominance or value availability, does not check operand/type compatibility, does not execute v2 programs, and does not lower `.fr` source. These are separate gates and must not be implied by structural validity.
+- **Validation:** Dedicated native tests cover a valid two-predecessor merge and malformed IDs, targets, predecessor inputs, reachability and terminators. The GitHub Actions run is the authoritative result.
