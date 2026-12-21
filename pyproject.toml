@@ -8,7 +8,7 @@ version = "1.31.0"
 description = "The experimental Forever programming language"
 readme = "README.md"
 requires-python = ">=3.10"
-license = {text = "UNLICENSED"}
+license = {file = "LICENSE"}
 
 [project.scripts]
 forever = "forever.cli:main"
