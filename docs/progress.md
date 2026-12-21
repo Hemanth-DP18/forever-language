@@ -71,3 +71,26 @@ Do not mark a feature complete because it parses or because one happy-path examp
 ### Evidence boundary
 
 The successful run proves that the configured workflow passed for PR #65. No claim is made here that native compilation is complete, that the native runtime matches the Python reference implementation, or that Forever is self-hosting or Python-independent.
+
+
+## Follow-up audit — 2026-12-21 (PR #66)
+
+### Native nested conditional lowering
+
+- PR #66, **feat(native): support nested Boolean conditionals**, was squash-merged into `main`.
+- Merge commit: `8bd7f817cb9467ddf46850817af46fbc679ac393`.
+- GitHub Actions run **1640** completed with conclusion **success**. The configured workflow passed Python unit tests, CLI version check, native build, native smoke tests, native IR verifier/compiler/executor tests, and native shared-language conformance checks.
+- The typed Boolean source compiler now lowers one final top-level `if/else` with nested `if/else` blocks. Conditional blocks support multiple print statements and nested conditionals; expressions are emitted within the selected branch.
+- Conditional block nesting is capped at 128. Empty blocks and missing else blocks are rejected. Block-local declarations/assignments, branch value merging, and statements after the top-level conditional remain unsupported.
+- Existing IR v1 opcodes and public compiler APIs are unchanged; the Python reference interpreter and standalone native runtime source parser were not modified by this increment.
+
+### Next engineering gate
+
+1. Extend the typed source compiler from print-only blocks to block-local declarations and assignments with explicit lexical scope rules.
+2. Design value merging at conditional joins (or define a deliberate no-merge rule) before exposing expressions after conditionals.
+3. Add shared source fixtures only when the same behavior is supported by the Python and native runtimes.
+4. Continue reducing native/reference feature gaps without claiming full native parity or Python independence.
+
+### Evidence boundary
+
+Run 1640 proves the configured checks passed for PR #66. It does not prove complete native FLS 1.0 conformance, self-hosting, or Python independence.
