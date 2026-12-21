@@ -312,3 +312,14 @@ This file records durable language and implementation decisions. New records are
 - **Semantics:** The initial condition and each reached `elif` condition are evaluated in order. The first truthy branch executes; later branches are skipped. The optional final `else` executes only when no earlier branch matched. Both spellings share the same block and error behavior.
 - **Validation:** The native conformance runner executes the shared `multiple-elif-branches` fixture and native-specific tests for `else if` and first-match behavior.
 - **Compatibility:** Additive native support; existing `.fr` programs and Python runtime behavior are unchanged.
+
+
+## ADR-0033 — Nested Boolean conditional source lowering
+
+- **Status:** Accepted
+- **Date:** 2026-12-21
+- **Decision:** Extend the typed Boolean IR source compiler to lower one final top-level `if/else` statement with recursively nested `if/else` blocks. Each block may contain multiple `print` statements and nested conditionals. Branch and jump targets are patched after each branch body is emitted.
+- **Reason:** The forward-CFG verifier now supports branch-local register definitions and checks that every use is definitely initialized along every incoming path. This permits branch-local expression computation without evaluating expressions from untaken branches.
+- **Limits:** Both branches are required. The top-level conditional must remain the final statement in this compiler subset. Conditional blocks are limited to 128 nested levels and support only `print` and nested `if/else`; block-local declarations/assignments, `elif`, and values merged out of branches are not supported. The general native runtime and Python reference runtime are unchanged by this IR compiler API increment.
+- **Validation:** Native IR tests cover nested true/false paths, outer-branch skipping, missing else blocks, empty blocks, and rejection of unsupported declarations. GitHub Actions run **1640** passed the full configured workflow for PR #66.
+- **Compatibility:** Additive source-to-IR compiler behavior; existing IR v1 opcodes and public compiler APIs remain unchanged.
