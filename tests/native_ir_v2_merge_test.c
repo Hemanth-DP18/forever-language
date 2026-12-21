@@ -103,7 +103,9 @@ int main(void) {
     run("var x = 10; if (true) { x = x + 2 } else { } print x", 12.0);
     run("var x = 10; if (false) { } else { x = x + 5 } print x", 15.0);
     run("var x = 10; if (true) { } else { } print x", 10.0);
-    run("var x = 10; if (false) { } else { } print x", 10.0);\n    run_bool_join(1, 0, 1, 0);\n    run_bool_join(0, 0, 1, 1);\n    test_bool_block_parameter_rejects_wrong_input_type();
+    run("var x = 10; if (false) { } else { } print x", 10.0);
+    run_bool_join(1, 0, 1, 0);\n    run_bool_join(0, 0, 1, 1);
+    test_bool_block_parameter_rejects_wrong_input_type();
     {
         ForeverIRV2Instruction instructions[32];
         ForeverIRV2Block blocks[4];
