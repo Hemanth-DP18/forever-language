@@ -94,3 +94,26 @@ The successful run proves that the configured workflow passed for PR #65. No cla
 ### Evidence boundary
 
 Run 1640 proves the configured checks passed for PR #66. It does not prove complete native FLS 1.0 conformance, self-hosting, or Python independence.
+
+
+## Follow-up audit — 2026-12-21 (PR #67)
+
+### Scoped Boolean block variables
+
+- PR #67, **feat(native): support scoped Boolean block variables**, was squash-merged into `main`.
+- Merge commit: `9e2408b9f0b73fe589f114286162432b0e96be3d`.
+- GitHub Actions run **1652** completed with conclusion **success**. Python tests, CLI check, standalone native build and smoke tests, native IR compiler/verifier/executor tests, and native shared-language conformance all passed.
+- Conditional blocks now accept Boolean `let` and `var` declarations, assignments to mutable bindings declared in the same block, and nested shadowing. Identifier lookup resolves the nearest visible binding. Block-local bindings are removed from the visible environment on block exit.
+- Mutating an outer-scope variable from a conditional branch is explicitly rejected because the current IR source compiler does not yet implement branch value merging. Block-local names cannot leak into sibling branches or following code.
+- Public IR v1 opcodes and function signatures are unchanged. The Python reference interpreter and standalone native source parser were not modified.
+
+### Next engineering gate
+
+1. Design and implement branch value merging for mutable outer-scope bindings (or define a documented restriction that is consistent with the source language).
+2. Permit statements after a conditional only when the verifier and compiler can prove the required values are initialized on every incoming path.
+3. Add negative tests for incomplete branch initialization and positive tests for values assigned on both branches.
+4. Continue expanding native source compilation in small tested increments; do not claim complete native parity or Python independence.
+
+### Evidence boundary
+
+Run 1652 proves the configured workflow passed for PR #67. It does not establish full FLS 1.0 native conformance, self-hosting, or Python independence.
