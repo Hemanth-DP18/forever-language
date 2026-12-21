@@ -140,3 +140,8 @@ The repository's existing 1.x releases are preserved. New milestones are deliver
 - [x] Add BOOL binding-aware expression fragments for Boolean literals, identifiers, parentheses, NOT, AND and OR.
 - [x] Extend Boolean expressions to include arithmetic numeric comparisons over F64 bindings.
 - [ ] Lower declarations, assignments and print statements into IR v2.
+
+
+- [x] Lower one bounded source-level `if/else` with print-only branch bodies into verified IR v2 condition/then/else/join blocks.
+- [ ] Merge outer mutable F64/BOOL bindings through typed IR v2 block parameters, including unchanged-value edges.
+- [ ] Extend IR v2 source CFG lowering to nested/sequential conditionals, lexical branch scopes and `if` without `else`.
