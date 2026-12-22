@@ -21,12 +21,12 @@ These are small CLI microbenchmarks, not a broad performance characterization. P
 
 ## CI baseline
 
-The benchmark harness is run in GitHub Actions and prints raw medians in the workflow log. Record the runner date, OS, Python version, compiler and exact values below after a successful run.
+The benchmark harness is run in GitHub Actions and prints raw medians in the workflow log. First measured CI run: 2026-12-22 UTC on GitHub-hosted ubuntu-latest, Python 3.12, using the repository's default C compiler and optimized C11 flags (-O2). Exact compiler patch version is not captured by this workflow.
 
 | Workload | Native median (ms) | Python median (ms) | Python/native |
 |---|---:|---:|---:|
-| integer-loop-5000 | Pending CI measurement | Pending CI measurement | Pending |
-| typed-list-loop-2000 | Pending CI measurement | Pending CI measurement | Pending |
-| recursive-fibonacci-12 | Pending CI measurement | Pending CI measurement | Pending |
+| integer-loop-5000 | 2.016 | 63.044 | 31.28x |
+| typed-list-loop-2000 | 1.436 | 48.357 | 33.67x |
+| recursive-fibonacci-12 | 0.766 | 36.997 | 48.28x |
 
-No performance claim should be made from this baseline alone.
+These values are one hosted-runner snapshot, not stable guarantees. The native executable was faster on all three selected workloads in this run, but process startup is included and the workload set is intentionally small. Do not generalize these ratios to other programs or hardware; rerun the harness on the target system before making performance decisions.
