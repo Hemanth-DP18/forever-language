@@ -77,8 +77,7 @@ static size_t mm_find_binding(const ForeverIRV2SourceBinding *bindings,
 }
 
 static int mm_branch(const char *begin, const char *end,
-                     const ForeverIRV2SourceBinding *bindings, size_t binding_count,
-                     const uint32_t *initial_ids,
+                     ForeverIRV2SourceBinding *bindings, size_t binding_count,
                      ForeverIRV2Instruction *storage, size_t capacity,
                      size_t *instruction_count, uint32_t *values,
                      uint32_t *next, unsigned char *assigned,
@@ -123,8 +122,6 @@ static int mm_branch(const char *begin, const char *end,
         index = mm_find_binding(bindings, binding_count, name);
         if (index == binding_count)
             return mm_fail(error, "branch assigns an unknown outer variable");
-        if (assigned[index])
-            return mm_fail(error, "duplicate assignment to a variable in one branch");
         if (!mm_expression(eq + 1, finish, bindings, binding_count, *next,
                            storage + *instruction_count,
                            capacity - *instruction_count, &emitted, &value,
@@ -133,11 +130,12 @@ static int mm_branch(const char *begin, const char *end,
             return mm_fail(error, "branch assignment changes the declared variable type");
         assigned[index] = 1;
         values[index] = value;
+        /* Later statements in this branch read the latest SSA value. */
+        bindings[index].value_id = value;
         *next = after;
         *instruction_count += emitted;
         if (p < end && *p == ';') ++p;
     }
-    (void)initial_ids;
     return 1;
 }
 
@@ -154,6 +152,7 @@ static int mm_compile_impl(
     size_t then_offset, else_offset, join_offset;
     char (*names)[MULTI_NAME_CAP] = NULL;
     ForeverIRV2SourceBinding *bindings = NULL;
+    ForeverIRV2SourceBinding *then_bindings = NULL, *else_bindings = NULL;
     uint32_t *initial_ids = NULL, *then_values = NULL, *else_values = NULL;
     uint32_t *join_ids = NULL;
     size_t *print_order = NULL;
@@ -174,6 +173,8 @@ static int mm_compile_impl(
 
     names = (char (*)[MULTI_NAME_CAP])calloc(parameter_capacity, sizeof(*names));
     bindings = (ForeverIRV2SourceBinding *)calloc(parameter_capacity, sizeof(*bindings));
+    then_bindings = (ForeverIRV2SourceBinding *)calloc(parameter_capacity, sizeof(*then_bindings));
+    else_bindings = (ForeverIRV2SourceBinding *)calloc(parameter_capacity, sizeof(*else_bindings));
     initial_ids = (uint32_t *)calloc(parameter_capacity, sizeof(*initial_ids));
     then_values = (uint32_t *)calloc(parameter_capacity, sizeof(*then_values));
     else_values = (uint32_t *)calloc(parameter_capacity, sizeof(*else_values));
@@ -182,7 +183,7 @@ static int mm_compile_impl(
     then_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     else_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     printed = (unsigned char *)calloc(parameter_capacity, 1);
-    if (!names || !bindings || !initial_ids || !then_values || !else_values ||
+    if (!names || !bindings || !then_bindings || !else_bindings || !initial_ids || !then_values || !else_values ||
         !join_ids || !print_order || !then_assigned || !else_assigned || !printed) {
         mm_fail(error, "out of memory allocating multi-binding compiler state");
         goto cleanup;
@@ -278,7 +279,8 @@ static int mm_compile_impl(
     else_end = p++;
 
     then_offset = used;
-    if (!mm_branch(then_start, then_end, bindings, binding_count, initial_ids,
+    memcpy(then_bindings, bindings, binding_count * sizeof(*bindings));
+    if (!mm_branch(then_start, then_end, then_bindings, binding_count,
                    instructions + used, instruction_capacity - used, &then_count,
                    then_values, &next, then_assigned, &local)) {
         if (error) *error = local;
@@ -286,7 +288,8 @@ static int mm_compile_impl(
     }
     used += then_count;
     else_offset = used;
-    if (!mm_branch(else_start, else_end, bindings, binding_count, initial_ids,
+    memcpy(else_bindings, bindings, binding_count * sizeof(*bindings));
+    if (!mm_branch(else_start, else_end, else_bindings, binding_count,
                    instructions + used, instruction_capacity - used, &else_count,
                    else_values, &next, else_assigned, &local)) {
         if (error) *error = local;
@@ -363,7 +366,8 @@ static int mm_compile_impl(
     ok = 1;
 
 cleanup:
-    free(names); free(bindings); free(initial_ids); free(then_values); free(else_values);
+    free(names); free(bindings); free(then_bindings); free(else_bindings);
+    free(initial_ids); free(then_values); free(else_values);
     free(join_ids); free(print_order); free(then_assigned); free(else_assigned); free(printed);
     return ok;
 }
