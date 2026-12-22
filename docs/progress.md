@@ -407,3 +407,11 @@ Implement native collection built-ins with matching reference semantics and erro
 - Audited the Python reference runtime's object, constructor, inheritance, interface, `this`, and `super` semantics against the native C runtime's current value and call-frame model.
 - Added ADR-0050 defining managed object representation, GC tracing requirements, parser-owned class metadata, method call-frame rules, and staged implementation gates.
 - This is a design milestone only. Native classes, objects, inheritance, and interfaces remain unimplemented until code and conformance tests land.
+
+
+## Native managed-object heap foundation — 2026-12-22
+
+- Added a distinct native object value and heap kind, with an instance structure containing a managed class-name string and managed dictionary-backed fields.
+- Extended mark traversal so a reachable instance retains its class-name string, field dictionary, and all values reachable through that dictionary; the normal sweep path reclaims unreachable object, field-store, and class-name heap nodes.
+- Added internal C APIs to allocate an instance and read/write named fields. This is a runtime-storage foundation only: class declarations, constructors, member syntax, methods, inheritance, and interfaces are not implemented.
+- The native heap currently uses parser-rooted tracing; this change does not introduce a new collector or claim a full GC-lifetime proof. CI and focused lifetime tests remain required before this phase is considered complete.
