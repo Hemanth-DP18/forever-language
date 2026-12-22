@@ -192,3 +192,6 @@ Next native core increment: implement true short-circuit evaluation for `and` / 
 
 
 Native logical evaluation follow-up (2026-12-22): implement true short-circuiting for `and` / `or`, then validate both skipped and required RHS evaluation with shared fixtures before treating logical expression semantics as portable.
+
+
+Short-circuit follow-up (2026-12-22): verify not only skipped runtime errors but also skipped function-call side effects, and keep supported/deferred fixture counts synchronized with the runner.
