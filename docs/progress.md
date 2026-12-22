@@ -328,3 +328,22 @@ This design record is not an implementation claim. No branch-value merging synta
 2. Correct any fixture expectation that does not match the executable FLS 1.0 reference behavior.
 3. Promote only verified native-supported built-ins from deferred to supported, one behavior group at a time.
 4. Continue expanding toward 200 meaningful fixtures, including import, class/inheritance/super/interface, recursion, and negative/boundary cases.
+
+
+## Follow-up audit — 2026-12-22 (PR #94 and native built-in parity)
+
+### CI evidence for shared fixture expansion
+
+- PR #94's GitHub Actions push run **1980** for commit `07231b46496d339ebcd22c73f8a6df7df221baa8` completed with conclusion **success**.
+- The shared conformance inventory contains 67 cases. The successful run validates the configured Python suite, native build/smoke checks, and the native runner's explicit inventory. It does not imply that every shared case runs natively.
+
+### Native built-in parity increment
+
+- Source inspection found C11 implementations for `type_of`, `sum`, `mean`, `dot`, `zeros`, `shape`, `transpose`, `matmul`, regression/classification metrics, and JSON parse/stringify.
+- Promoted 17 corresponding shared fixtures into the native runner's supported set so CI now executes those exact fixtures against the C11 runtime.
+- Kept four new collection-operation fixtures deferred: list/string/dictionary `length`, list `append`, list `pop`, and typed-list `append`. Native implementation was not found for these operations.
+- Expected inventory after this change: 67 shared fixtures, 49 native-supported, 18 explicitly deferred. The change is not considered validated until its own CI run passes.
+
+### Next gate
+
+Implement native collection built-ins with matching reference semantics and error contracts, then add positive, negative, and boundary fixtures before promoting them. Preserve the Python reference runtime and do not claim full native parity or Python independence.
