@@ -243,8 +243,8 @@ int forever_ir_v2_compile_if_else_merge_f64(
  *   var name = expression; ... if (BOOL-expression) { name = expression; ... }
  *   else { ... } print name; ...
  * Every declared variable must be printed exactly once after the join. Each
- * branch may leave variables unchanged. Branch assignments are unique per
- * variable and their expressions read the pre-branch environment. Nested or
+ * branch may leave variables unchanged. Repeated assignments are supported;
+ * each expression reads the latest value produced earlier in that branch. Nested or
  * sequential conditionals and branch-local declarations are not supported.
  * All output is caller-owned; compilation is atomic on failure.
  */
