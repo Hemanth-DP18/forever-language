@@ -371,3 +371,10 @@ Implement native collection built-ins with matching reference semantics and erro
 - Promoted four existing shared fixtures already covered by native-specific behavior checks: string indexing, negative indexing, out-of-range indexing, and unary `not` precedence/truth semantics.
 - Expected inventory: 79 shared fixtures, 57 native-supported, 22 explicitly deferred.
 - Full CI on the new branch must pass before considering these promotions validated.
+
+
+## CI correction — unary-not fixture — 2026-12-22
+
+- The first native parity run passed Python tests, CLI, native runtime build/smoke, numeric IR, and IR v2 checks, but failed shared native conformance on `not-unary-precedence` because the parser rejects the unparenthesized `not` expression form.
+- Reverted only that unsupported promotion. Native shared support is now 56 cases with 23 explicit deferrals; the three string-indexing promotions remain.
+- Next implementation task: align native unary-not parsing with the language grammar and add focused regression coverage before promoting the fixture again.
