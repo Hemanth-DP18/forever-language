@@ -183,3 +183,6 @@ This execution sequence is intentionally stricter than the broader milestone pla
 ### Stop gate
 
 Do not begin Phase 4 until Phase 3 is complete and its bootstrap CI is reproducible. This delivery instruction does not change the existing architecture decision that Python remains the reference implementation until bootstrap evidence exists.
+
+
+Next parity increment: validate and promote the four string-indexing and unary-not fixtures already exercised by native-specific checks, then continue reducing the explicit native deferral ledger.
