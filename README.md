@@ -8,7 +8,7 @@ Forever is an experimental programming language exploring safe, reviewable AI ag
 
 ## Language conformance tests
 
-The implementation-neutral core fixtures live in `tests/conformance/core.json`. They describe Forever source programs and their expected output or expected language errors. The Python reference runtime runs every fixture in CI; the C11 runtime runs its explicitly supported subset from the same fixture file. Native-only tests supplement, but do not replace, shared cases.
+The implementation-neutral core fixtures live in `tests/conformance/core.json` (67 cases in the current Phase 2 working branch). They describe Forever source programs and their expected output or expected language errors. The Python reference runtime runs every fixture in CI; the C11 runtime runs its explicitly supported subset from the same fixture file. Native-only tests supplement, but do not replace, shared cases.
 
 ## Independence and implementation status
 
