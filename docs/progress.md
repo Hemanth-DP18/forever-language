@@ -369,7 +369,7 @@ Implement native collection built-ins with matching reference semantics and erro
 ## Native parity promotion — 2026-12-22
 
 - Promoted four existing shared fixtures already covered by native-specific behavior checks: string indexing, negative indexing, out-of-range indexing, and unary `not` precedence/truth semantics.
-- Expected inventory: 79 shared fixtures, 57 native-supported, 22 explicitly deferred.
+- Expected inventory after CI correction: 79 shared fixtures, 56 native-supported, 23 explicitly deferred.
 - Full CI on the new branch must pass before considering these promotions validated.
 
 
