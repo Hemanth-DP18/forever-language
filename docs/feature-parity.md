@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 79 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 80 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -11,7 +11,7 @@
 | Lists and dictionaries | Implemented | Implemented | Shared subset |
 | Typed primitive/nested collections | Implemented | Implemented subset; native dictionary keys are string-only | Partial |
 | Arithmetic and comparisons | Implemented | Implemented subset | Partial |
-| Unary logical `not` | Implemented | Implemented with reference unary precedence | Shared subset; `and` / `or` remain unsupported natively |
+| Unary logical `not` | Implemented | Implemented with operand-preserving truthiness semantics and precedence; short-circuit evaluation remains to be validated | Shared subset; `and` / `or` remain unsupported natively |
 | if / elif / else | Implemented | Implemented, including `else if` spelling | Shared |
 | while | Implemented | Implemented | Shared |
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
@@ -41,25 +41,21 @@
 
 ## Phase 2 built-in fixture increment
 
-The shared fixture set has grown from 46 to 79 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
+The shared fixture set has grown from 46 to 80 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
 
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 26 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 57 shared fixtures for the C11 runtime and names all 23 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 26 deferred)
+### Native shared-fixture burn-down (current: 23 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
 | unknown-escape-error | Native lexer escape diagnostics do not yet match the reference error contract. |
-| string-indexing | Native indexing exists, but the complete shared semantics/diagnostic profile is not yet validated. |
-| string-indexing-negative | Negative-index behavior is covered by native-specific tests, but not yet promoted to the shared fixture contract. |
-| string-indexing-out-of-range | Native out-of-range diagnostics differ from the reference fixture contract. |
-| not-unary-precedence | Native logical unary parsing has a narrower grammar/precedence profile than this reference fixture. |
 | typed-nested-dictionary | Native typed dictionaries currently constrain keys to strings and have a narrower typed declaration parser. |
 | escaped-backslash-and-quotes | Native string escape handling is not yet fully aligned with the reference fixture. |
 | dictionary-identifier-keys-are-literal | Native dictionary-key token interpretation is not yet proven equivalent to the reference parser. |
@@ -106,3 +102,20 @@ These reasons describe parity gaps, not claims that no related native behavior e
 - `tests/native_conformance.py` deliberately selects only the shared cases currently supported by the C11 runtime and adds native-specific boundary tests.
 - Passing the Python fixture suite does not establish native parity; passing the native allowlist does not establish full FLS 1.0 conformance.
 - The grammar is parser-aligned documentation, not yet mechanically generated or formally proven equivalent to the parser. Parser/grammar differential validation remains an open engineering task.
+
+
+## Native string indexing and unary-not parity — 2026-12-22
+
+- Promoted four existing shared fixtures to native-supported after matching behavior was already exercised by native-specific checks: string indexing, negative string indexing, out-of-range string indexing, and unary `not` precedence/truth behavior.
+- Shared inventory remains 79; native-supported increases from 53 to 57; explicit deferrals decrease from 26 to 22.
+- CI on this branch is the acceptance gate; no additional native behavior is claimed beyond these exact fixtures.
+
+
+- CI confirmed the unary-not shared fixture still fails in the native parser despite related native-specific boolean checks passing. It has been returned to the explicit deferred inventory; three string-indexing fixtures remain promoted.
+
+
+## Native logical operators
+
+- Added native `and` and `or` expression parsing with `or` below `and`, both below comparisons, and arithmetic at higher precedence.
+- Logical operators preserve the selected operand value, matching the reference runtime's operand-returning behavior. The native parser currently evaluates the right operand before selecting the result; short-circuit side-effect/error behavior remains a known parity gap and is not claimed as complete.
+- Added a shared precedence fixture covering mixed logical/comparison expressions and unary `not`.

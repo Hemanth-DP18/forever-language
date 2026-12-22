@@ -51,7 +51,7 @@ The authoritative language contract is [Forever Language Specification (FLS) 1.0
 
 The earlier [language-spec-v1.md](docs/language-spec-v1.md) is retained as a historical document and is superseded by FLS 1.0. The older [grammar-v1.22.ebnf](docs/grammar-v1.22.ebnf) is a historical grammar draft, not the current normative grammar.
 
-Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. The shared fixture set currently contains 79 cases; the Python reference suite runs all cases, while the native runner uses an explicit supported/deferred inventory for its implemented subset. Full Python/native parity is not yet achieved.
+Architecture choices are recorded in [`docs/decisions.md`](docs/decisions.md). The prioritized development sequence and milestone completion gates are in [`docs/roadmap.md`](docs/roadmap.md). The [Python/native feature-parity matrix](docs/feature-parity.md) identifies implementation-specific gaps. The shared fixture set currently contains 80 cases; the Python reference suite runs all cases, while the native runner uses an explicit supported/deferred inventory for its implemented subset. Full Python/native parity is not yet achieved.
 
 ## Agent example
 

@@ -166,7 +166,7 @@ This execution sequence is intentionally stricter than the broader milestone pla
 
 - [x] Re-audit the current Python/native matrix and record the initial 14-case native shared-fixture deferral ledger with reasons.
 - [x] Make native supported/deferred fixture sets an exhaustive, disjoint CI inventory; untracked fixture additions now fail native conformance.
-- [ ] Implement deferred native features or keep each explicit deferral with a reason; expand shared fixtures from 79 to at least 200.
+- [ ] Implement deferred native features or keep each explicit deferral with a reason; expand shared fixtures from 80 to at least 200.
 - [x] Add deterministic bounded token-stream fuzz smoke tests for the Python lexer/parser and generated typed-collection property comparisons across Python and native runtimes (initial coverage; broader coverage remains open).
 - [x] Add a correctness-checked, reproducible Python/native CLI benchmark harness, CI invocation and first measured results in docs/benchmarks.md (three workloads, seven-run medians).
 
@@ -183,3 +183,9 @@ This execution sequence is intentionally stricter than the broader milestone pla
 ### Stop gate
 
 Do not begin Phase 4 until Phase 3 is complete and its bootstrap CI is reproducible. This delivery instruction does not change the existing architecture decision that Python remains the reference implementation until bootstrap evidence exists.
+
+
+Next parity increment: validate the three string-indexing promotions and implement native logical `and` / `or` parsing before promoting the unary-not fixture, then continue reducing the explicit native deferral ledger.
+
+
+Next native core increment: implement true short-circuit evaluation for `and` / `or` (including nested expressions and skipped runtime errors), then add fixtures for skipped and required RHS evaluation before promoting full logical parity.
