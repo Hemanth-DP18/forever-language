@@ -67,13 +67,17 @@ SUPPORTED_CASES = {
     "builtin-f1-score",
     "builtin-json-parse-object",
     "builtin-json-stringify-object",
+    "string-indexing",
+    "string-indexing-negative",
+    "string-indexing-out-of-range",
+    "not-unary-precedence",
 }
 
 
 DEFERRED_CASES = {
     # Keep every Python/native gap explicit; new fixtures must be classified.
-    "unknown-escape-error", "string-indexing", "string-indexing-negative",
-    "string-indexing-out-of-range", "not-unary-precedence",
+    "unknown-escape-error", 
+    
     "typed-nested-dictionary", "escaped-backslash-and-quotes",
     "dictionary-identifier-keys-are-literal", "try-catches-runtime-error",
     "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
@@ -212,10 +216,10 @@ def main():
         ("elif-skips-after-first-match", 'let value = 1\nif value == 1 {\n print "first"\n} elif value == 1 {\n print "second"\n} else {\n print "other"\n}', "first", None),
         ("unary-not-parenthesized-comparison", 'print not (2 > 1)\nprint not (2 < 1)', "false\ntrue", None),
         ("unary-not-uses-boolean-truth", 'print not false\nprint not true', "true\nfalse", None),
-        ("string-indexing", 'let word = "Forever"\nprint word[0]\nprint word[3]\nprint word[-1]', "F\ne\nr", None),
-        ("string-indexing-negative", 'print "Forever"[-1]', "r", None),
+        ( 'let word = "Forever"\nprint word[0]\nprint word[3]\nprint word[-1]', "F\ne\nr", None),
+        ('print "Forever"[-1]', "r", None),
         ("string-indexing-unicode", 'print "café"[3]\nprint "😀x"[0]', "é\n😀", None),
-        ("string-indexing-out-of-range", 'print "abc"[3]', None, "Cannot access item"),
+        ( 'print "abc"[3]', None, "Cannot access item"),
         ("string-indexing-fraction-rejected", 'print "abc"[1.5]', None, "string index must be an integer"),
         ("typed-dictionary-int", 'dict<string,int> scores = {"math": 90, "science": 95}\nprint scores["math"]\nprint scores["science"]', "90\n95", None),
         ("typed-dictionary-string", 'dict<string,string> labels = {"status": "ready"}\nprint labels["status"]', "ready", None),
