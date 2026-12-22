@@ -6,10 +6,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
 from forever.errors import ForeverError
 from forever.interpreter import run_source
 
-ROOT = Path(__file__).resolve().parents[1]
 SUPPORTED_CASES = {
     "arithmetic-precedence",
     "left-associative-division",
