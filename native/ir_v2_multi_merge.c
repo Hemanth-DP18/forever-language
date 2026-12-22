@@ -92,7 +92,7 @@ static int mm_branch(const char *begin, const char *end,
         size_t index;
         ForeverIRV2Type type;
         size_t emitted = 0;
-        uint32_t value = 0, after = first;
+        uint32_t value = 0, after = *next;
         while (p < end && (isspace((unsigned char)*p) || *p == ';')) ++p;
         if (p == end) break;
         start = p;
