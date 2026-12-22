@@ -1,5 +1,7 @@
 ## Unreleased
 
+- Added deterministic lexer/parser fuzz smoke tests and 100 seeded typed-collection property cases compared between Python and the native runtime.
+
 - Added an exhaustive native shared-conformance supported/deferred inventory; CI now fails on untracked or overlapping fixtures and reports the explicit parity burn-down.
 - Recorded the initial 14 native shared-fixture deferrals and their reasons in the feature-parity matrix.
 
