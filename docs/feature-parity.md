@@ -41,17 +41,17 @@
 
 ## Phase 2 built-in fixture increment
 
-The shared fixture set has grown from 46 to 67 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Four collection-operation fixtures remain deferred because native `length`, `append`, and `pop` support is not yet present.
+The shared fixture set has grown from 46 to 67 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
 
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 49 shared fixtures for the C11 runtime and names all 18 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 14 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 18 deferred)
+### Native shared-fixture burn-down (current: 14 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
@@ -69,10 +69,6 @@ The native runner's supported set is intentional, but every non-native fixture m
 | reject-indexed-assignment | Native indexed assignment rejection is not yet validated against the reference error contract. |
 | reject-duplicate-function-parameters | Native function parameter validation does not yet match the reference parser contract. |
 | reject-trailing-function-argument-comma | Native call-argument grammar does not yet match the reference parser contract. |
-| builtin-length-list-string-dictionary | Native `length` is not yet implemented for the shared list/string/dictionary contract. |
-| builtin-append-list | Native list mutation via `append` is not yet implemented. |
-| builtin-pop-list | Native list mutation via `pop` is not yet implemented. |
-| builtin-typed-list-append-valid | Native typed-list mutation via `append` is not yet implemented. |
 
 These reasons describe parity gaps, not claims that no related native behavior exists. Native-only tests may cover a behavior without establishing exact shared semantics and diagnostics.
 

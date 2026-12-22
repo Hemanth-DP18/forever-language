@@ -1884,6 +1884,48 @@ static Value primary(Parser *p) {
             } else if (!strcmp(name, "json_stringify")) {
                 if (argc != 1) error_at(p, "json_stringify expects one argument");
                 else builtin_result = json_stringify_builtin(p, args[0]);
+            } else if (!strcmp(name, "length")) {
+                if (argc != 1 || (args[0].kind != V_LIST && args[0].kind != V_STR && args[0].kind != V_DICT)) {
+                    error_at(p, "length expects one list, string, or dictionary");
+                } else if (args[0].kind == V_LIST) {
+                    builtin_result = number_value(args[0].list ? (double)args[0].list->length : 0.0);
+                } else if (args[0].kind == V_DICT) {
+                    builtin_result = number_value(args[0].dict ? (double)args[0].dict->length : 0.0);
+                } else {
+                    size_t count = string_character_count(args[0].string);
+                    if (count == SIZE_MAX) error_at(p, "length cannot count invalid UTF-8 string");
+                    else builtin_result = number_value((double)count);
+                }
+            } else if (!strcmp(name, "append")) {
+                if (argc != 2 || args[0].kind != V_LIST || !args[0].list) {
+                    error_at(p, "append expects a list and one value");
+                } else {
+                    int valid = 1;
+                    for (size_t i = 0; i < p->var_count; i++) {
+                        const char *type = p->vars[i].type_name;
+                        if (p->vars[i].value.kind == V_LIST && p->vars[i].value.list == args[0].list &&
+                            type && !strncmp(type, "list<", 5)) {
+                            size_t type_length = strlen(type);
+                            if (type_length < 7 || type[type_length - 1] != '>' ||
+                                !match_type_range(type + 5, type + type_length - 1, args[1], 0)) {
+                                valid = 0;
+                                break;
+                            }
+                        }
+                    }
+                    if (!valid) error_at(p, "value does not match declared variable type");
+                    else if (!list_append(args[0].list, args[1])) error_at(p, "out of memory appending list item");
+                    else builtin_result = args[0];
+                }
+            } else if (!strcmp(name, "pop")) {
+                if (argc != 1 || args[0].kind != V_LIST || !args[0].list) {
+                    error_at(p, "pop expects one list");
+                } else if (!args[0].list->length) {
+                    error_at(p, "pop cannot remove an item from an empty list");
+                } else {
+                    builtin_result = args[0].list->items[args[0].list->length - 1];
+                    args[0].list->length--;
+                }
             } else if (!strcmp(name, "type_of")) {
                 if (argc != 1) error_at(p, "type_of expects one argument");
                 else {

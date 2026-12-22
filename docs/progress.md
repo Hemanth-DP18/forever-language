@@ -347,3 +347,12 @@ This design record is not an implementation claim. No branch-value merging synta
 ### Next gate
 
 Implement native collection built-ins with matching reference semantics and error contracts, then add positive, negative, and boundary fixtures before promoting them. Preserve the Python reference runtime and do not claim full native parity or Python independence.
+
+
+## Native collection built-ins — 2026-12-22
+
+- Implemented native `length` for lists, dictionaries, and UTF-8 strings (counting Unicode code points).
+- Implemented native `append` and `pop` with the Python reference runtime's argument and empty-list error contracts.
+- Native `append` checks the element type for aliases of typed lists before mutating the shared list.
+- Promoted the four collection built-in fixtures from deferred to native-supported. Expected inventory: 67 shared fixtures, 53 native-supported, 14 deferred.
+- CI validation is pending for this change; no native parity claim is made until the workflow passes.
