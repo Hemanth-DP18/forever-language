@@ -135,7 +135,7 @@ implementation planned in ADR-0049.
 
 The additive `forever_ir_v2_compile_if_else_merge_bindings` API has been added on a feature branch. Its deliberately bounded source subset accepts one or more initialized mutable `var` declarations with inferred F64/BOOL types, one top-level Boolean `if/else`, same-type assignments to declared bindings in each branch, including repeated assignments that read the latest value produced earlier in that branch, and exactly one final print per declared binding.
 
-- Each branch assignment expression reads the pre-conditional environment; branch-local sequential data dependencies are not supported.
+- Each branch maintains its own SSA environment. An assignment updates that environment, so later expressions can depend on earlier assignments in the same branch; repeated assignments to one variable are supported.
 - An unassigned branch carries the original SSA value into that binding's join parameter.
 - Each binding receives a typed block parameter with one incoming value from each branch predecessor.
 - The compiler verifies the complete four-block IR v2 program before publishing caller-owned output. Scratch buffers preserve atomic failure behavior.
