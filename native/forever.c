@@ -600,6 +600,9 @@ static int json_append_value(JsonBuffer *buffer, Value value, int depth) {
                     !json_append_value(buffer, value.dict->items[i].value, depth + 1)) return 0;
             }
             return json_append(buffer, "}", 1);
+        case V_OBJECT:
+            /* Object serialization is intentionally undefined until FLS specifies it. */
+            return 0;
     }
     return 0;
 }
