@@ -313,3 +313,18 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## Follow-up implementation — shared built-in conformance increment (2026-12-22)
+
+- Added 21 implementation-neutral reference fixtures for `type_of`, `length`, `append`, `pop`, numerical aggregation, vector/matrix helpers, regression/classification metrics, and JSON parsing/stringification.
+- Increased `tests/conformance/core.json` from 46 to 67 cases.
+- Added all 21 new fixture names to the explicit native deferral ledger. The native inventory remains exhaustive and disjoint; these tests are not represented as native-supported until the C11 runtime is verified against them.
+- Changes are on `test/phase2-builtin-conformance`, based on the Phase 2 fuzz/property/benchmark branch. CI validation is pending; no test pass is claimed yet.
+
+### Next gate
+
+1. Run the full Python reference suite and native conformance inventory on this branch.
+2. Correct any fixture expectation that does not match the executable FLS 1.0 reference behavior.
+3. Promote only verified native-supported built-ins from deferred to supported, one behavior group at a time.
+4. Continue expanding toward 200 meaningful fixtures, including import, class/inheritance/super/interface, recursion, and negative/boundary cases.
