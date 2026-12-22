@@ -364,3 +364,10 @@ Implement native collection built-ins with matching reference semantics and erro
 - Increased the shared fixture inventory from 67 to 79 cases.
 - Kept all 12 additions explicitly deferred for native execution pending C11 verification.
 - Updated the Phase 2 parity ledger and roadmap. CI must validate the Python fixtures and native inventory before these additions are accepted.
+
+
+## Native parity promotion — 2026-12-22
+
+- Promoted four existing shared fixtures already covered by native-specific behavior checks: string indexing, negative indexing, out-of-range indexing, and unary `not` precedence/truth semantics.
+- Expected inventory: 79 shared fixtures, 57 native-supported, 22 explicitly deferred.
+- Full CI on the new branch must pass before considering these promotions validated.
