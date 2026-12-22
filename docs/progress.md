@@ -415,3 +415,11 @@ Implement native collection built-ins with matching reference semantics and erro
 - Extended mark traversal so a reachable instance retains its class-name string, field dictionary, and all values reachable through that dictionary; the normal sweep path reclaims unreachable object, field-store, and class-name heap nodes.
 - Added internal C APIs to allocate an instance and read/write named fields. This is a runtime-storage foundation only: class declarations, constructors, member syntax, methods, inheritance, and interfaces are not implemented.
 - The native heap currently uses parser-rooted tracing; this change does not introduce a new collector or claim a full GC-lifetime proof. CI and focused lifetime tests remain required before this phase is considered complete.
+
+
+## Native class descriptor registration — 2026-12-22
+
+- Added parser-owned class metadata retaining class name, parent name, method names, parameter names, source token storage, and method-body spans.
+- Native parser validates class declaration structure, duplicate class names, parent declaration order, duplicate method names, and duplicate method parameters.
+- Added four shared conformance fixtures; the supported inventory is now 68 native fixtures with 22 explicit deferrals (90 total).
+- This is declaration/metadata support only. Object construction, fields in source programs, method calls, inheritance dispatch, and interfaces are not implemented yet.
