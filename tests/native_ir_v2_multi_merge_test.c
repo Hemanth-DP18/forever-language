@@ -127,6 +127,29 @@ int main(void) {
         assert(program.blocks == NULL);
     }
 
+
+    {
+        ForeverIRV2Instruction instructions[128];
+        ForeverIRV2Block blocks[4];
+        ForeverIRV2BlockParameter parameters[4];
+        ForeverIRV2Incoming incoming[8];
+        ForeverIRV2Program program;
+        ForeverIRV2Value result;
+        ForeverIRV2Error error;
+        MultiCapture printed = {0};
+        assert(forever_ir_v2_compile_if_else_merge_bindings(
+            "var x = 10; var flag = true; if (flag) { x = 12; } else { x = 15; } print flag; print x",
+            instructions, 128, blocks, 4, parameters, 4, incoming, 8, &program, &error));
+        assert(forever_ir_v2_execute(&program, capture_multi, &printed, 128, &result, &error));
+        assert(printed.count == 2);
+        assert(printed.values[0].type == FOREVER_IR_V2_TYPE_BOOL);
+        assert(printed.values[0].as.boolean == 1);
+        assert(printed.values[1].type == FOREVER_IR_V2_TYPE_F64);
+        assert(printed.values[1].as.f64 == 12.0);
+        assert(result.type == FOREVER_IR_V2_TYPE_F64);
+        assert(result.as.f64 == 12.0);
+    }
+
     puts("native IR v2 multi-binding merge tests passed");
     return 0;
 }
