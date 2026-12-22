@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 67 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 78 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -41,17 +41,17 @@
 
 ## Phase 2 built-in fixture increment
 
-The shared fixture set has grown from 46 to 67 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
+The shared fixture set has grown from 46 to 78 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
 
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 14 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 25 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 14 deferred)
+### Native shared-fixture burn-down (current: 25 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
@@ -69,6 +69,18 @@ The native runner's supported set is intentional, but every non-native fixture m
 | reject-indexed-assignment | Native indexed assignment rejection is not yet validated against the reference error contract. |
 | reject-duplicate-function-parameters | Native function parameter validation does not yet match the reference parser contract. |
 | reject-trailing-function-argument-comma | Native call-argument grammar does not yet match the reference parser contract. |
+| recursive-factorial-zero | New Python-reference fixture; native behavior has not yet been validated. |
+| recursive-sum-range | New Python-reference fixture; native behavior has not yet been validated. |
+| nested-function-calls | New Python-reference fixture; native behavior has not yet been validated. |
+| class-instance-fields-and-method | New Python-reference fixture; native behavior has not yet been validated. |
+| class-method-mutates-instance-field | New Python-reference fixture; native behavior has not yet been validated. |
+| class-inherits-parent-method | New Python-reference fixture; native behavior has not yet been validated. |
+| class-override-calls-super | New Python-reference fixture; native behavior has not yet been validated. |
+| interface-implemented-method | New Python-reference fixture; native behavior has not yet been validated. |
+| try-catch-preserves-following-execution | New Python-reference fixture; native behavior has not yet been validated. |
+| nested-loop-break-is-local | New Python-reference fixture; native behavior has not yet been validated. |
+| nested-loop-continue-is-local | New Python-reference fixture; native behavior has not yet been validated. |
+| typed-list-rejects-invalid-append | New Python-reference fixture; native behavior has not yet been validated. |
 
 These reasons describe parity gaps, not claims that no related native behavior exists. Native-only tests may cover a behavior without establishing exact shared semantics and diagnostics.
 
