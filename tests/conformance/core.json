@@ -309,6 +309,205 @@
       "name": "reject-trailing-function-argument-comma",
       "source": "fn identity(value) {\n return value\n}\nprint identity(1,)",
       "error_contains": "Expected an expression"
+    },
+    {
+      "name": "builtin-type-of-primitives",
+      "source": "print type_of(7)\nprint type_of(\"fr\")\nprint type_of(true)\nprint type_of(null)",
+      "output": [
+        "number",
+        "string",
+        "boolean",
+        "null"
+      ]
+    },
+    {
+      "name": "builtin-type-of-collections",
+      "source": "print type_of([1, 2])\nprint type_of({name: \"Forever\"})",
+      "output": [
+        "list",
+        "dictionary"
+      ]
+    },
+    {
+      "name": "builtin-length-list-string-dictionary",
+      "source": "print length([2, 4, 6])\nprint length(\"Forever\")\nprint length({a: 1, b: 2})",
+      "output": [
+        3,
+        7,
+        2
+      ]
+    },
+    {
+      "name": "builtin-append-list",
+      "source": "let values = [1, 2]\nappend(values, 3)\nprint values",
+      "output": [
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "builtin-pop-list",
+      "source": "let values = [4, 5, 6]\nprint pop(values)\nprint values",
+      "output": [
+        6,
+        [
+          4,
+          5
+        ]
+      ]
+    },
+    {
+      "name": "builtin-typed-list-append-valid",
+      "source": "list<int> values = [1, 2]\nappend(values, 3)\nprint values",
+      "output": [
+        [
+          1,
+          2,
+          3
+        ]
+      ]
+    },
+    {
+      "name": "builtin-sum-and-mean",
+      "source": "print sum([2, 4, 6])\nprint mean([2, 4, 6])",
+      "output": [
+        12,
+        4
+      ]
+    },
+    {
+      "name": "builtin-dot-product",
+      "source": "print dot([1, 2, 3], [4, 5, 6])",
+      "output": [
+        32
+      ]
+    },
+    {
+      "name": "builtin-zeros",
+      "source": "print zeros(4)",
+      "output": [
+        [
+          0,
+          0,
+          0,
+          0
+        ]
+      ]
+    },
+    {
+      "name": "builtin-shape-vector",
+      "source": "print shape([1, 2, 3])",
+      "output": [
+        [
+          3
+        ]
+      ]
+    },
+    {
+      "name": "builtin-shape-matrix",
+      "source": "print shape([[1, 2], [3, 4], [5, 6]])",
+      "output": [
+        [
+          3,
+          2
+        ]
+      ]
+    },
+    {
+      "name": "builtin-transpose-matrix",
+      "source": "print transpose([[1, 2, 3], [4, 5, 6]])",
+      "output": [
+        [
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            6
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "builtin-matrix-multiplication",
+      "source": "print matmul([[1, 2], [3, 4]], [[5, 6], [7, 8]])",
+      "output": [
+        [
+          [
+            19,
+            22
+          ],
+          [
+            43,
+            50
+          ]
+        ]
+      ]
+    },
+    {
+      "name": "builtin-mean-fractional",
+      "source": "print mean([1, 2])",
+      "output": [
+        1.5
+      ]
+    },
+    {
+      "name": "builtin-mse",
+      "source": "print mse([1, 2, 3], [1, 3, 2])",
+      "output": [
+        0.6666666666666666
+      ]
+    },
+    {
+      "name": "builtin-accuracy",
+      "source": "print accuracy([1, 0, 1, 1], [1, 1, 1, 0])",
+      "output": [
+        0.5
+      ]
+    },
+    {
+      "name": "builtin-precision",
+      "source": "print precision([1, 1, 0, 0], [1, 0, 1, 0])",
+      "output": [
+        0.5
+      ]
+    },
+    {
+      "name": "builtin-recall",
+      "source": "print recall([1, 1, 0, 0], [1, 0, 1, 0])",
+      "output": [
+        0.5
+      ]
+    },
+    {
+      "name": "builtin-f1-score",
+      "source": "print f1_score([1, 1, 0, 0], [1, 0, 1, 0])",
+      "output": [
+        0.5
+      ]
+    },
+    {
+      "name": "builtin-json-parse-object",
+      "source": "let value = json_parse(\"{\\\"name\\\":\\\"Forever\\\",\\\"version\\\":1}\")\nprint value[\"name\"]\nprint value[\"version\"]",
+      "output": [
+        "Forever",
+        1
+      ]
+    },
+    {
+      "name": "builtin-json-stringify-object",
+      "source": "print json_stringify({name: \"Forever\", version: 1})",
+      "output": [
+        "{\"name\":\"Forever\",\"version\":1}"
+      ]
     }
   ]
 }
