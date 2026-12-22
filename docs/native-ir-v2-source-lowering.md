@@ -142,3 +142,8 @@ The additive `forever_ir_v2_compile_if_else_merge_bindings` API has been added o
 - Nested/sequential conditionals, branch-local declarations, and integration with the general statement compiler remain out of scope.
 
 Native execution tests cover mixed F64/BOOL joins, true and false paths, unchanged values, type mismatch rejection, and insufficient incoming-edge capacity. GitHub Actions run 51108184621 passed the complete workflow for head commit 58fd97d4c05cafbccfe88b65ef0f93d2ad7f043e. The dedicated multi-binding test executable reported success, along with Python tests, CLI checks, native runtime build/smoke tests, native IR v1/v2 tests, and shared-language conformance. This validates only the bounded subset described here.
+
+
+### Follow-up test hardening
+
+The final print instructions now preserve the order written in the source, including mixed BOOL/F64 print order. Atomic failure tests also cover insufficient instruction, block, join-parameter, and incoming-edge capacities. GitHub Actions run 51108612989 passed for commit 96cbbf7422c9eeb783667ce745704207d849774c.
