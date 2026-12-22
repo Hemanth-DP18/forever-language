@@ -158,7 +158,8 @@ int forever_ir_v2_context_declare(ForeverIRV2CompilerContext *context,
 const ForeverIRV2SourceSymbol *forever_ir_v2_context_lookup(
     const ForeverIRV2CompilerContext *context, const char *name) {
     uint32_t scope_id;
-    if (!context || !context->scopes || !name || context->scope_count == 0)
+    if (!context || !context->symbols || !context->scopes || !name ||
+        context->scope_count == 0)
         return NULL;
     scope_id = context->current_scope_id;
     for (;;) {
@@ -171,6 +172,32 @@ const ForeverIRV2SourceSymbol *forever_ir_v2_context_lookup(
         if (!scope || scope->parent_id == FOREVER_IR_V2_NO_SCOPE) return NULL;
         scope_id = scope->parent_id;
     }
+}
+
+int forever_ir_v2_context_read(const ForeverIRV2CompilerContext *context,
+                               const char *name,
+                               ForeverIRV2SourceSpan read_span,
+                               uint32_t *out_value_id,
+                               ForeverIRV2Type *out_type,
+                               ForeverIRV2Error *error) {
+    const ForeverIRV2SourceSymbol *symbol;
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (out_value_id) *out_value_id = 0;
+    if (!context || !name || !out_value_id || !out_type)
+        return context_fail(error, read_span.start,
+                            "invalid source binding read");
+    if (read_span.end < read_span.start)
+        return context_fail(error, read_span.start, "invalid source span");
+    symbol = forever_ir_v2_context_lookup(context, name);
+    if (!symbol)
+        return context_fail(error, read_span.start,
+                            "read of an unknown source binding");
+    if (!symbol->initialized)
+        return context_fail(error, read_span.start,
+                            "source binding may be used before initialization");
+    *out_value_id = symbol->current_value_id;
+    *out_type = symbol->type;
+    return 1;
 }
 
 int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
