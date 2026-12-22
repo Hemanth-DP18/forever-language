@@ -11,7 +11,7 @@
 | Lists and dictionaries | Implemented | Implemented | Shared subset |
 | Typed primitive/nested collections | Implemented | Implemented subset; native dictionary keys are string-only | Partial |
 | Arithmetic and comparisons | Implemented | Implemented subset | Partial |
-| Unary logical `not` | Implemented | Implemented subset; `and` / `or` unsupported natively | Shared subset; `and` / `or` remain unsupported natively |
+| Unary logical `not` | Implemented | Implemented with operand-preserving truthiness semantics and precedence; short-circuit evaluation remains to be validated | Shared subset; `and` / `or` remain unsupported natively |
 | if / elif / else | Implemented | Implemented, including `else if` spelling | Shared |
 | while | Implemented | Implemented | Shared |
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
@@ -46,7 +46,7 @@ The shared fixture set has grown from 46 to 79 cases with 21 additional referenc
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 56 shared fixtures for the C11 runtime and names all 23 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 57 shared fixtures for the C11 runtime and names all 23 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
@@ -112,3 +112,10 @@ These reasons describe parity gaps, not claims that no related native behavior e
 
 
 - CI confirmed the unary-not shared fixture still fails in the native parser despite related native-specific boolean checks passing. It has been returned to the explicit deferred inventory; three string-indexing fixtures remain promoted.
+
+
+## Native logical operators
+
+- Added native `and` and `or` expression parsing with `or` below `and`, both below comparisons, and arithmetic at higher precedence.
+- Logical operators preserve the selected operand value, matching the reference runtime's operand-returning behavior. The native parser currently evaluates the right operand before selecting the result; short-circuit side-effect/error behavior remains a known parity gap and is not claimed as complete.
+- Added a shared precedence fixture covering mixed logical/comparison expressions and unary `not`.
