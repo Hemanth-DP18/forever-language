@@ -62,21 +62,38 @@ static void runtime_memory_cleanup(void) {
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
-typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT } ValueKind;
-typedef enum { H_STRING, H_LIST, H_DICT } HeapKind;
+typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT, V_OBJECT } ValueKind;
+typedef enum { H_STRING, H_LIST, H_DICT, H_OBJECT } HeapKind;
 typedef struct HeapObject { HeapKind kind; unsigned char marked; struct HeapObject *next; } HeapObject;
 typedef struct List List;
 typedef struct Dict Dict;
-typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; } Value;
+typedef struct NativeObject NativeObject;
+typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; NativeObject *object; } Value;
 struct List { HeapObject heap; Value *items; size_t length, capacity; };
 typedef struct { char *key; Value value; } DictEntry;
 struct Dict { HeapObject heap; DictEntry *items; size_t length, capacity; };
+/* Native instances own a managed class-name string and a managed field dictionary. */
+struct NativeObject { HeapObject heap; char *class_name; Dict *fields; };
 typedef struct { char *name; Value value; char *type_name; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
+typedef struct {
+    char *name;
+    char *params[32];
+    size_t param_count, body_start, body_end;
+} ClassMethod;
+typedef struct {
+    char *name;
+    char *parent_name;
+    Token *tokens;
+    size_t token_count;
+    ClassMethod methods[64];
+    size_t method_count;
+} ClassDescriptor;
 typedef struct {
     Token *tokens; size_t count, pos;
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
+    ClassDescriptor classes[128]; size_t class_count;
     int failed; int call_depth; int execution_depth; int returning; Value return_value;
     int loop_depth; int loop_control;
     Value temporary_roots[256]; size_t temporary_root_count; int gc_defer_depth;
@@ -144,6 +161,10 @@ static void heap_mark_object(HeapObject *object, unsigned depth) {
     } else if (object->kind == H_DICT) {
         Dict *dict = (Dict *)object;
         for (size_t i = 0; i < dict->length; i++) heap_mark_value(dict->items[i].value, depth + 1);
+    } else if (object->kind == H_OBJECT) {
+        NativeObject *instance = (NativeObject *)object;
+        heap_mark_object(heap_object_from_string(instance->class_name), depth + 1);
+        heap_mark_object(instance->fields ? &instance->fields->heap : NULL, depth + 1);
     }
 }
 static void heap_mark_value(Value value, unsigned depth) {
@@ -151,6 +172,7 @@ static void heap_mark_value(Value value, unsigned depth) {
     if (value.kind == V_STR) heap_mark_object(heap_object_from_string(value.string), depth + 1);
     else if (value.kind == V_LIST) heap_mark_object(value.list ? &value.list->heap : NULL, depth + 1);
     else if (value.kind == V_DICT) heap_mark_object(value.dict ? &value.dict->heap : NULL, depth + 1);
+    else if (value.kind == V_OBJECT) heap_mark_object(value.object ? &value.object->heap : NULL, depth + 1);
 }
 static void heap_collect(Parser *parser) {
     if (!parser) return;
@@ -353,6 +375,36 @@ static int dict_set(Dict *dict, const char *key, Value value) {
     dict->items[dict->length++] = (DictEntry){copy, value};
     return 1;
 }
+
+/* Foundation API for the native object heap. Class descriptors and language-level
+ * member syntax are intentionally added in later, separately tested phases. */
+Value native_object_new(const char *class_name) {
+    if (!class_name || !*class_name) return (Value){.kind=V_NIL};
+    NativeObject *instance = (NativeObject *)heap_allocate(sizeof(NativeObject), H_OBJECT);
+    if (!instance) return (Value){.kind=V_NIL};
+    instance->class_name = heap_string(class_name, strlen(class_name));
+    instance->fields = heap_dict_new();
+    if (!instance->class_name || !instance->fields) return (Value){.kind=V_NIL};
+    return (Value){.kind=V_OBJECT, .object=instance};
+}
+
+int native_object_set_field(Value value, const char *name, Value field_value) {
+    if (value.kind != V_OBJECT || !value.object || !name || !*name) return 0;
+    return dict_set(value.object->fields, name, field_value);
+}
+
+int native_object_get_field(Value value, const char *name, Value *out) {
+    if (value.kind != V_OBJECT || !value.object || !name || !out) return 0;
+    Dict *fields = value.object->fields;
+    for (size_t i = 0; fields && i < fields->length; i++) {
+        if (!strcmp(fields->items[i].key, name)) {
+            *out = fields->items[i].value;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static Value heap_stats_builtin(Parser *p, size_t argc) {
     if (argc != 0) {
         error_at(p, "heap_stats expects no arguments");
@@ -562,6 +614,9 @@ static int json_append_value(JsonBuffer *buffer, Value value, int depth) {
                     !json_append_value(buffer, value.dict->items[i].value, depth + 1)) return 0;
             }
             return json_append(buffer, "}", 1);
+        case V_OBJECT:
+            /* Object serialization is intentionally undefined until FLS specifies it. */
+            return 0;
     }
     return 0;
 }
@@ -843,6 +898,11 @@ static int set_typed_var(Parser *p, const char *name, const char *type, Value va
     p->vars[index].type_name = copy_text(type, strlen(type));
     if (!p->vars[index].type_name) { error_at(p, "out of memory storing variable type"); return 0; }
     return 1;
+}
+static ClassDescriptor *find_class(Parser *p, const char *name) {
+    for (size_t i = 0; i < p->class_count; i++)
+        if (!strcmp(p->classes[i].name, name)) return &p->classes[i];
+    return NULL;
 }
 static Function *find_function(Parser *p, const char *name) {
     for (size_t i = 0; i < p->function_count; i++)
@@ -2446,6 +2506,77 @@ static void statement(Parser *p) {
         fn.body_start = p->pos + 1; fn.body_end = close; fn.tokens = p->tokens; fn.token_count = p->count;
         if (find_function(p, fn.name)) { error_at(p, "duplicate function declaration"); return; }
         p->functions[p->function_count++] = fn; p->pos = close + 1; return;
+    }
+    if (is_word(p, "class")) {
+        p->pos++;
+        Token *name_token = current(p);
+        if (name_token->kind != T_IDENT) { error_at(p, "expected class name"); return; }
+        if (find_class(p, name_token->text)) { error_at(p, "Type already defined"); return; }
+        if (p->class_count >= 128) { error_at(p, "too many classes"); return; }
+        ClassDescriptor descriptor = {0};
+        descriptor.tokens = p->tokens;
+        descriptor.token_count = p->count;
+        descriptor.name = copy_text(name_token->text, strlen(name_token->text));
+        p->pos++;
+        if (is_word(p, "extends")) {
+            p->pos++;
+            Token *parent = current(p);
+            if (parent->kind != T_IDENT) { error_at(p, "expected parent class name"); return; }
+            if (!find_class(p, parent->text)) { error_at(p, "Parent class must be defined before child class"); return; }
+            descriptor.parent_name = copy_text(parent->text, strlen(parent->text));
+            p->pos++;
+        }
+        if (!accept_sym(p, "{")) { error_at(p, "expected '{' after class declaration"); return; }
+        size_t class_close = matching_brace(p, p->pos - 1);
+        if (class_close >= p->count) { error_at(p, "unterminated class body"); return; }
+        while (!p->failed && p->pos < class_close) {
+            skip_lines(p);
+            if (p->pos >= class_close) break;
+            if (!is_word(p, "fn")) { error_at(p, "class bodies may contain methods only"); break; }
+            p->pos++;
+            Token *method_name = current(p);
+            if (method_name->kind != T_IDENT) { error_at(p, "expected method name"); break; }
+            for (size_t i = 0; i < descriptor.method_count; i++)
+                if (!strcmp(descriptor.methods[i].name, method_name->text)) {
+                    error_at(p, "duplicate method declaration"); break;
+                }
+            if (p->failed) break;
+            if (descriptor.method_count >= 64) { error_at(p, "too many class methods"); break; }
+            ClassMethod method = {0};
+            method.name = copy_text(method_name->text, strlen(method_name->text));
+            p->pos++;
+            if (!accept_sym(p, "(")) { error_at(p, "expected '(' after method name"); break; }
+            if (!accept_sym(p, ")")) {
+                do {
+                    Token *param = current(p);
+                    if (param->kind != T_IDENT || method.param_count >= 32) {
+                        error_at(p, "invalid method parameter list"); break;
+                    }
+                    for (size_t j = 0; j < method.param_count; j++)
+                        if (!strcmp(method.params[j], param->text)) {
+                            error_at(p, "duplicate method parameter"); break;
+                        }
+                    if (p->failed) break;
+                    method.params[method.param_count++] = copy_text(param->text, strlen(param->text));
+                    p->pos++;
+                } while (accept_sym(p, ","));
+                if (p->failed) break;
+                if (!accept_sym(p, ")")) { error_at(p, "expected ')' after method parameters"); break; }
+            }
+            if (!is_sym(p, "{")) { error_at(p, "expected method body"); break; }
+            size_t method_close = matching_brace(p, p->pos);
+            if (method_close >= class_close) { error_at(p, "unterminated method body"); break; }
+            method.body_start = p->pos + 1;
+            method.body_end = method_close;
+            descriptor.methods[descriptor.method_count++] = method;
+            p->pos = method_close + 1;
+        }
+        if (!p->failed) {
+            p->class_count++;
+            p->classes[p->class_count - 1] = descriptor;
+            p->pos = class_close + 1;
+        }
+        return;
     }
     if (is_word(p, "return")) {
         if (p->call_depth == 0) { error_at(p, "return outside function"); return; }

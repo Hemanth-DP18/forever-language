@@ -514,7 +514,7 @@ This file records durable language and implementation decisions. New records are
 
 ## ADR-0050 — Define the native object model before class support
 
-- **Status:** Proposed; implementation not started
+- **Status:** Partially implemented; native heap-storage foundation landed on `feat/native-object-heap-foundation`
 - **Date:** 2026-12-22
 - **Decision:** Native class support will use managed heap objects and parser-owned class metadata. It will preserve the FLS 1.0 reference semantics rather than introducing a native-only class dialect.
 - **Reference semantics to preserve:**
@@ -526,8 +526,8 @@ This file records durable language and implementation decisions. New records are
   - Interface conformance is checked when the class is declared, including method existence and parameter-count compatibility.
   - Invalid member targets, missing fields/methods, invalid constructor arity, duplicate type names, and unknown parent/interface names must produce language errors rather than host crashes.
 - **Native representation:**
-  - Add an object heap kind and a `V_OBJECT` value carrying an object pointer.
-  - An object stores a class descriptor reference and a dictionary-like field store. The GC must trace every field value.
+  - Add an object heap kind and a `V_OBJECT` value carrying an object pointer. The first implementation slice now provides a managed class-name string and dictionary-backed field store; class-descriptor references remain pending.
+  - The GC traces the object’s class-name string and field dictionary, then traces every field value through the existing dictionary traversal. The initial C storage API supports allocation and named field reads/writes; language-level class descriptors and member syntax remain pending.
   - Parser-owned class descriptors store parent links and method token spans. Method bodies remain in the source token storage, matching the current named-function strategy; no per-call source copying is required.
   - Member access and method invocation are postfix operations. Parsing must support chained member access/calls and indexing according to FLS grammar.
   - Method calls use a bounded call frame that saves/restores token stream, variable scope, return state, and current method owner. A frame-local `this` and `super` binding must not leak after return or error.
@@ -539,5 +539,5 @@ This file records durable language and implementation decisions. New records are
   5. Add interface declaration and conformance checks.
   6. Promote behavior into shared fixtures only when the Python reference and native runtime pass the same fixture.
 - **Safety and compatibility constraints:** Preserve existing `.fr` behavior and all existing Value layouts' meaning. Do not serialize live object instances as JSON unless the reference runtime explicitly defines that behavior. Do not use raw untracked allocations for object fields. Collection must retain objects reachable through variables, return values, temporary roots, lists, dictionaries, and other objects.
-- **Why this sequence:** The current C runtime has managed strings, lists, and dictionaries but no object value kind, class metadata, member-expression parser, or method call frame. Implementing inheritance before object tracing and basic dispatch would create avoidable GC and scope hazards.
+- **Why this sequence:** The C runtime now has a managed object value and field-storage foundation, but still lacks class metadata, member-expression parsing, and method call frames. Implementing inheritance before validating object tracing and basic dispatch would create avoidable GC and scope hazards.
 - **Acceptance gates:** Each phase requires positive, negative, boundary, and GC-lifetime tests; Python/native shared fixtures where semantics overlap; an exact supported/deferred inventory; and a passing full CI run. This ADR is a design plan, not a claim that native classes or objects are implemented.
