@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 83 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 86 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -46,7 +46,7 @@ The shared fixture set has grown from 46 to 80 cases with 21 additional referenc
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 61 shared fixtures for the C11 runtime and names all 22 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 64 shared fixtures for the C11 runtime and names all 22 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
@@ -126,3 +126,9 @@ These reasons describe parity gaps, not claims that no related native behavior e
 - Native `and` and `or` now skip evaluation of the right-hand expression when the left operand determines the result.
 - Added shared fixtures for false-left `and`, true-left `or`, and required RHS evaluation (division-by-zero error); promoted the logical precedence fixture.
 - This change validates skipped runtime errors. Side-effect behavior is covered by the same parser-level skip path, but additional dedicated mutation/call side-effect fixtures remain a useful follow-up.
+
+
+## Logical short-circuit side-effect validation — 2026-12-22
+
+- The native runner now includes the logical precedence fixture and three dedicated function-call fixtures: skipped `and`, skipped `or`, and a required call that must execute.
+- Shared fixture inventory: 87 total; 64 native-supported; 22 explicitly deferred. (One additional fixture is the previously promoted logical precedence case; totals are checked by the native runner.)

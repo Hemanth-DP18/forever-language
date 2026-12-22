@@ -393,3 +393,10 @@ Implement native collection built-ins with matching reference semantics and erro
 - Implemented parser-level RHS skipping for `and` and `or`, including nested expressions, grouping, calls, and index expressions.
 - Added shared fixtures for false-left `and`, true-left `or`, and a required RHS division-by-zero error; promoted the logical precedence fixture to native-supported.
 - Acceptance gate: full CI on this branch. This is not evidence of full native parity or self-hosting.
+
+
+## Short-circuit side-effect verification — 2026-12-22
+
+- Added shared function-call fixtures proving skipped RHS calls do not execute for false-left `and` or true-left `or`, while a required RHS call still executes.
+- Promoted `logical-and-or-precedence` to the native supported inventory.
+- Current shared inventory: 86 fixtures, 64 native-supported, 22 explicitly deferred. Full CI remains the acceptance gate.

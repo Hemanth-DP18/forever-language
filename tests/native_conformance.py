@@ -70,9 +70,13 @@ SUPPORTED_CASES = {
     "string-indexing",
     "string-indexing-negative",
     "string-indexing-out-of-range",
-        "logical-and-short-circuits-false-left",
+    "logical-and-short-circuits-false-left",
     "logical-or-short-circuits-true-left",
     "logical-operators-evaluate-required-right",
+    "logical-and-or-precedence",
+    "logical-and-skips-function-call",
+    "logical-or-skips-function-call",
+    "logical-and-evaluates-required-function-call",
 }
 
 
@@ -80,7 +84,6 @@ DEFERRED_CASES = {
     # Keep every Python/native gap explicit; new fixtures must be classified.
     "unknown-escape-error",
     "not-unary-precedence",
-    "logical-and-or-precedence",
     "typed-nested-dictionary", "escaped-backslash-and-quotes",
     "dictionary-identifier-keys-are-literal", "try-catches-runtime-error",
     "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
