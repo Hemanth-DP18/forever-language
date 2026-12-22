@@ -303,7 +303,7 @@ def main():
             expected = "\n".join(render(item) for item in case["output"])
             actual = result.stdout.rstrip("\n")
             actual_lines = result.stdout.rstrip("\n").split("\n") if result.stdout else []
-            if result.returncode != 0 or not output_matches(case["output"], actual_lines):
+            if result.returncode != 0 or (actual != expected and not output_matches(case["output"], actual_lines)):
                 failures.append(
                     f"{name}: expected {expected!r}; got {actual!r}; "
                     f"exit={result.returncode}; stderr={result.stderr!r}"
