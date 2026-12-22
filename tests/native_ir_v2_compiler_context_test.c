@@ -1,0 +1,90 @@
+#include "../native/ir_v2_compiler_context.h"
+
+#include <assert.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    ForeverIRV2CompilerContext context;
+    ForeverIRV2SourceSymbol symbols[8];
+    ForeverIRV2SourceScope scopes[4];
+    ForeverIRV2Error error;
+    uint32_t outer_id = UINT32_MAX, inner_id = UINT32_MAX;
+    const ForeverIRV2SourceSymbol *found;
+
+    assert(forever_ir_v2_context_init(&context, symbols, 8, scopes, 4, &error));
+    assert(!forever_ir_v2_context_pop_scope(&context, &error));
+    assert(strstr(error.message, "root") != NULL);
+
+    assert(forever_ir_v2_context_declare(
+        &context, "score", FOREVER_IR_V2_TYPE_F64, 1, 1, 7,
+        (ForeverIRV2SourceSpan){0, 12}, &outer_id, &error));
+    assert(outer_id == 0);
+    found = forever_ir_v2_context_lookup(&context, "score");
+    assert(found && found->id == outer_id && found->current_value_id == 7);
+
+    assert(!forever_ir_v2_context_declare(
+        &context, "score", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 8,
+        (ForeverIRV2SourceSpan){13, 30}, NULL, &error));
+    assert(strstr(error.message, "duplicate") != NULL);
+
+    assert(forever_ir_v2_context_push_scope(&context, &error));
+    assert(forever_ir_v2_context_declare(
+        &context, "score", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 9,
+        (ForeverIRV2SourceSpan){31, 48}, &inner_id, &error));
+    assert(inner_id == 1);
+    found = forever_ir_v2_context_lookup(&context, "score");
+    assert(found && found->id == inner_id &&
+           found->type == FOREVER_IR_V2_TYPE_BOOL);
+
+    assert(forever_ir_v2_context_assign(
+        &context, "score", FOREVER_IR_V2_TYPE_BOOL, 10,
+        (ForeverIRV2SourceSpan){49, 60}, &error));
+    found = forever_ir_v2_context_lookup(&context, "score");
+    assert(found && found->current_value_id == 10);
+
+    assert(forever_ir_v2_context_pop_scope(&context, &error));
+    found = forever_ir_v2_context_lookup(&context, "score");
+    assert(found && found->id == outer_id &&
+           found->type == FOREVER_IR_V2_TYPE_F64 &&
+           found->current_value_id == 7);
+
+    assert(!forever_ir_v2_context_assign(
+        &context, "score", FOREVER_IR_V2_TYPE_BOOL, 11,
+        (ForeverIRV2SourceSpan){61, 70}, &error));
+    assert(strstr(error.message, "type") != NULL);
+
+    assert(forever_ir_v2_context_declare(
+        &context, "constant", FOREVER_IR_V2_TYPE_F64, 0, 1, 12,
+        (ForeverIRV2SourceSpan){71, 90}, NULL, &error));
+    assert(!forever_ir_v2_context_assign(
+        &context, "constant", FOREVER_IR_V2_TYPE_F64, 13,
+        (ForeverIRV2SourceSpan){91, 100}, &error));
+    assert(strstr(error.message, "immutable") != NULL);
+
+    assert(!forever_ir_v2_context_declare(
+        &context, "not-valid!", FOREVER_IR_V2_TYPE_F64, 1, 1, 0,
+        (ForeverIRV2SourceSpan){101, 112}, NULL, &error));
+    assert(strstr(error.message, "identifier") != NULL);
+    assert(forever_ir_v2_context_lookup(&context, "missing") == NULL);
+
+    {
+        ForeverIRV2CompilerContext small;
+        ForeverIRV2SourceSymbol one_symbol[1];
+        ForeverIRV2SourceScope one_scope[1];
+        assert(forever_ir_v2_context_init(&small, one_symbol, 1,
+                                         one_scope, 1, &error));
+        assert(forever_ir_v2_context_push_scope(&small, &error) == 0);
+        assert(strstr(error.message, "scope capacity") != NULL);
+        assert(forever_ir_v2_context_declare(
+            &small, "x", FOREVER_IR_V2_TYPE_F64, 1, 1, 1,
+            (ForeverIRV2SourceSpan){0, 1}, NULL, &error));
+        assert(!forever_ir_v2_context_declare(
+            &small, "y", FOREVER_IR_V2_TYPE_F64, 1, 1, 2,
+            (ForeverIRV2SourceSpan){2, 3}, NULL, &error));
+        assert(strstr(error.message, "symbol capacity") != NULL);
+    }
+
+    puts("native IR v2 compiler context tests passed");
+    return 0;
+}
