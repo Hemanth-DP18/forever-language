@@ -85,6 +85,17 @@ int main(void) {
         &read_value, &read_type, &error));
     assert(read_value == 21 && read_type == FOREVER_IR_V2_TYPE_F64);
 
+    /* An uninitialized inner declaration must shadow an initialized outer one. */
+    assert(forever_ir_v2_context_push_scope(&context, &error));
+    assert(forever_ir_v2_context_declare(
+        &context, "score", FOREVER_IR_V2_TYPE_F64, 1, 0, 0,
+        (ForeverIRV2SourceSpan){147, 164}, NULL, &error));
+    assert(!forever_ir_v2_context_read(
+        &context, "score", (ForeverIRV2SourceSpan){165, 170},
+        &read_value, &read_type, &error));
+    assert(strstr(error.message, "before initialization") != NULL);
+    assert(forever_ir_v2_context_pop_scope(&context, &error));
+
     assert(!forever_ir_v2_context_declare(
         &context, "not-valid!", FOREVER_IR_V2_TYPE_F64, 1, 1, 0,
         (ForeverIRV2SourceSpan){147, 158}, NULL, &error));
