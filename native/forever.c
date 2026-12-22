@@ -77,9 +77,21 @@ struct NativeObject { HeapObject heap; char *class_name; Dict *fields; };
 typedef struct { char *name; Value value; char *type_name; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
 typedef struct {
+    char *name;
+    char *params[32];
+    size_t param_count, body_start, body_end;
+} ClassMethod;
+typedef struct {
+    char *name;
+    char *parent_name;
+    ClassMethod methods[64];
+    size_t method_count;
+} ClassDescriptor;
+typedef struct {
     Token *tokens; size_t count, pos;
     Variable vars[1024]; size_t var_count;
     Function functions[256]; size_t function_count;
+    ClassDescriptor classes[128]; size_t class_count;
     int failed; int call_depth; int execution_depth; int returning; Value return_value;
     int loop_depth; int loop_control;
     Value temporary_roots[256]; size_t temporary_root_count; int gc_defer_depth;
@@ -884,6 +896,11 @@ static int set_typed_var(Parser *p, const char *name, const char *type, Value va
     p->vars[index].type_name = copy_text(type, strlen(type));
     if (!p->vars[index].type_name) { error_at(p, "out of memory storing variable type"); return 0; }
     return 1;
+}
+static ClassDescriptor *find_class(Parser *p, const char *name) {
+    for (size_t i = 0; i < p->class_count; i++)
+        if (!strcmp(p->classes[i].name, name)) return &p->classes[i];
+    return NULL;
 }
 static Function *find_function(Parser *p, const char *name) {
     for (size_t i = 0; i < p->function_count; i++)
@@ -2487,6 +2504,75 @@ static void statement(Parser *p) {
         fn.body_start = p->pos + 1; fn.body_end = close; fn.tokens = p->tokens; fn.token_count = p->count;
         if (find_function(p, fn.name)) { error_at(p, "duplicate function declaration"); return; }
         p->functions[p->function_count++] = fn; p->pos = close + 1; return;
+    }
+    if (is_word(p, "class")) {
+        p->pos++;
+        Token *name_token = current(p);
+        if (name_token->kind != T_IDENT) { error_at(p, "expected class name"); return; }
+        if (find_class(p, name_token->text)) { error_at(p, "Type already defined"); return; }
+        if (p->class_count >= 128) { error_at(p, "too many classes"); return; }
+        ClassDescriptor descriptor = {0};
+        descriptor.name = copy_text(name_token->text, strlen(name_token->text));
+        p->pos++;
+        if (is_word(p, "extends")) {
+            p->pos++;
+            Token *parent = current(p);
+            if (parent->kind != T_IDENT) { error_at(p, "expected parent class name"); return; }
+            if (!find_class(p, parent->text)) { error_at(p, "parent class must be defined before child class"); return; }
+            descriptor.parent_name = copy_text(parent->text, strlen(parent->text));
+            p->pos++;
+        }
+        if (!accept_sym(p, "{")) { error_at(p, "expected '{' after class declaration"); return; }
+        size_t class_close = matching_brace(p, p->pos - 1);
+        if (class_close >= p->count) { error_at(p, "unterminated class body"); return; }
+        while (!p->failed && p->pos < class_close) {
+            skip_lines(p);
+            if (p->pos >= class_close) break;
+            if (!is_word(p, "fn")) { error_at(p, "class bodies may contain methods only"); break; }
+            p->pos++;
+            Token *method_name = current(p);
+            if (method_name->kind != T_IDENT) { error_at(p, "expected method name"); break; }
+            for (size_t i = 0; i < descriptor.method_count; i++)
+                if (!strcmp(descriptor.methods[i].name, method_name->text)) {
+                    error_at(p, "duplicate method declaration"); break;
+                }
+            if (p->failed) break;
+            if (descriptor.method_count >= 64) { error_at(p, "too many class methods"); break; }
+            ClassMethod method = {0};
+            method.name = copy_text(method_name->text, strlen(method_name->text));
+            p->pos++;
+            if (!accept_sym(p, "(")) { error_at(p, "expected '(' after method name"); break; }
+            if (!accept_sym(p, ")")) {
+                do {
+                    Token *param = current(p);
+                    if (param->kind != T_IDENT || method.param_count >= 32) {
+                        error_at(p, "invalid method parameter list"); break;
+                    }
+                    for (size_t j = 0; j < method.param_count; j++)
+                        if (!strcmp(method.params[j], param->text)) {
+                            error_at(p, "duplicate method parameter"); break;
+                        }
+                    if (p->failed) break;
+                    method.params[method.param_count++] = copy_text(param->text, strlen(param->text));
+                    p->pos++;
+                } while (accept_sym(p, ","));
+                if (p->failed) break;
+                if (!accept_sym(p, ")")) { error_at(p, "expected ')' after method parameters"); break; }
+            }
+            if (!is_sym(p, "{")) { error_at(p, "expected method body"); break; }
+            size_t method_close = matching_brace(p, p->pos);
+            if (method_close >= class_close) { error_at(p, "unterminated method body"); break; }
+            method.body_start = p->pos + 1;
+            method.body_end = method_close;
+            descriptor.methods[descriptor.method_count++] = method;
+            p->pos = method_close + 1;
+        }
+        if (!p->failed) {
+            p->class_count++;
+            p->classes[p->class_count - 1] = descriptor;
+            p->pos = class_close + 1;
+        }
+        return;
     }
     if (is_word(p, "return")) {
         if (p->call_depth == 0) { error_at(p, "return outside function"); return; }
