@@ -74,8 +74,8 @@ def main():
         for name, program in WORKLOADS.items():
             source = directory / (name + ".fr")
             source.write_text(program, encoding="utf-8")
-            native_check = invoke([str(NATIVE)], source)
-            python_check = invoke([sys.executable, "-m", "forever.cli"], source)
+            native_check = invoke([str(NATIVE), str(source)], source)
+            python_check = invoke([sys.executable, "-m", "forever.cli", str(source)], source)
             if native_check.returncode != 0 or python_check.returncode != 0:
                 raise SystemExit(
                     f"{name}: correctness precheck failed; "
