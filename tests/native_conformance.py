@@ -80,7 +80,7 @@ def check_generated_typed_collection_properties(binary, work, failures):
         values = [rng.randint(-100, 100) for _ in range(rng.randint(1, 12))]
         index = rng.randrange(len(values))
         source = (
-            "list<int> values = [" + ", ".join(map(str, values)) + "]\\n"
+            "list<int> values = [" + ", ".join(map(str, values)) + "]\n"
             + f"print values[{index}]"
         )
         generated.append((f"property-list-{case_id}", source, str(values[index])))
@@ -96,7 +96,7 @@ def check_generated_typed_collection_properties(binary, work, failures):
             "[" + ", ".join(map(str, values)) + "]" for values in rows
         ) + "]"
         source = (
-            "list<list<int>> matrix = " + literal + "\\n"
+            "list<list<int>> matrix = " + literal + "\n"
             + f"print matrix[{row}][{col}]"
         )
         generated.append((f"property-nested-list-{case_id}", source, str(rows[row][col])))
@@ -108,7 +108,7 @@ def check_generated_typed_collection_properties(binary, work, failures):
             f'"{key}": {value}' for key, value in entries.items()
         ) + "}"
         source = (
-            "dict<string,int> values = " + literal + "\\n"
+            "dict<string,int> values = " + literal + "\n"
             + f'print values["{selected}"]'
         )
         generated.append((f"property-typed-dictionary-{case_id}", source, str(entries[selected])))
@@ -132,7 +132,7 @@ def check_generated_typed_collection_properties(binary, work, failures):
             [str(binary), str(source)], cwd=work, text=True,
             capture_output=True, check=False,
         )
-        actual = result.stdout.rstrip("\\n")
+        actual = result.stdout.rstrip("\n")
         if result.returncode != 0 or actual != expected:
             failures.append(
                 f"{name}: expected {expected!r}; got {actual!r}; "
