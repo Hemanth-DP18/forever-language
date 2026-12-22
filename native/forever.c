@@ -62,15 +62,18 @@ static void runtime_memory_cleanup(void) {
 typedef enum { T_NUM, T_STR, T_IDENT, T_NEWLINE, T_SYM, T_END } TokenKind;
 typedef struct { TokenKind kind; char *text; double number; int line; } Token;
 typedef struct { Token *items; size_t count, capacity; } TokenList;
-typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT } ValueKind;
-typedef enum { H_STRING, H_LIST, H_DICT } HeapKind;
+typedef enum { V_NUM, V_STR, V_BOOL, V_NIL, V_LIST, V_DICT, V_OBJECT } ValueKind;
+typedef enum { H_STRING, H_LIST, H_DICT, H_OBJECT } HeapKind;
 typedef struct HeapObject { HeapKind kind; unsigned char marked; struct HeapObject *next; } HeapObject;
 typedef struct List List;
 typedef struct Dict Dict;
-typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; } Value;
+typedef struct NativeObject NativeObject;
+typedef struct { ValueKind kind; double number; char *string; int boolean; List *list; Dict *dict; NativeObject *object; } Value;
 struct List { HeapObject heap; Value *items; size_t length, capacity; };
 typedef struct { char *key; Value value; } DictEntry;
 struct Dict { HeapObject heap; DictEntry *items; size_t length, capacity; };
+/* Native instances own a managed class-name string and a managed field dictionary. */
+struct NativeObject { HeapObject heap; char *class_name; Dict *fields; };
 typedef struct { char *name; Value value; char *type_name; } Variable;
 typedef struct { char *name; char *params[32]; size_t param_count; size_t body_start, body_end; Token *tokens; size_t token_count; } Function;
 typedef struct {
@@ -144,6 +147,10 @@ static void heap_mark_object(HeapObject *object, unsigned depth) {
     } else if (object->kind == H_DICT) {
         Dict *dict = (Dict *)object;
         for (size_t i = 0; i < dict->length; i++) heap_mark_value(dict->items[i].value, depth + 1);
+    } else if (object->kind == H_OBJECT) {
+        NativeObject *instance = (NativeObject *)object;
+        heap_mark_object(heap_object_from_string(instance->class_name), depth + 1);
+        heap_mark_object(instance->fields ? &instance->fields->heap : NULL, depth + 1);
     }
 }
 static void heap_mark_value(Value value, unsigned depth) {
@@ -151,6 +158,7 @@ static void heap_mark_value(Value value, unsigned depth) {
     if (value.kind == V_STR) heap_mark_object(heap_object_from_string(value.string), depth + 1);
     else if (value.kind == V_LIST) heap_mark_object(value.list ? &value.list->heap : NULL, depth + 1);
     else if (value.kind == V_DICT) heap_mark_object(value.dict ? &value.dict->heap : NULL, depth + 1);
+    else if (value.kind == V_OBJECT) heap_mark_object(value.object ? &value.object->heap : NULL, depth + 1);
 }
 static void heap_collect(Parser *parser) {
     if (!parser) return;
@@ -353,6 +361,36 @@ static int dict_set(Dict *dict, const char *key, Value value) {
     dict->items[dict->length++] = (DictEntry){copy, value};
     return 1;
 }
+
+/* Foundation API for the native object heap. Class descriptors and language-level
+ * member syntax are intentionally added in later, separately tested phases. */
+Value native_object_new(const char *class_name) {
+    if (!class_name || !*class_name) return (Value){.kind=V_NIL};
+    NativeObject *instance = (NativeObject *)heap_allocate(sizeof(NativeObject), H_OBJECT);
+    if (!instance) return (Value){.kind=V_NIL};
+    instance->class_name = heap_string(class_name, strlen(class_name));
+    instance->fields = heap_dict_new();
+    if (!instance->class_name || !instance->fields) return (Value){.kind=V_NIL};
+    return (Value){.kind=V_OBJECT, .object=instance};
+}
+
+int native_object_set_field(Value value, const char *name, Value field_value) {
+    if (value.kind != V_OBJECT || !value.object || !name || !*name) return 0;
+    return dict_set(value.object->fields, name, field_value);
+}
+
+int native_object_get_field(Value value, const char *name, Value *out) {
+    if (value.kind != V_OBJECT || !value.object || !name || !out) return 0;
+    Dict *fields = value.object->fields;
+    for (size_t i = 0; fields && i < fields->length; i++) {
+        if (!strcmp(fields->items[i].key, name)) {
+            *out = fields->items[i].value;
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static Value heap_stats_builtin(Parser *p, size_t argc) {
     if (argc != 0) {
         error_at(p, "heap_stats expects no arguments");
