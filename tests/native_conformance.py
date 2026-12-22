@@ -42,6 +42,18 @@ SUPPORTED_CASES = {
 }
 
 
+DEFERRED_CASES = {
+    # Keep every Python/native gap explicit; new fixtures must be classified.
+    "unknown-escape-error", "string-indexing", "string-indexing-negative",
+    "string-indexing-out-of-range", "not-unary-precedence",
+    "typed-nested-dictionary", "escaped-backslash-and-quotes",
+    "dictionary-identifier-keys-are-literal", "try-catches-runtime-error",
+    "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
+    "reject-indexed-assignment", "reject-duplicate-function-parameters",
+    "reject-trailing-function-argument-comma",
+}
+
+
 def render(value):
     if value is True:
         return "true"
@@ -59,9 +71,15 @@ def main():
     fixture_path = ROOT / "tests" / "conformance" / "core.json"
     fixture = json.loads(fixture_path.read_text(encoding="utf-8"))
     cases = {case["name"]: case for case in fixture["cases"]}
-    missing = SUPPORTED_CASES - cases.keys()
-    if missing:
-        raise SystemExit("Missing shared conformance cases: " + ", ".join(sorted(missing)))
+    missing = (SUPPORTED_CASES | DEFERRED_CASES) - cases.keys()
+    untracked = cases.keys() - (SUPPORTED_CASES | DEFERRED_CASES)
+    overlap = SUPPORTED_CASES & DEFERRED_CASES
+    if missing or untracked or overlap:
+        raise SystemExit(
+            "Native conformance inventory mismatch: "
+            f"missing={sorted(missing)}, untracked={sorted(untracked)}, "
+            f"overlap={sorted(overlap)}"
+        )
 
     native_cases = [
         ("else-if-branch-chain", 'let value = 2\nif value == 1 {\n print "one"\n} else if value == 2 {\n print "two"\n} else {\n print "other"\n}', "two", None),
@@ -221,7 +239,8 @@ def main():
         for failure in failures:
             print(" - " + failure, file=sys.stderr)
         return 1
-    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases, {len(native_cases)} native-specific cases, and {len(malformed_utf8_cases)} malformed UTF-8 cases.")
+    print(f"Native conformance passed: {len(SUPPORTED_CASES)} shared core cases; {len(DEFERRED_CASES)} explicitly deferred shared cases; {len(native_cases)} native-specific cases; and {len(malformed_utf8_cases)} malformed UTF-8 cases.")
+    print("Native shared-case burn-down remaining: " + ", ".join(sorted(DEFERRED_CASES)))
     return 0
 
 
