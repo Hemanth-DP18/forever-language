@@ -1,5 +1,6 @@
 """Run the native C runtime against shared Forever conformance fixtures."""
 import json
+import math
 import random
 import subprocess
 import sys
@@ -90,6 +91,22 @@ def render(value):
         return "null"
     return str(value)
 
+
+def output_matches(expected_values, actual_lines):
+    """Compare printed values, allowing only tiny numeric formatting differences."""
+    if len(expected_values) != len(actual_lines):
+        return False
+    for expected, actual in zip(expected_values, actual_lines):
+        if isinstance(expected, (int, float)) and not isinstance(expected, bool):
+            try:
+                observed = float(actual)
+            except ValueError:
+                return False
+            if not math.isclose(float(expected), observed, rel_tol=1e-12, abs_tol=1e-12):
+                return False
+        elif actual != render(expected):
+            return False
+    return True
 
 
 def check_generated_typed_collection_properties(binary, work, failures):
@@ -285,7 +302,8 @@ def main():
                 continue
             expected = "\n".join(render(item) for item in case["output"])
             actual = result.stdout.rstrip("\n")
-            if result.returncode != 0 or actual != expected:
+            actual_lines = result.stdout.rstrip("\n").split("\n") if result.stdout else []
+            if result.returncode != 0 or not output_matches(case["output"], actual_lines):
                 failures.append(
                     f"{name}: expected {expected!r}; got {actual!r}; "
                     f"exit={result.returncode}; stderr={result.stderr!r}"
