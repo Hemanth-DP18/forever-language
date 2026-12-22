@@ -592,6 +592,17 @@
       "name": "typed-list-rejects-invalid-append",
       "source": "list<int> values = [1, 2]\nappend(values, \"bad\")",
       "error_contains": "must be int"
+    },
+    {
+      "name": "logical-and-or-precedence",
+      "source": "print true or false and false\nprint false or true and false\nprint (false or true) and true\nprint 1 < 2 and 3 > 2\nprint not (2 > 1) or false",
+      "output": [
+        true,
+        false,
+        true,
+        true,
+        false
+      ]
     }
   ]
 }
