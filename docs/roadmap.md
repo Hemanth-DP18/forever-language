@@ -186,3 +186,6 @@ Do not begin Phase 4 until Phase 3 is complete and its bootstrap CI is reproduci
 
 
 Next parity increment: validate the three string-indexing promotions and implement native logical `and` / `or` parsing before promoting the unary-not fixture, then continue reducing the explicit native deferral ledger.
+
+
+Next native core increment: implement true short-circuit evaluation for `and` / `or` (including nested expressions and skipped runtime errors), then add fixtures for skipped and required RHS evaluation before promoting full logical parity.
