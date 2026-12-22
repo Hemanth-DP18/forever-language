@@ -91,6 +91,21 @@ int main(void) {
             assert(blocks[i].instruction_count == 0);
             assert(blocks[i].parameter_count == 0);
         }
+        memset(blocks, 0x7E, sizeof(blocks));
+        memset(&program, 0x6D, sizeof(program));
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            "var x = 1; if (true) { x = 2 } else { x = 3 } print x",
+            instructions, 1, blocks, 4, parameters, 1, incoming, 2, &program, &error));
+        assert(memcmp(instructions, instructions_before, sizeof(instructions)) == 0);
+        assert(memcmp(parameters, parameters_before, sizeof(parameters)) == 0);
+        assert(memcmp(incoming, incoming_before, sizeof(incoming)) == 0);
+        assert(program.blocks == NULL);
+        for (size_t i = 0; i < 4; ++i) {
+            assert(blocks[i].instructions == NULL);
+            assert(blocks[i].parameters == NULL);
+            assert(blocks[i].instruction_count == 0);
+            assert(blocks[i].parameter_count == 0);
+        }
     }
     puts("native IR v2 branch-value merge tests passed");
     return 0;
