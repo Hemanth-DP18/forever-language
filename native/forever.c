@@ -2136,9 +2136,11 @@ static Value primary(Parser *p) {
     error_at(p, "expected expression"); return number_value(0);
 }
 static int precedence(const char *op) {
-    if (!strcmp(op, "==") || !strcmp(op, "!=") || !strcmp(op, "<") || !strcmp(op, "<=") || !strcmp(op, ">") || !strcmp(op, ">=")) return 1;
-    if (!strcmp(op, "+") || !strcmp(op, "-")) return 2;
-    if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%")) return 3;
+    if (!strcmp(op, "or")) return 0;
+    if (!strcmp(op, "and")) return 1;
+    if (!strcmp(op, "==") || !strcmp(op, "!=") || !strcmp(op, "<") || !strcmp(op, "<=") || !strcmp(op, ">") || !strcmp(op, ">=")) return 2;
+    if (!strcmp(op, "+") || !strcmp(op, "-")) return 3;
+    if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%")) return 4;
     return -1;
 }
 static Value expression(Parser *p, int min_prec) {
@@ -2147,11 +2149,11 @@ static Value expression(Parser *p, int min_prec) {
     else if (accept_sym(p, "+")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary plus requires a number"); }
     else if (is_word(p, "not")) {
         p->pos++;
-        Value operand = expression(p, 4);
+        Value operand = expression(p, 2);
         left = bool_value(!truthy(operand));
     }
     else left = primary(p);
-    while (current(p)->kind == T_SYM) {
+    while (current(p)->kind == T_SYM || is_word(p, "and") || is_word(p, "or")) {
         if (accept_sym(p, "[")) {
             Value index = expression(p, 0);
             if (!accept_sym(p, "]")) { error_at(p, "expected ']' after list index"); break; }
@@ -2175,7 +2177,10 @@ static Value expression(Parser *p, int min_prec) {
         const char *op = current(p)->text; int prec = precedence(op);
         if (prec < min_prec) break;
         int operator_line = current(p)->line;
-        p->pos++; Value right = expression(p, prec + 1); Value result = number_value(0);
+        p->pos++; Value right = expression(p, prec + 1);
+        if (!strcmp(op, "and")) { left = truthy(left) ? right : left; continue; }
+        if (!strcmp(op, "or")) { left = truthy(left) ? left : right; continue; }
+        Value result = number_value(0);
         if (!strcmp(op, "+") && left.kind == V_STR && right.kind == V_STR) {
             size_t left_length = strlen(left.string), right_length = strlen(right.string);
             if (left_length <= SIZE_MAX - right_length - 1) {
