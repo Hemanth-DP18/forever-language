@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 79 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 80 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -41,7 +41,7 @@
 
 ## Phase 2 built-in fixture increment
 
-The shared fixture set has grown from 46 to 79 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
+The shared fixture set has grown from 46 to 80 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
 
 ## Existing automated compatibility coverage
 
