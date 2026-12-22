@@ -224,6 +224,9 @@ int forever_ir_v2_compile_if_else_merge_f64(
     size_t used = 0;
     int ok = 0;
 
+    if (out) memset(out, 0, sizeof(*out));
+    if (blocks && block_capacity <= SIZE_MAX / sizeof(*scratch_blocks))
+        memset(blocks, 0, block_capacity * sizeof(*blocks));
     if (!source || !instructions || !instruction_capacity || !blocks ||
         block_capacity < 4 || !parameters || parameter_capacity < 1 ||
         !incoming || incoming_capacity < 2 || !out ||
@@ -231,11 +234,8 @@ int forever_ir_v2_compile_if_else_merge_f64(
         block_capacity > SIZE_MAX / sizeof(*scratch_blocks) ||
         parameter_capacity > SIZE_MAX / sizeof(*scratch_parameters) ||
         incoming_capacity > SIZE_MAX / sizeof(*scratch_incoming)) {
-        if (out) memset(out, 0, sizeof(*out));
         return merge_fail(error, "invalid branch-merge compiler argument or capacity");
     }
-    memset(out, 0, sizeof(*out));
-    memset(blocks, 0, block_capacity * sizeof(*blocks));
 
     scratch_instructions = (ForeverIRV2Instruction *)calloc(instruction_capacity, sizeof(*scratch_instructions));
     scratch_blocks = (ForeverIRV2Block *)calloc(block_capacity, sizeof(*scratch_blocks));
