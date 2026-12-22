@@ -129,3 +129,16 @@ Capacity multiplication is checked before clearing or allocating caller-sized ar
 
 This is an output-safety improvement to the existing one-F64 feature, not the multi-binding
 implementation planned in ADR-0049.
+
+
+## Initial multiple-binding conditional implementation (CI pending)
+
+The additive `forever_ir_v2_compile_if_else_merge_bindings` API has been added on a feature branch. Its deliberately bounded source subset accepts one or more initialized mutable `var` declarations with inferred F64/BOOL types, one top-level Boolean `if/else`, at most one same-type assignment to each declared binding in each branch, and exactly one final print per declared binding.
+
+- Each branch assignment expression reads the pre-conditional environment; branch-local sequential data dependencies are not supported.
+- An unassigned branch carries the original SSA value into that binding's join parameter.
+- Each binding receives a typed block parameter with one incoming value from each branch predecessor.
+- The compiler verifies the complete four-block IR v2 program before publishing caller-owned output. Scratch buffers preserve atomic failure behavior.
+- Nested/sequential conditionals, branch-local declarations, and integration with the general statement compiler remain out of scope.
+
+Native execution tests cover mixed F64/BOOL joins, true and false paths, unchanged values, type mismatch rejection, and insufficient incoming-edge capacity. Full CI validation is pending; this feature must not be treated as complete until the workflow passes.
