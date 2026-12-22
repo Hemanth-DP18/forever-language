@@ -141,4 +141,4 @@ The additive `forever_ir_v2_compile_if_else_merge_bindings` API has been added o
 - The compiler verifies the complete four-block IR v2 program before publishing caller-owned output. Scratch buffers preserve atomic failure behavior.
 - Nested/sequential conditionals, branch-local declarations, and integration with the general statement compiler remain out of scope.
 
-Native execution tests cover mixed F64/BOOL joins, true and false paths, unchanged values, type mismatch rejection, and insufficient incoming-edge capacity. Full CI validation is pending; this feature must not be treated as complete until the workflow passes.
+Native execution tests cover mixed F64/BOOL joins, true and false paths, unchanged values, type mismatch rejection, and insufficient incoming-edge capacity. GitHub Actions run 51108184621 passed the complete workflow for head commit 58fd97d4c05cafbccfe88b65ef0f93d2ad7f043e. The dedicated multi-binding test executable reported success, along with Python tests, CLI checks, native runtime build/smoke tests, native IR v1/v2 tests, and shared-language conformance. This validates only the bounded subset described here.
