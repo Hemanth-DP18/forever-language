@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 78 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 79 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -41,17 +41,17 @@
 
 ## Phase 2 built-in fixture increment
 
-The shared fixture set has grown from 46 to 78 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
+The shared fixture set has grown from 46 to 79 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. Seventeen of these fixtures are now exercised by the native shared-conformance runner because the C11 runtime contains corresponding implementations. Native `length`, `append`, and `pop` now execute through the C11 runtime and are covered by four shared positive fixtures. Typed-list append checks the declared element type before mutation.
 
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 25 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 53 shared fixtures for the C11 runtime and names all 26 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 25 deferred)
+### Native shared-fixture burn-down (current: 26 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
