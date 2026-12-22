@@ -313,3 +313,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## Next native compiler gate — multi-binding typed conditional joins (planned)
+
+- Audited the latest main history through commit `585b5ebaab8f495fa828329a2a209cf1532752a5` and confirmed PR #84's unchanged-value F64 join is the latest recorded implementation increment.
+- The current source-lowering API remains deliberately narrow: one outer mutable F64 binding, one `if/else`, and a final print. It is not yet a general conditional statement compiler.
+- Recorded ADR-0049 to guide the next additive implementation: merge multiple initialized F64/BOOL bindings through typed IR v2 block parameters, preserving old APIs and IR layouts.
+- **Implementation status:** not started in this branch. No source code or tests were changed, and no test/CI result is claimed.
+- **Next execution gate:** implement the new multi-binding lowering API with scratch-buffer atomicity, full verifier invocation, and positive/negative capacity/type/control-flow tests; then run the complete repository workflow.

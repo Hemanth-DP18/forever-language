@@ -500,3 +500,17 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** The public function signature and IR layouts are unchanged. Existing source forms where both branches assign remain valid. The change is limited to the separate IR v2 merge compiler.
 - **Limits:** Exactly one outer F64 variable, one if/else and a final print remain required. This does not add multiple variables, BOOL merging, nested/sequential control flow, branch-local declarations or integration with the ordinary statement compiler.
 - **Validation:** Added execution tests for both choices of unchanged branch. PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; GitHub Actions run 50835882180 passed the full workflow.
+
+
+## ADR-0049 — Generalize IR v2 conditional joins to multiple typed bindings
+
+- **Status:** Accepted; implementation not started
+- **Date:** 2026-12-22
+- **Decision:** Extend the bounded IR v2 conditional source-lowering path from one outer F64 binding to a caller-bounded set of initialized outer mutable bindings. Each binding is merged independently through a typed block parameter at the join. Preserve the existing one-F64 API as a compatibility wrapper or leave it unchanged while adding a new general API.
+- **Initial scope:** One top-level `if/else`; F64 and BOOL bindings; same-type assignments; either branch may leave a binding unchanged; final typed prints of merged bindings. Reject duplicate assignments, immutable writes, unknown names, type changes, duplicate declarations, and insufficient caller storage.
+- **Lowering invariant:** Allocate distinct SSA values for branch-local updates. For each merged source binding, create exactly one join parameter with exactly one incoming value per reachable predecessor. An unchanged branch contributes the pre-conditional SSA value. Verify the complete program with `forever_ir_v2_verify` before publishing any caller-visible output.
+- **Atomicity and ownership:** Use private scratch buffers and copy to caller storage only after parsing, lowering, capacity checks and full verification succeed. Keep all public storage caller-owned and document required capacities.
+- **Compatibility:** Do not change IR v1 or IR v2 opcode numbers, existing struct layouts, or the existing bounded compiler APIs. New source lowering is additive.
+- **Required tests:** Both branches update both bindings; each branch leaves either binding unchanged; F64 and BOOL joins; mixed F64/BOOL conditions; nested expression use after join; wrong-type assignment; immutable assignment; unknown binding; missing/duplicate branch syntax; duplicate assignment policy; insufficient instruction/block/parameter/incoming-edge capacity; failed-compilation output atomicity; both runtime branch outcomes.
+- **Non-goals:** Nested/sequential conditionals, branch-local declarations, loops, functions, general lexical-scope integration, strings/collections, and full FLS 1.0 compilation. Those remain separate gates.
+- **Exit gate:** The new API passes native unit tests, existing IR v2 tests, native smoke tests, Python tests, shared conformance and CI. Documentation must list the exact supported grammar and must not imply general source compiler parity.
