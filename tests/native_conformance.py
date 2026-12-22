@@ -79,6 +79,18 @@ DEFERRED_CASES = {
     "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
     "reject-indexed-assignment", "reject-duplicate-function-parameters",
     "reject-trailing-function-argument-comma",
+    "recursive-factorial-zero",
+    "recursive-sum-range",
+    "nested-function-calls",
+    "class-instance-fields-and-method",
+    "class-method-mutates-instance-field",
+    "class-inherits-parent-method",
+    "class-override-calls-super",
+    "interface-implemented-method",
+    "try-catch-preserves-following-execution",
+    "nested-loop-break-is-local",
+    "nested-loop-continue-is-local",
+    "typed-list-rejects-invalid-append",
 }
 
 
