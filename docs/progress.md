@@ -378,3 +378,11 @@ Implement native collection built-ins with matching reference semantics and erro
 - The first native parity run passed Python tests, CLI, native runtime build/smoke, numeric IR, and IR v2 checks, but failed shared native conformance on `not-unary-precedence` because the parser rejects the unparenthesized `not` expression form.
 - Reverted only that unsupported promotion. Native shared support is now 56 cases with 23 explicit deferrals; the three string-indexing promotions remain.
 - Next implementation task: align native unary-not parsing with the language grammar and add focused regression coverage before promoting the fixture again.
+
+
+## Native logical operator increment — 2026-12-22
+
+- Implemented native `and` / `or` parsing and precedence: `or` < `and` < comparisons < arithmetic.
+- Preserved reference operand-returning truthiness semantics in the native evaluator.
+- Added `logical-and-or-precedence` to shared conformance and native supported inventory.
+- Important remaining gap: native currently evaluates the right operand eagerly. Reference semantics short-circuit; side-effect/error parity is still deferred and must be implemented before claiming complete logical-operator parity.
