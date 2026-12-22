@@ -330,3 +330,11 @@ This design record is not an implementation claim. No branch-value merging synta
 - The test asserts that caller instruction, block-parameter and incoming-edge buffers remain unchanged, while the output program and block descriptors are cleared.
 - This verifies the public wrapper's transactional publication contract for both semantic and resource-capacity failures.
 - Validation is pending on the updated PR head; no multi-binding or BOOL-join implementation is claimed.
+
+
+## IR v2 merge compiler full storage-capacity regression coverage
+
+- Extended the atomic-publication regression test to cover all caller-provided storage classes: fewer than four block descriptors, zero join-parameter slots, and fewer than two incoming-edge slots.
+- Each case starts with sentinel-filled instruction, parameter and incoming-edge buffers. It confirms compilation fails without modifying those buffers, clears the output program, and clears the caller-provided block descriptors.
+- Together with the earlier instruction-capacity case and semantic type-error case, the merge API now has failure-atomicity tests for each bounded output resource.
+- **Validation:** CI for the updated PR head is pending. No multiple-binding or BOOL-join implementation is claimed.
