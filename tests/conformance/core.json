@@ -591,7 +591,7 @@
     {
       "name": "typed-list-rejects-invalid-append",
       "source": "list<int> values = [1, 2]\nappend(values, \"bad\")",
-      "error_contains": "value does not match declared variable type"
+      "error_contains": "must be int"
     }
   ]
 }
