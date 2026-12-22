@@ -399,4 +399,4 @@ Implement native collection built-ins with matching reference semantics and erro
 
 - Added shared function-call fixtures proving skipped RHS calls do not execute for false-left `and` or true-left `or`, while a required RHS call still executes.
 - Promoted `logical-and-or-precedence` to the native supported inventory.
-- Current shared inventory: 87 fixtures, 64 native-supported, 22 explicitly deferred. Full CI remains the acceptance gate.
+- Current shared inventory: 86 fixtures, 64 native-supported, 22 explicitly deferred. Full CI remains the acceptance gate.
