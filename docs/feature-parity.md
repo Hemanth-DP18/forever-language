@@ -68,6 +68,12 @@ The native runner's supported set is intentional, but every non-native fixture m
 
 These reasons describe parity gaps, not claims that no related native behavior exists. Native-only tests may cover a behavior without establishing exact shared semantics and diagnostics.
 
+## Fuzzing and property-test baseline
+
+- tests/test_parser_fuzz.py feeds 400 deterministic, bounded token streams to the Python reference parser and asserts malformed programs surface as Forever errors rather than leaking host exceptions.
+- tests/native_conformance.py generates 100 deterministic typed collection programs (primitive lists, nested lists and string-keyed typed dictionaries), checks their results with the Python reference interpreter, then executes the same programs in the native runtime.
+- This is a reproducible regression/fuzz smoke baseline, not exhaustive coverage or a substitute for longer-running coverage-guided fuzzing (Hypothesis/Atheris/libFuzzer) and broader collection mutation/edge-case properties.
+
 ## Parity policy
 
 1. A feature is not portable until it is specified and tested in shared fixtures.
