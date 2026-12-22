@@ -46,12 +46,12 @@ The shared fixture set has grown from 46 to 79 cases with 21 additional referenc
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 57 shared fixtures for the C11 runtime and names all 22 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 56 shared fixtures for the C11 runtime and names all 23 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 22 deferred)
+### Native shared-fixture burn-down (current: 23 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
@@ -109,3 +109,6 @@ These reasons describe parity gaps, not claims that no related native behavior e
 - Promoted four existing shared fixtures to native-supported after matching behavior was already exercised by native-specific checks: string indexing, negative string indexing, out-of-range string indexing, and unary `not` precedence/truth behavior.
 - Shared inventory remains 79; native-supported increases from 53 to 57; explicit deferrals decrease from 26 to 22.
 - CI on this branch is the acceptance gate; no additional native behavior is claimed beyond these exact fixtures.
+
+
+- CI confirmed the unary-not shared fixture still fails in the native parser despite related native-specific boolean checks passing. It has been returned to the explicit deferred inventory; three string-indexing fixtures remain promoted.
