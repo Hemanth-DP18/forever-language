@@ -1,11 +1,17 @@
 """Run the native C runtime against shared Forever conformance fixtures."""
 import json
+import random
 import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+from forever.errors import ForeverError
+from forever.interpreter import run_source
+
 SUPPORTED_CASES = {
     "arithmetic-precedence",
     "left-associative-division",
@@ -62,6 +68,76 @@ def render(value):
     if value is None:
         return "null"
     return str(value)
+
+
+
+def check_generated_typed_collection_properties(binary, work, failures):
+    """Compare deterministic generated typed-collection programs on both runtimes."""
+    rng = random.Random(20261222)
+    generated = []
+
+    for case_id in range(50):
+        values = [rng.randint(-100, 100) for _ in range(rng.randint(1, 12))]
+        index = rng.randrange(len(values))
+        source = (
+            "list<int> values = [" + ", ".join(map(str, values)) + "]\n"
+            + f"print values[{index}]"
+        )
+        generated.append((f"property-list-{case_id}", source, str(values[index])))
+
+    for case_id in range(30):
+        rows = [
+            [rng.randint(-50, 50) for _ in range(rng.randint(2, 6))]
+            for _ in range(rng.randint(2, 6))
+        ]
+        row = rng.randrange(len(rows))
+        col = rng.randrange(len(rows[row]))
+        literal = "[" + ", ".join(
+            "[" + ", ".join(map(str, values)) + "]" for values in rows
+        ) + "]"
+        source = (
+            "list<list<int>> matrix = " + literal + "\n"
+            + f"print matrix[{row}][{col}]"
+        )
+        generated.append((f"property-nested-list-{case_id}", source, str(rows[row][col])))
+
+    for case_id in range(20):
+        entries = {f"k{i}": rng.randint(-100, 100) for i in range(rng.randint(1, 10))}
+        selected = rng.choice(list(entries))
+        literal = "{" + ", ".join(
+            f'"{key}": {value}' for key, value in entries.items()
+        ) + "}"
+        source = (
+            "dict<string,int> values = " + literal + "\n"
+            + f'print values["{selected}"]'
+        )
+        generated.append((f"property-typed-dictionary-{case_id}", source, str(entries[selected])))
+
+    for name, program, expected in generated:
+        reference_output = []
+        try:
+            run_source(program, output=reference_output.append)
+        except ForeverError as exc:
+            failures.append(f"{name}: Python reference rejected generated valid program: {exc}")
+            continue
+        if reference_output != [int(expected)]:
+            failures.append(
+                f"{name}: Python expected result {expected!r}, got {reference_output!r}"
+            )
+            continue
+
+        source = work / (name + ".fr")
+        source.write_text(program, encoding="utf-8")
+        result = subprocess.run(
+            [str(binary), str(source)], cwd=work, text=True,
+            capture_output=True, check=False,
+        )
+        actual = result.stdout.rstrip("\n")
+        if result.returncode != 0 or actual != expected:
+            failures.append(
+                f"{name}: expected {expected!r}; got {actual!r}; "
+                f"exit={result.returncode}; stderr={result.stderr!r}"
+            )
 
 
 def main():
@@ -214,6 +290,8 @@ def main():
                     f"got lines {result.stdout.splitlines()!r}; "
                     f"exit={result.returncode}; stderr={result.stderr!r}"
                 )
+
+        check_generated_typed_collection_properties(binary, work, failures)
 
         malformed_utf8_cases = [
             ("utf8-overlong-sequence", b'print "\xc0\xaf"[0]'),

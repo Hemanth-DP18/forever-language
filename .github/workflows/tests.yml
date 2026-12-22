@@ -26,3 +26,5 @@ jobs:
         run: make native-ir-v2-test
       - name: Check native shared-language conformance
         run: python tests/native_conformance.py ./build/forever-native
+      - name: Benchmark Python and native runtimes
+        run: python benchmarks/benchmark_runtime.py ./build/forever-native
