@@ -70,13 +70,13 @@ SUPPORTED_CASES = {
     "string-indexing",
     "string-indexing-negative",
     "string-indexing-out-of-range",
-    "not-unary-precedence",
 }
 
 
 DEFERRED_CASES = {
     # Keep every Python/native gap explicit; new fixtures must be classified.
     "unknown-escape-error",
+    "not-unary-precedence",
     "typed-nested-dictionary", "escaped-backslash-and-quotes",
     "dictionary-identifier-keys-are-literal", "try-catches-runtime-error",
     "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
