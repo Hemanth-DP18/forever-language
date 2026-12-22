@@ -400,3 +400,10 @@ Implement native collection built-ins with matching reference semantics and erro
 - Added shared function-call fixtures proving skipped RHS calls do not execute for false-left `and` or true-left `or`, while a required RHS call still executes.
 - Promoted `logical-and-or-precedence` to the native supported inventory.
 - Current shared inventory: 86 fixtures, 64 native-supported, 22 explicitly deferred. Full CI remains the acceptance gate.
+
+
+## Native object-model design — 2026-12-22
+
+- Audited the Python reference runtime's object, constructor, inheritance, interface, `this`, and `super` semantics against the native C runtime's current value and call-frame model.
+- Added ADR-0050 defining managed object representation, GC tracing requirements, parser-owned class metadata, method call-frame rules, and staged implementation gates.
+- This is a design milestone only. Native classes, objects, inheritance, and interfaces remain unimplemented until code and conformance tests land.
