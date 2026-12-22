@@ -649,7 +649,8 @@
     },
     {
       "name": "class-declaration-basic",
-      "source": "class Counter {\n fn value() {\n  return 1\n }\n}"
+      "source": "class Counter {\n fn value() {\n  return 1\n }\n}",
+      "output": []
     },
     {
       "name": "class-rejects-duplicate-name",
@@ -659,7 +660,7 @@
     {
       "name": "class-rejects-unknown-parent",
       "source": "class Child extends Missing {}",
-      "error_contains": "parent class"
+      "error_contains": "Parent class"
     },
     {
       "name": "class-rejects-duplicate-method",
