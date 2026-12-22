@@ -84,6 +84,8 @@ typedef struct {
 typedef struct {
     char *name;
     char *parent_name;
+    Token *tokens;
+    size_t token_count;
     ClassMethod methods[64];
     size_t method_count;
 } ClassDescriptor;
@@ -2512,6 +2514,8 @@ static void statement(Parser *p) {
         if (find_class(p, name_token->text)) { error_at(p, "Type already defined"); return; }
         if (p->class_count >= 128) { error_at(p, "too many classes"); return; }
         ClassDescriptor descriptor = {0};
+        descriptor.tokens = p->tokens;
+        descriptor.token_count = p->count;
         descriptor.name = copy_text(name_token->text, strlen(name_token->text));
         p->pos++;
         if (is_word(p, "extends")) {
