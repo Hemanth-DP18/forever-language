@@ -508,6 +508,90 @@
       "output": [
         "{\"name\":\"Forever\",\"version\":1}"
       ]
+    },
+    {
+      "name": "recursive-factorial-zero",
+      "source": "fn fact(n) {\n if n <= 1 { return 1 }\n return n * fact(n - 1)\n}\nprint fact(0)",
+      "output": [
+        1
+      ]
+    },
+    {
+      "name": "recursive-sum-range",
+      "source": "fn total(n) {\n if n <= 0 { return 0 }\n return n + total(n - 1)\n}\nprint total(5)",
+      "output": [
+        15
+      ]
+    },
+    {
+      "name": "nested-function-calls",
+      "source": "fn double(value) { return value * 2 }\nfn add_one(value) { return value + 1 }\nprint double(add_one(4))",
+      "output": [
+        10
+      ]
+    },
+    {
+      "name": "class-instance-fields-and-method",
+      "source": "class Counter {\n fn init(start) { this.value = start }\n fn read() { return this.value }\n}\nlet counter = new Counter(7)\nprint counter.read()",
+      "output": [
+        7
+      ]
+    },
+    {
+      "name": "class-method-mutates-instance-field",
+      "source": "class Counter {\n fn init() { this.value = 1 }\n fn increment() { this.value = this.value + 1; return this.value }\n}\nlet counter = new Counter()\nprint counter.increment()\nprint counter.increment()",
+      "output": [
+        2,
+        3
+      ]
+    },
+    {
+      "name": "class-inherits-parent-method",
+      "source": "class Animal { fn speak() { return \"sound\" } }\nclass Dog extends Animal { }\nlet pet = new Dog()\nprint pet.speak()",
+      "output": [
+        "sound"
+      ]
+    },
+    {
+      "name": "class-override-calls-super",
+      "source": "class Animal { fn speak() { return \"animal\" } }\nclass Dog extends Animal { fn speak() { return super.speak() + \" woof\" } }\nlet pet = new Dog()\nprint pet.speak()",
+      "output": [
+        "animal woof"
+      ]
+    },
+    {
+      "name": "interface-implemented-method",
+      "source": "interface Printable { fn render() }\nclass Report implements Printable { fn render() { return \"ready\" } }\nlet report = new Report()\nprint report.render()",
+      "output": [
+        "ready"
+      ]
+    },
+    {
+      "name": "try-catch-preserves-following-execution",
+      "source": "try {\n print missing_item\n} catch problem {\n print \"handled\"\n}\nprint \"continued\"",
+      "output": [
+        "handled",
+        "continued"
+      ]
+    },
+    {
+      "name": "nested-loop-break-is-local",
+      "source": "let total = 0\nfor (outer in [1, 2]) {\n for (inner in [1, 2, 3]) {\n  if inner == 2 { break }\n  total = total + outer\n }\n}\nprint total",
+      "output": [
+        3
+      ]
+    },
+    {
+      "name": "nested-loop-continue-is-local",
+      "source": "let total = 0\nfor (outer in [1, 2]) {\n for (inner in [1, 2, 3]) {\n  if inner == 2 { continue }\n  total = total + inner\n }\n}\nprint total",
+      "output": [
+        8
+      ]
+    },
+    {
+      "name": "typed-list-rejects-invalid-append",
+      "source": "list<int> values = [1, 2]\nappend(values, \"bad\")",
+      "error_contains": "must be int"
     }
   ]
 }

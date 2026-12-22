@@ -356,3 +356,11 @@ Implement native collection built-ins with matching reference semantics and erro
 - Native `append` checks the element type for aliases of typed lists before mutating the shared list.
 - Promoted the four collection built-in fixtures from deferred to native-supported. Expected inventory: 67 shared fixtures, 53 native-supported, 14 deferred.
 - CI validation is pending for this change; no native parity claim is made until the workflow passes.
+
+
+## Shared conformance expansion — 2026-12-22
+
+- Added 12 fixtures for recursive base cases, nested function calls, object fields/methods, inheritance, parent-method dispatch, interfaces, try/catch continuation, nested-loop control flow, and typed-list append rejection.
+- Increased the shared fixture inventory from 67 to 79 cases.
+- Kept all 12 additions explicitly deferred for native execution pending C11 verification.
+- Updated the Phase 2 parity ledger and roadmap. CI must validate the Python fixtures and native inventory before these additions are accepted.
