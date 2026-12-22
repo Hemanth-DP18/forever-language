@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 46 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 67 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -38,6 +38,10 @@
 | Async tasks/channels | Not implemented | Not implemented | Missing |
 | Package manager | Not implemented | Not implemented | Missing |
 | Hardware module | Not implemented | Not implemented | Missing |
+
+## Phase 2 built-in fixture increment
+
+The shared fixture set has grown from 46 to 67 cases with 21 additional reference-runtime checks covering core type inspection, collection operations, numeric/matrix helpers, regression/classification metrics, and JSON serialization. These new fixtures are explicitly classified as native-deferred until the C11 runtime demonstrates matching behavior; they are not counted as native passes.
 
 ## Existing automated compatibility coverage
 
@@ -85,7 +89,7 @@ These reasons describe parity gaps, not claims that no related native behavior e
 ## FLS 1.0 conformance status
 
 - `docs/FLS-1.0.md` is the normative source-language contract for the 1.x reference profile.
-- `tests/conformance/core.json` is the executable shared fixture set (46 cases at this baseline).
+- `tests/conformance/core.json` is the executable shared fixture set (67 cases at this baseline).
 - `tests/test_conformance.py` runs every shared fixture against the Python reference interpreter.
 - `tests/native_conformance.py` deliberately selects only the shared cases currently supported by the C11 runtime and adds native-specific boundary tests.
 - Passing the Python fixture suite does not establish native parity; passing the native allowlist does not establish full FLS 1.0 conformance.
