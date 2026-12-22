@@ -313,3 +313,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## Native IR v2 merge publication hardening
+
+- Added a private-scratch wrapper around the existing one-F64 conditional merge compiler.
+- The public API now publishes caller-owned instruction, block, parameter and incoming-edge data only after full IR v2 verification succeeds. Failure keeps instruction/parameter/incoming buffers unchanged and clears the output program/blocks as before.
+- Added a regression test that seeds caller buffers with sentinels, forces a type error, and checks that no partial instruction/parameter/edge output escapes.
+- Capacity multiplication is checked before caller-sized block clearing and scratch allocation.
+- **Validation status:** implementation and regression test committed to the feature branch; local C execution was unavailable in this environment. GitHub Actions is the required compile/test gate. This does not implement multiple bindings or BOOL joins.
