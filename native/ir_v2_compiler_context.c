@@ -1,0 +1,207 @@
+#include "ir_v2_compiler_context.h"
+
+#include <ctype.h>
+#include <stdio.h>
+#include <string.h>
+
+static int context_fail(ForeverIRV2Error *error, size_t offset,
+                        const char *message) {
+    if (error) {
+        error->block_index = 0;
+        (void)snprintf(error->message, sizeof(error->message),
+                       "source byte %zu: %s", offset, message);
+    }
+    return 0;
+}
+
+static int valid_type(ForeverIRV2Type type) {
+    return type == FOREVER_IR_V2_TYPE_F64 || type == FOREVER_IR_V2_TYPE_BOOL;
+}
+
+static int valid_identifier(const char *name) {
+    const unsigned char *p = (const unsigned char *)name;
+    size_t length = 0;
+    if (!p || !(isalpha(*p) || *p == '_')) return 0;
+    while (*p) {
+        if (!(isalnum(*p) || *p == '_')) return 0;
+        ++length;
+        if (length >= FOREVER_IR_V2_SOURCE_NAME_CAPACITY) return 0;
+        ++p;
+    }
+    return length != 0;
+}
+
+static const ForeverIRV2SourceScope *find_scope(
+    const ForeverIRV2CompilerContext *context, uint32_t id) {
+    for (size_t i = context->scope_count; i > 0; --i) {
+        const ForeverIRV2SourceScope *scope = &context->scopes[i - 1];
+        if (scope->id == id) return scope;
+    }
+    return NULL;
+}
+
+static ForeverIRV2SourceSymbol *find_symbol_in_scope(
+    ForeverIRV2CompilerContext *context, const char *name, uint32_t scope_id) {
+    for (size_t i = context->symbol_count; i > 0; --i) {
+        ForeverIRV2SourceSymbol *symbol = &context->symbols[i - 1];
+        if (symbol->scope_id == scope_id && strcmp(symbol->name, name) == 0)
+            return symbol;
+    }
+    return NULL;
+}
+
+int forever_ir_v2_context_init(ForeverIRV2CompilerContext *context,
+                               ForeverIRV2SourceSymbol *symbols,
+                               size_t symbol_capacity,
+                               ForeverIRV2SourceScope *scopes,
+                               size_t scope_capacity,
+                               ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!context || !symbols || symbol_capacity == 0 || !scopes ||
+        scope_capacity == 0)
+        return context_fail(error, 0, "invalid compiler context storage");
+    if (symbol_capacity > SIZE_MAX / sizeof(*symbols) ||
+        scope_capacity > SIZE_MAX / sizeof(*scopes))
+        return context_fail(error, 0, "compiler context capacity overflow");
+
+    memset(context, 0, sizeof(*context));
+    context->symbols = symbols;
+    context->symbol_capacity = symbol_capacity;
+    context->scopes = scopes;
+    context->scope_capacity = scope_capacity;
+    context->current_scope_id = 0;
+    context->next_scope_id = 1;
+    context->scopes[0] = (ForeverIRV2SourceScope){0, FOREVER_IR_V2_NO_SCOPE};
+    context->scope_count = 1;
+    return 1;
+}
+
+int forever_ir_v2_context_push_scope(ForeverIRV2CompilerContext *context,
+                                     ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!context || !context->scopes || context->scope_count == 0)
+        return context_fail(error, 0, "compiler context is not initialized");
+    if (context->scope_count >= context->scope_capacity)
+        return context_fail(error, 0, "source scope capacity exhausted");
+    if (context->next_scope_id == FOREVER_IR_V2_NO_SCOPE)
+        return context_fail(error, 0, "source scope ID overflow");
+
+    context->scopes[context->scope_count++] =
+        (ForeverIRV2SourceScope){context->next_scope_id,
+                                 context->current_scope_id};
+    context->current_scope_id = context->next_scope_id++;
+    return 1;
+}
+
+int forever_ir_v2_context_pop_scope(ForeverIRV2CompilerContext *context,
+                                    ForeverIRV2Error *error) {
+    const ForeverIRV2SourceScope *scope;
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!context || !context->scopes || context->scope_count == 0)
+        return context_fail(error, 0, "compiler context is not initialized");
+    scope = find_scope(context, context->current_scope_id);
+    if (!scope || scope->parent_id == FOREVER_IR_V2_NO_SCOPE)
+        return context_fail(error, 0, "cannot leave the root source scope");
+    context->current_scope_id = scope->parent_id;
+    return 1;
+}
+
+int forever_ir_v2_context_declare(ForeverIRV2CompilerContext *context,
+                                  const char *name,
+                                  ForeverIRV2Type type,
+                                  int is_mutable,
+                                  int initialized,
+                                  uint32_t initial_value_id,
+                                  ForeverIRV2SourceSpan declaration_span,
+                                  uint32_t *out_symbol_id,
+                                  ForeverIRV2Error *error) {
+    ForeverIRV2SourceSymbol *symbol;
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (out_symbol_id) *out_symbol_id = 0;
+    if (!context || !context->symbols || !context->scopes ||
+        context->scope_count == 0)
+        return context_fail(error, declaration_span.start,
+                            "compiler context is not initialized");
+    if (!valid_identifier(name))
+        return context_fail(error, declaration_span.start,
+                            "invalid or overlong source identifier");
+    if (!valid_type(type))
+        return context_fail(error, declaration_span.start,
+                            "unsupported source binding type");
+    if (declaration_span.end < declaration_span.start)
+        return context_fail(error, declaration_span.start,
+                            "invalid source span");
+    if (find_symbol_in_scope(context, name, context->current_scope_id))
+        return context_fail(error, declaration_span.start,
+                            "duplicate declaration in the same source scope");
+    if (context->symbol_count >= context->symbol_capacity)
+        return context_fail(error, declaration_span.start,
+                            "source symbol capacity exhausted");
+    if (context->next_symbol_id == FOREVER_IR_V2_NO_SCOPE)
+        return context_fail(error, declaration_span.start,
+                            "source symbol ID overflow");
+
+    symbol = &context->symbols[context->symbol_count++];
+    memset(symbol, 0, sizeof(*symbol));
+    symbol->id = context->next_symbol_id++;
+    symbol->scope_id = context->current_scope_id;
+    (void)snprintf(symbol->name, sizeof(symbol->name), "%s", name);
+    symbol->type = type;
+    symbol->is_mutable = is_mutable != 0;
+    symbol->initialized = initialized != 0;
+    symbol->current_value_id = initialized ? initial_value_id : 0;
+    symbol->declaration_span = declaration_span;
+    if (out_symbol_id) *out_symbol_id = symbol->id;
+    return 1;
+}
+
+const ForeverIRV2SourceSymbol *forever_ir_v2_context_lookup(
+    const ForeverIRV2CompilerContext *context, const char *name) {
+    uint32_t scope_id;
+    if (!context || !context->scopes || !name || context->scope_count == 0)
+        return NULL;
+    scope_id = context->current_scope_id;
+    for (;;) {
+        for (size_t i = context->symbol_count; i > 0; --i) {
+            const ForeverIRV2SourceSymbol *symbol = &context->symbols[i - 1];
+            if (symbol->scope_id == scope_id && strcmp(symbol->name, name) == 0)
+                return symbol;
+        }
+        const ForeverIRV2SourceScope *scope = find_scope(context, scope_id);
+        if (!scope || scope->parent_id == FOREVER_IR_V2_NO_SCOPE) return NULL;
+        scope_id = scope->parent_id;
+    }
+}
+
+int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
+                                 const char *name,
+                                 ForeverIRV2Type type,
+                                 uint32_t value_id,
+                                 ForeverIRV2SourceSpan assignment_span,
+                                 ForeverIRV2Error *error) {
+    const ForeverIRV2SourceSymbol *visible;
+    ForeverIRV2SourceSymbol *symbol;
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!context || !name)
+        return context_fail(error, assignment_span.start,
+                            "invalid source assignment");
+    visible = forever_ir_v2_context_lookup(context, name);
+    if (!visible)
+        return context_fail(error, assignment_span.start,
+                            "assignment to an unknown source binding");
+    if (!visible->is_mutable)
+        return context_fail(error, assignment_span.start,
+                            "cannot assign to an immutable source binding");
+    if (visible->type != type)
+        return context_fail(error, assignment_span.start,
+                            "assignment changes the source binding type");
+    if (assignment_span.end < assignment_span.start)
+        return context_fail(error, assignment_span.start,
+                            "invalid source span");
+
+    /* Lookup returns an element in the caller-owned symbol array. */
+    symbol = &context->symbols[(size_t)(visible - context->symbols)];
+    symbol->current_value_id = value_id;
+    symbol->initialized = 1;
+    return 1;
+}
