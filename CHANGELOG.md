@@ -1,5 +1,8 @@
 ## Unreleased
 
+- Added an exhaustive native shared-conformance supported/deferred inventory; CI now fails on untracked or overlapping fixtures and reports the explicit parity burn-down.
+- Recorded the initial 14 native shared-fixture deferrals and their reasons in the feature-parity matrix.
+
 - Added the Apache License 2.0 and declared the license in package metadata.
 - Clarified that Forever is experimental, not production-ready, not self-hosting, and not yet independent of its Python reference runtime.
 - Recorded the phased credibility delivery gates in the engineering roadmap.
