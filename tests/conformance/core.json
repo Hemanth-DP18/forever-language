@@ -646,6 +646,25 @@
         "called",
         true
       ]
+    },
+    {
+      "name": "class-declaration-basic",
+      "source": "class Counter {\n fn value() {\n  return 1\n }\n}"
+    },
+    {
+      "name": "class-rejects-duplicate-name",
+      "source": "class Counter {}\nclass Counter {}",
+      "error_contains": "Type already defined"
+    },
+    {
+      "name": "class-rejects-unknown-parent",
+      "source": "class Child extends Missing {}",
+      "error_contains": "parent class"
+    },
+    {
+      "name": "class-rejects-duplicate-method",
+      "source": "class Counter {\n fn value() { return 1 }\n fn value() { return 2 }\n}",
+      "error_contains": "duplicate"
     }
   ]
 }
