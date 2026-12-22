@@ -45,17 +45,8 @@ SUPPORTED_CASES = {
     "match-word-as-function-name",
     "c-style-for-loop",
     "c-style-for-loop-break-continue",
-}
-
-
-DEFERRED_CASES = {
-    # Keep every Python/native gap explicit; new fixtures must be classified.
     "builtin-type-of-primitives",
     "builtin-type-of-collections",
-    "builtin-length-list-string-dictionary",
-    "builtin-append-list",
-    "builtin-pop-list",
-    "builtin-typed-list-append-valid",
     "builtin-sum-and-mean",
     "builtin-dot-product",
     "builtin-zeros",
@@ -71,6 +62,15 @@ DEFERRED_CASES = {
     "builtin-f1-score",
     "builtin-json-parse-object",
     "builtin-json-stringify-object",
+}
+
+
+DEFERRED_CASES = {
+    # Keep every Python/native gap explicit; new fixtures must be classified.
+    "builtin-length-list-string-dictionary",
+    "builtin-append-list",
+    "builtin-pop-list",
+    "builtin-typed-list-append-valid",
     "unknown-escape-error", "string-indexing", "string-indexing-negative",
     "string-indexing-out-of-range", "not-unary-precedence",
     "typed-nested-dictionary", "escaped-backslash-and-quotes",
