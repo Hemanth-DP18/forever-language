@@ -322,3 +322,11 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added a regression test that seeds caller buffers with sentinels, forces a type error, and checks that no partial instruction/parameter/edge output escapes.
 - Capacity multiplication is checked before caller-sized block clearing and scratch allocation.
 - **Validation:** GitHub Actions run `51102498516` passed the complete workflow: Python unit tests, CLI version check, standalone native build and smoke tests, native IR v1 tests, all native IR v2 tests (including the new atomic-failure regression), and native shared-language conformance. Local C execution was unavailable in this environment, so CI is the execution evidence. This does not implement multiple bindings or BOOL joins.
+
+
+## IR v2 merge compiler capacity-failure atomicity test
+
+- Extended the sentinel-buffer regression test to force instruction-capacity exhaustion in addition to a type error.
+- The test asserts that caller instruction, block-parameter and incoming-edge buffers remain unchanged, while the output program and block descriptors are cleared.
+- This verifies the public wrapper's transactional publication contract for both semantic and resource-capacity failures.
+- Validation is pending on the updated PR head; no multi-binding or BOOL-join implementation is claimed.
