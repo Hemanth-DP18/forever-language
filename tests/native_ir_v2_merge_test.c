@@ -107,6 +107,76 @@ int main(void) {
             assert(blocks[i].parameter_count == 0);
         }
     }
+
+    {
+        /* Each caller-owned capacity must fail before any data buffer is published. */
+        const char *source =
+            "var x = 1; if (true) { x = 2 } else { x = 3 } print x";
+        ForeverIRV2Instruction instructions[32], instructions_before[32];
+        ForeverIRV2Block blocks[4];
+        ForeverIRV2BlockParameter parameters[1], parameters_before[1];
+        ForeverIRV2Incoming incoming[2], incoming_before[2];
+        ForeverIRV2Program program;
+        ForeverIRV2Error error;
+
+        memset(instructions, 0xA5, sizeof(instructions));
+        memset(parameters, 0x5A, sizeof(parameters));
+        memset(incoming, 0x3C, sizeof(incoming));
+        memcpy(instructions_before, instructions, sizeof(instructions));
+        memcpy(parameters_before, parameters, sizeof(parameters));
+        memcpy(incoming_before, incoming, sizeof(incoming));
+
+        /* Too few block descriptors. */
+        memset(blocks, 0x7E, sizeof(blocks));
+        memset(&program, 0x6D, sizeof(program));
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            source, instructions, 32, blocks, 3, parameters, 1,
+            incoming, 2, &program, &error));
+        assert(memcmp(instructions, instructions_before, sizeof(instructions)) == 0);
+        assert(memcmp(parameters, parameters_before, sizeof(parameters)) == 0);
+        assert(memcmp(incoming, incoming_before, sizeof(incoming)) == 0);
+        assert(program.blocks == NULL);
+        for (size_t i = 0; i < 3; ++i) {
+            assert(blocks[i].instructions == NULL);
+            assert(blocks[i].parameters == NULL);
+            assert(blocks[i].instruction_count == 0);
+            assert(blocks[i].parameter_count == 0);
+        }
+
+        /* No join-parameter capacity. */
+        memset(blocks, 0x7E, sizeof(blocks));
+        memset(&program, 0x6D, sizeof(program));
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            source, instructions, 32, blocks, 4, parameters, 0,
+            incoming, 2, &program, &error));
+        assert(memcmp(instructions, instructions_before, sizeof(instructions)) == 0);
+        assert(memcmp(parameters, parameters_before, sizeof(parameters)) == 0);
+        assert(memcmp(incoming, incoming_before, sizeof(incoming)) == 0);
+        assert(program.blocks == NULL);
+        for (size_t i = 0; i < 4; ++i) {
+            assert(blocks[i].instructions == NULL);
+            assert(blocks[i].parameters == NULL);
+            assert(blocks[i].instruction_count == 0);
+            assert(blocks[i].parameter_count == 0);
+        }
+
+        /* Only one incoming edge slot for a two-predecessor join. */
+        memset(blocks, 0x7E, sizeof(blocks));
+        memset(&program, 0x6D, sizeof(program));
+        assert(!forever_ir_v2_compile_if_else_merge_f64(
+            source, instructions, 32, blocks, 4, parameters, 1,
+            incoming, 1, &program, &error));
+        assert(memcmp(instructions, instructions_before, sizeof(instructions)) == 0);
+        assert(memcmp(parameters, parameters_before, sizeof(parameters)) == 0);
+        assert(memcmp(incoming, incoming_before, sizeof(incoming)) == 0);
+        assert(program.blocks == NULL);
+        for (size_t i = 0; i < 4; ++i) {
+            assert(blocks[i].instructions == NULL);
+            assert(blocks[i].parameters == NULL);
+            assert(blocks[i].instruction_count == 0);
+            assert(blocks[i].parameter_count == 0);
+        }
+    }
     puts("native IR v2 branch-value merge tests passed");
     return 0;
 }
