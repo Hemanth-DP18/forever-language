@@ -158,18 +158,19 @@ This execution sequence is intentionally stricter than the broader milestone pla
 - [x] Point Python package metadata at the license file.
 - [x] Add the experimental/not-production-ready README banner and correct current-capability wording.
 - [x] Keep the native subset and Python-reference limitations explicit.
-- [ ] Run project metadata/license regression tests in CI before marking the phase fully validated.
+- [x] Run project metadata/license regression tests in CI; PR #91 GitHub Actions completed successfully.
 
-**Status:** Implementation prepared in a review PR; CI validation pending.
+**Status:** Implementation and CI validation complete; PR #91 remains open for review/merge.
 
 ### Phase 2 — Native runtime parity
 
-- [ ] Audit every row in `docs/feature-parity.md`; implement each gap in C11 or record a specific deferral and rationale.
-- [ ] Expand shared conformance fixtures from 46 to at least 200 and run each applicable case on both runtimes; track any native allowlist as an explicit CI burn-down.
+- [x] Re-audit the current Python/native matrix and record the initial 14-case native shared-fixture deferral ledger with reasons.
+- [x] Make native supported/deferred fixture sets an exhaustive, disjoint CI inventory; untracked fixture additions now fail native conformance.
+- [ ] Implement deferred native features or keep each explicit deferral with a reason; expand shared fixtures from 46 to at least 200.
 - [ ] Add lexer/parser fuzzing and typed-collection property tests.
-- [ ] Add reproducible Python/native benchmarks and publish measured results in `docs/benchmarks.md`.
+- [ ] Add reproducible Python/native benchmarks and publish measured results in docs/benchmarks.md.
 
-**Status:** Not started. Phase 1 must pass CI first.
+**Status:** In progress. Initial parity audit and enforceable burn-down ledger are prepared; runtime parity, 200-case coverage, fuzzing and benchmarks remain open.
 
 ### Phase 3 — Compiler bootstrap
 

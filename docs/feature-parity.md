@@ -1,7 +1,7 @@
 # Implementation feature-parity matrix
 
 **Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 46 cases
-**Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there.
+**Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
 |---|---|---|---|
@@ -42,10 +42,31 @@
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py explicitly selects 32 shared fixtures for the C11 runtime and adds native-specific tests for UTF-8, typed collections, diagnostics, allocation growth and garbage collection.
+- tests/native_conformance.py runs 32 shared fixtures for the C11 runtime and names all 14 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
-The native runner's explicit allowlist is intentional: unsupported shared fixtures are not silently treated as passing. As native support expands, add a fixture to its allowlist only after the native implementation passes it.
+The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
+
+### Native shared-fixture burn-down (baseline: 14 deferred)
+
+| Fixture | Deferred reason |
+|---|---|
+| unknown-escape-error | Native lexer escape diagnostics do not yet match the reference error contract. |
+| string-indexing | Native indexing exists, but the complete shared semantics/diagnostic profile is not yet validated. |
+| string-indexing-negative | Negative-index behavior is covered by native-specific tests, but not yet promoted to the shared fixture contract. |
+| string-indexing-out-of-range | Native out-of-range diagnostics differ from the reference fixture contract. |
+| not-unary-precedence | Native logical unary parsing has a narrower grammar/precedence profile than this reference fixture. |
+| typed-nested-dictionary | Native typed dictionaries currently constrain keys to strings and have a narrower typed declaration parser. |
+| escaped-backslash-and-quotes | Native string escape handling is not yet fully aligned with the reference fixture. |
+| dictionary-identifier-keys-are-literal | Native dictionary-key token interpretation is not yet proven equivalent to the reference parser. |
+| try-catches-runtime-error | Native try/catch supports a subset; runtime error-catching parity is not yet validated. |
+| parse-error-inside-try-is-not-caught | Native parser/try boundary diagnostics and error propagation are not yet aligned. |
+| reject-call-on-literal | Native call-expression validation does not yet match the reference diagnostic contract. |
+| reject-indexed-assignment | Native indexed assignment rejection is not yet validated against the reference error contract. |
+| reject-duplicate-function-parameters | Native function parameter validation does not yet match the reference parser contract. |
+| reject-trailing-function-argument-comma | Native call-argument grammar does not yet match the reference parser contract. |
+
+These reasons describe parity gaps, not claims that no related native behavior exists. Native-only tests may cover a behavior without establishing exact shared semantics and diagnostics.
 
 ## Parity policy
 
