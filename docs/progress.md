@@ -386,3 +386,10 @@ Implement native collection built-ins with matching reference semantics and erro
 - Preserved reference operand-returning truthiness semantics in the native evaluator.
 - Added `logical-and-or-precedence` to shared conformance and native supported inventory.
 - Important remaining gap: native currently evaluates the right operand eagerly. Reference semantics short-circuit; side-effect/error parity is still deferred and must be implemented before claiming complete logical-operator parity.
+
+
+## Native logical short-circuit increment — 2026-12-22
+
+- Implemented parser-level RHS skipping for `and` and `or`, including nested expressions, grouping, calls, and index expressions.
+- Added shared fixtures for false-left `and`, true-left `or`, and a required RHS division-by-zero error; promoted the logical precedence fixture to native-supported.
+- Acceptance gate: full CI on this branch. This is not evidence of full native parity or self-hosting.
