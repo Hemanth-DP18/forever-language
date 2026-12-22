@@ -313,3 +313,28 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added true-path and false-path execution cases for the unchanged edge. Existing both-branches-assign cases remain in place.
 - Scope remains one outer F64 variable, one if/else and a final print; multiple bindings, BOOL merges, nested/sequential conditionals and general statement integration are not included.
 - **Validation:** PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; PR workflow run 50835882180 passed all jobs, including Python tests, CLI checks, standalone native build/smoke tests, native IR tests and shared-language conformance.
+
+
+## Native IR v2 merge publication hardening
+
+- Added a private-scratch wrapper around the existing one-F64 conditional merge compiler.
+- The public API now publishes caller-owned instruction, block, parameter and incoming-edge data only after full IR v2 verification succeeds. Failure keeps instruction/parameter/incoming buffers unchanged and clears the output program/blocks as before.
+- Added a regression test that seeds caller buffers with sentinels, forces a type error, and checks that no partial instruction/parameter/edge output escapes.
+- Capacity multiplication is checked before caller-sized block clearing and scratch allocation.
+- **Validation:** GitHub Actions run `51102498516` passed the complete workflow: Python unit tests, CLI version check, standalone native build and smoke tests, native IR v1 tests, all native IR v2 tests (including the new atomic-failure regression), and native shared-language conformance. Local C execution was unavailable in this environment, so CI is the execution evidence. This does not implement multiple bindings or BOOL joins.
+
+
+## IR v2 merge compiler capacity-failure atomicity test
+
+- Extended the sentinel-buffer regression test to force instruction-capacity exhaustion in addition to a type error.
+- The test asserts that caller instruction, block-parameter and incoming-edge buffers remain unchanged, while the output program and block descriptors are cleared.
+- This verifies the public wrapper's transactional publication contract for both semantic and resource-capacity failures.
+- Validation is pending on the updated PR head; no multi-binding or BOOL-join implementation is claimed.
+
+
+## IR v2 merge compiler full storage-capacity regression coverage
+
+- Extended the atomic-publication regression test to cover all caller-provided storage classes: fewer than four block descriptors, zero join-parameter slots, and fewer than two incoming-edge slots.
+- Each case starts with sentinel-filled instruction, parameter and incoming-edge buffers. It confirms compilation fails without modifying those buffers, clears the output program, and clears the caller-provided block descriptors.
+- Together with the earlier instruction-capacity case and semantic type-error case, the merge API now has failure-atomicity tests for each bounded output resource.
+- **Validation:** CI for the updated PR head is pending. No multiple-binding or BOOL-join implementation is claimed.

@@ -116,3 +116,16 @@ This is only the first Stage C slice. It does not support unchanged-value edges,
 ## Unchanged-value edge extension
 
 The bounded F64 merge compiler now permits an empty then or else body. The empty predecessor supplies the pre-conditional SSA value to the join parameter, while the assigning predecessor supplies its newly computed value. Both runtime paths are covered by native execution tests. PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; GitHub Actions run 50835882180 passed. Multiple bindings, BOOL joins, nested/sequential control flow, branch-local declarations and ordinary statement-compiler integration remain unsupported.
+
+
+## Atomic publication for the bounded F64 merge API
+
+The public `forever_ir_v2_compile_if_else_merge_f64` entry point now compiles into private
+caller-capacity-sized scratch arrays. It publishes instructions, blocks, the join parameter,
+and incoming-edge records only after parsing, lowering, and `forever_ir_v2_verify` succeed.
+On failure, the output program and block array are cleared (preserving the API's established
+failure behavior), while instruction, parameter, and incoming-edge buffers are left untouched.
+Capacity multiplication is checked before clearing or allocating caller-sized arrays.
+
+This is an output-safety improvement to the existing one-F64 feature, not the multi-binding
+implementation planned in ADR-0049.
