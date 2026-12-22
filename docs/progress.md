@@ -338,3 +338,28 @@ This design record is not an implementation claim. No branch-value merging synta
 - Each case starts with sentinel-filled instruction, parameter and incoming-edge buffers. It confirms compilation fails without modifying those buffers, clears the output program, and clears the caller-provided block descriptors.
 - Together with the earlier instruction-capacity case and semantic type-error case, the merge API now has failure-atomicity tests for each bounded output resource.
 - **Validation:** CI for the updated PR head is pending. No multiple-binding or BOOL-join implementation is claimed.
+
+
+## Initial IR v2 multi-binding join implementation (2026-12-22)
+
+- Added the additive `forever_ir_v2_compile_if_else_merge_bindings` API and a new native compiler source file. The existing one-F64 API and IR opcode/layout definitions are unchanged.
+- The initial bounded grammar supports multiple initialized mutable F64/BOOL variables, one top-level if/else, same-type branch assignments (one per variable per branch), unchanged-value edges, and final typed prints.
+- Each variable is merged independently through its own typed join parameter with predecessor-specific incoming values. Compilation uses private scratch arrays and invokes the full IR v2 verifier before publishing output.
+- Added native tests for mixed F64/BOOL joins, both condition outcomes, unchanged branch values, wrong-type assignments, and incoming-edge capacity failure atomicity. Added the new compiler and test to the native IR v2 Makefile target.
+- **Validation:** GitHub Actions run `51108184621` passed for head commit `58fd97d4c05cafbccfe88b65ef0f93d2ad7f043e`. The workflow passed Python tests, CLI version checks, standalone native build and smoke tests, native IR v1/v2 tests (including the new multi-binding executable), and native shared-language conformance. The multi-binding test executable printed `native IR v2 multi-binding merge tests passed`. This validates only the bounded subset above. This first slice does not support nested/sequential conditionals, branch-local declarations, branch assignments that depend on another branch's newly assigned value, or general native FLS 1.0 compilation.
+
+
+### Multi-binding merge follow-up — 2026-12-22
+
+- Preserved source order for final typed print statements and added a regression where BOOL is printed before F64.
+- Added failure-atomicity tests for insufficient instruction, block, join-parameter, and incoming-edge capacities. Caller data buffers remain unchanged on these failures.
+- **Validation:** GitHub Actions run `51108612989` passed for commit `96cbbf7422c9eeb783667ce745704207d849774c`: Python tests, CLI checks, native runtime build/smoke tests, native IR v1/v2 tests (including the expanded multi-binding suite), and shared conformance all passed.
+- The implementation remains a bounded single-if/else compiler slice; nested/sequential conditionals and general source compiler integration remain unfinished.
+
+
+### Sequential branch-assignment support — 2026-12-22
+
+- Updated the multi-binding conditional compiler to maintain an independent SSA environment for each branch. After an assignment, later expressions in that branch resolve the updated value rather than the pre-conditional value.
+- Repeated assignments to the same outer variable are now supported within a branch; each new assignment receives a fresh SSA value, and the final value is used as that branch's incoming join edge.
+- Added a native regression where `x` is updated twice and a BOOL assignment then compares against the updated `x`. Expected output is F64 `13` and BOOL `true`.
+- **Validation:** CI has not yet run for this change. The previous successful run validates only the earlier single-assignment subset.

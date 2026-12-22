@@ -129,3 +129,21 @@ Capacity multiplication is checked before clearing or allocating caller-sized ar
 
 This is an output-safety improvement to the existing one-F64 feature, not the multi-binding
 implementation planned in ADR-0049.
+
+
+## Initial multiple-binding conditional implementation (CI pending)
+
+The additive `forever_ir_v2_compile_if_else_merge_bindings` API has been added on a feature branch. Its deliberately bounded source subset accepts one or more initialized mutable `var` declarations with inferred F64/BOOL types, one top-level Boolean `if/else`, same-type assignments to declared bindings in each branch, including repeated assignments that read the latest value produced earlier in that branch, and exactly one final print per declared binding.
+
+- Each branch maintains its own SSA environment. An assignment updates that environment, so later expressions can depend on earlier assignments in the same branch; repeated assignments to one variable are supported.
+- An unassigned branch carries the original SSA value into that binding's join parameter.
+- Each binding receives a typed block parameter with one incoming value from each branch predecessor.
+- The compiler verifies the complete four-block IR v2 program before publishing caller-owned output. Scratch buffers preserve atomic failure behavior.
+- Nested/sequential conditionals, branch-local declarations, and integration with the general statement compiler remain out of scope.
+
+Native execution tests cover mixed F64/BOOL joins, true and false paths, unchanged values, type mismatch rejection, and insufficient incoming-edge capacity. GitHub Actions run 51108184621 passed the complete workflow for head commit 58fd97d4c05cafbccfe88b65ef0f93d2ad7f043e. The dedicated multi-binding test executable reported success, along with Python tests, CLI checks, native runtime build/smoke tests, native IR v1/v2 tests, and shared-language conformance. This validates only the bounded subset described here.
+
+
+### Follow-up test hardening
+
+The final print instructions now preserve the order written in the source, including mixed BOOL/F64 print order. Atomic failure tests also cover insufficient instruction, block, join-parameter, and incoming-edge capacities. GitHub Actions run 51108612989 passed for commit 96cbbf7422c9eeb783667ce745704207d849774c.
