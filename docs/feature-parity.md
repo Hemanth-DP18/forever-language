@@ -1,6 +1,6 @@
 # Implementation feature-parity matrix
 
-**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 80 cases
+**Baseline:** Forever 1.31.0 documentation audit; shared fixture set contains 83 cases
 **Rule:** Implemented means present in the implementation, not necessarily shared or portable. Not implemented means it must not be assumed to work there. Native gaps are tracked as explicit fixture-level deferrals and enforced by tests/native_conformance.py.
 
 | Capability | Python reference runtime | C11 native runtime | Shared portable status |
@@ -11,7 +11,7 @@
 | Lists and dictionaries | Implemented | Implemented | Shared subset |
 | Typed primitive/nested collections | Implemented | Implemented subset; native dictionary keys are string-only | Partial |
 | Arithmetic and comparisons | Implemented | Implemented subset | Partial |
-| Unary logical `not` | Implemented | Implemented with operand-preserving truthiness semantics and precedence; short-circuit evaluation remains to be validated | Shared subset; `and` / `or` remain unsupported natively |
+| Logical `not`, `and`, `or` | Implemented | Implemented with precedence, operand-preserving truthiness, and short-circuit RHS evaluation | Shared subset; required and skipped RHS behavior covered by shared fixtures |
 | if / elif / else | Implemented | Implemented, including `else if` spelling | Shared |
 | while | Implemented | Implemented | Shared |
 | foreach over lists, strings and dictionaries | Implemented | Implemented | Shared; native iteration order follows list/string/dictionary insertion order |
@@ -46,12 +46,12 @@ The shared fixture set has grown from 46 to 80 cases with 21 additional referenc
 ## Existing automated compatibility coverage
 
 - tests/test_conformance.py executes every case in tests/conformance/core.json against the Python reference interpreter.
-- tests/native_conformance.py runs 57 shared fixtures for the C11 runtime and names all 23 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
+- tests/native_conformance.py runs 61 shared fixtures for the C11 runtime and names all 22 remaining shared fixtures in DEFERRED_CASES. CI fails if a fixture is missing from both sets, appears in both sets, or is added without an explicit disposition. The runner prints the remaining burn-down list.
 - .github/workflows/tests.yml runs Python unit tests, CLI version checks, the native build, native smoke tests and the native shared-conformance runner.
 
 The native runner's supported set is intentional, but every non-native fixture must be listed in DEFERRED_CASES with a reason below. Adding a fixture to the supported set is permitted only after the native implementation passes it. Removing a fixture from the deferred set without adding it to the supported set fails CI.
 
-### Native shared-fixture burn-down (current: 23 deferred)
+### Native shared-fixture burn-down (current: 22 deferred)
 
 | Fixture | Deferred reason |
 |---|---|
@@ -119,3 +119,10 @@ These reasons describe parity gaps, not claims that no related native behavior e
 - Added native `and` and `or` expression parsing with `or` below `and`, both below comparisons, and arithmetic at higher precedence.
 - Logical operators preserve the selected operand value, matching the reference runtime's operand-returning behavior. The native parser currently evaluates the right operand before selecting the result; short-circuit side-effect/error behavior remains a known parity gap and is not claimed as complete.
 - Added a shared precedence fixture covering mixed logical/comparison expressions and unary `not`.
+
+
+## Native logical short-circuit parity — 2026-12-22
+
+- Native `and` and `or` now skip evaluation of the right-hand expression when the left operand determines the result.
+- Added shared fixtures for false-left `and`, true-left `or`, and required RHS evaluation (division-by-zero error); promoted the logical precedence fixture.
+- This change validates skipped runtime errors. Side-effect behavior is covered by the same parser-level skip path, but additional dedicated mutation/call side-effect fixtures remain a useful follow-up.

@@ -2143,6 +2143,44 @@ static int precedence(const char *op) {
     if (!strcmp(op, "*") || !strcmp(op, "/") || !strcmp(op, "%")) return 4;
     return -1;
 }
+static void skip_expression(Parser *p, int min_prec);
+static void skip_primary(Parser *p) {
+    if (accept_sym(p, "-") || accept_sym(p, "+")) { skip_primary(p); return; }
+    if (is_word(p, "not")) { p->pos++; skip_expression(p, 2); return; }
+    if (accept_sym(p, "(")) {
+        skip_expression(p, 0);
+        if (!accept_sym(p, ")")) error_at(p, "expected ')' after skipped expression");
+        return;
+    }
+    if (current(p)->kind == T_NUM || current(p)->kind == T_STR) { p->pos++; return; }
+    if (current(p)->kind == T_IDENT) {
+        p->pos++;
+        if (accept_sym(p, "(")) {
+            if (!accept_sym(p, ")")) {
+                do { skip_expression(p, 0); } while (accept_sym(p, ","));
+                if (!accept_sym(p, ")")) error_at(p, "expected ')' after skipped call arguments");
+            }
+        }
+        return;
+    }
+    error_at(p, "expected expression");
+    if (current(p)->kind != T_END) p->pos++;
+}
+static void skip_expression(Parser *p, int min_prec) {
+    skip_primary(p);
+    while (!p->failed) {
+        if (accept_sym(p, "[")) {
+            skip_expression(p, 0);
+            if (!accept_sym(p, "]")) error_at(p, "expected ']' after skipped index");
+            continue;
+        }
+        if (!(current(p)->kind == T_SYM || is_word(p, "and") || is_word(p, "or"))) break;
+        int prec = precedence(current(p)->text);
+        if (prec < min_prec) break;
+        p->pos++;
+        skip_expression(p, prec + 1);
+    }
+}
 static Value expression(Parser *p, int min_prec) {
     Value left;
     if (accept_sym(p, "-")) { left = primary(p); if (left.kind != V_NUM) error_at(p, "unary minus requires a number"); left.number = -left.number; }
@@ -2177,7 +2215,12 @@ static Value expression(Parser *p, int min_prec) {
         const char *op = current(p)->text; int prec = precedence(op);
         if (prec < min_prec) break;
         int operator_line = current(p)->line;
-        p->pos++; Value right = expression(p, prec + 1);
+        p->pos++;
+        if ((!strcmp(op, "and") && !truthy(left)) || (!strcmp(op, "or") && truthy(left))) {
+            skip_expression(p, prec + 1);
+            continue;
+        }
+        Value right = expression(p, prec + 1);
         if (!strcmp(op, "and")) { left = truthy(left) ? right : left; continue; }
         if (!strcmp(op, "or")) { left = truthy(left) ? left : right; continue; }
         Value result = number_value(0);

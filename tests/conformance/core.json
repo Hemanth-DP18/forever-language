@@ -603,6 +603,27 @@
         true,
         false
       ]
+    },
+    {
+      "name": "logical-and-short-circuits-false-left",
+      "source": "print false and (1 / 0)\nprint 0 and (1 / 0)",
+      "output": [
+        false,
+        0
+      ]
+    },
+    {
+      "name": "logical-or-short-circuits-true-left",
+      "source": "print true or (1 / 0)\nprint 7 or (1 / 0)",
+      "output": [
+        true,
+        7
+      ]
+    },
+    {
+      "name": "logical-operators-evaluate-required-right",
+      "source": "print true and (1 / 0)",
+      "error_contains": "division by zero"
     }
   ]
 }
