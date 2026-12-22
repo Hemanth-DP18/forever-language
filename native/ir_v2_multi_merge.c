@@ -28,7 +28,7 @@ static void mm_trim(const char **begin, const char **end) {
 static int mm_word(const char **cursor, const char *word) {
     const char *p = mm_space(*cursor);
     size_t n = strlen(word);
-    if (strncmp(p, word, n) != 0 ||
+    if (strlen(p) < n || strncmp(p, word, n) != 0 ||
         (isalnum((unsigned char)p[n]) || p[n] == '_')) return 0;
     *cursor = p + n;
     return 1;
@@ -78,7 +78,7 @@ static size_t mm_find_binding(const ForeverIRV2SourceBinding *bindings,
 
 static int mm_branch(const char *begin, const char *end,
                      const ForeverIRV2SourceBinding *bindings, size_t binding_count,
-                     const uint32_t *initial_ids, uint32_t first,
+                     const uint32_t *initial_ids,
                      ForeverIRV2Instruction *storage, size_t capacity,
                      size_t *instruction_count, uint32_t *values,
                      uint32_t *next, unsigned char *assigned,
@@ -135,7 +135,6 @@ static int mm_branch(const char *begin, const char *end,
         values[index] = value;
         *next = after;
         *instruction_count += emitted;
-        first = *next;
         if (p < end && *p == ';') ++p;
     }
     (void)initial_ids;
@@ -194,7 +193,7 @@ static int mm_compile_impl(
         uint32_t value = 0, after = next;
         ForeverIRV2Type type;
         p = mm_space(p);
-        if (strncmp(p, "var", 3) != 0 ||
+        if (strlen(p) < 3 || strncmp(p, "var", 3) != 0 ||
             (isalnum((unsigned char)p[3]) || p[3] == '_')) break;
         if (binding_count >= parameter_capacity)
             { mm_fail(error, "join-parameter capacity is smaller than declared binding count"); goto cleanup; }
@@ -277,7 +276,7 @@ static int mm_compile_impl(
     else_end = p++;
 
     then_offset = used;
-    if (!mm_branch(then_start, then_end, bindings, binding_count, initial_ids, next,
+    if (!mm_branch(then_start, then_end, bindings, binding_count, initial_ids,
                    instructions + used, instruction_capacity - used, &then_count,
                    then_values, &next, then_assigned, &local)) {
         if (error) *error = local;
@@ -285,7 +284,7 @@ static int mm_compile_impl(
     }
     used += then_count;
     else_offset = used;
-    if (!mm_branch(else_start, else_end, bindings, binding_count, initial_ids, next,
+    if (!mm_branch(else_start, else_end, bindings, binding_count, initial_ids,
                    instructions + used, instruction_capacity - used, &else_count,
                    else_values, &next, else_assigned, &local)) {
         if (error) *error = local;
@@ -343,15 +342,11 @@ static int mm_compile_impl(
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
     blocks[2] = (ForeverIRV2Block){2, NULL, 0, instructions + else_offset, else_count,
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
+    /* The program result is the last merged value, in declaration order. */
     blocks[3] = (ForeverIRV2Block){3, parameters, binding_count, instructions + join_offset,
-        print_count, {bindings[mm_find_binding(bindings, binding_count, names[0])].type == FOREVER_IR_V2_TYPE_F64 &&
-                      return_id == join_ids[0] ? FOREVER_IR_V2_RETURN_F64 :
-                      (parameters[binding_count - 1].type == FOREVER_IR_V2_TYPE_F64 ?
-                       FOREVER_IR_V2_RETURN_F64 : FOREVER_IR_V2_RETURN_BOOL),
+        print_count, {parameters[binding_count - 1].type == FOREVER_IR_V2_TYPE_F64 ?
+                      FOREVER_IR_V2_RETURN_F64 : FOREVER_IR_V2_RETURN_BOOL,
                       return_id, 0, 0}};
-    /* The program result is the last printed merged value. */
-    blocks[3].terminator.kind = parameters[binding_count - 1].type == FOREVER_IR_V2_TYPE_F64 ?
-        FOREVER_IR_V2_RETURN_F64 : FOREVER_IR_V2_RETURN_BOOL;
     *out = (ForeverIRV2Program){FOREVER_IR_V2_VERSION, next, blocks, 4};
     if (!forever_ir_v2_verify(out, error)) {
         memset(blocks, 0, block_capacity * sizeof(*blocks));
