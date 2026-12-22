@@ -360,7 +360,7 @@ Implement native collection built-ins with matching reference semantics and erro
 
 ## Shared conformance expansion — 2026-12-22
 
-- Added 11 fixtures for recursive base cases, nested function calls, object fields/methods, inheritance, parent-method dispatch, interfaces, try/catch continuation, nested-loop control flow, and typed-list append rejection.
-- Increased the shared fixture inventory from 67 to 78 cases.
-- Kept all 11 additions explicitly deferred for native execution pending C11 verification.
+- Added 12 fixtures for recursive base cases, nested function calls, object fields/methods, inheritance, parent-method dispatch, interfaces, try/catch continuation, nested-loop control flow, and typed-list append rejection.
+- Increased the shared fixture inventory from 67 to 79 cases.
+- Kept all 12 additions explicitly deferred for native execution pending C11 verification.
 - Updated the Phase 2 parity ledger and roadmap. CI must validate the Python fixtures and native inventory before these additions are accepted.
