@@ -76,8 +76,7 @@ SUPPORTED_CASES = {
 
 DEFERRED_CASES = {
     # Keep every Python/native gap explicit; new fixtures must be classified.
-    "unknown-escape-error", 
-    
+    "unknown-escape-error",
     "typed-nested-dictionary", "escaped-backslash-and-quotes",
     "dictionary-identifier-keys-are-literal", "try-catches-runtime-error",
     "parse-error-inside-try-is-not-caught", "reject-call-on-literal",
