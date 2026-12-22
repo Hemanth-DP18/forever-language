@@ -156,6 +156,7 @@ static int mm_compile_impl(
     ForeverIRV2SourceBinding *bindings = NULL;
     uint32_t *initial_ids = NULL, *then_values = NULL, *else_values = NULL;
     uint32_t *join_ids = NULL;
+    size_t *print_order = NULL;
     unsigned char *then_assigned = NULL, *else_assigned = NULL, *printed = NULL;
     uint32_t next = 0, condition_id = 0, return_id = 0;
     ForeverIRV2Type condition_type = FOREVER_IR_V2_TYPE_F64;
@@ -177,11 +178,12 @@ static int mm_compile_impl(
     then_values = (uint32_t *)calloc(parameter_capacity, sizeof(*then_values));
     else_values = (uint32_t *)calloc(parameter_capacity, sizeof(*else_values));
     join_ids = (uint32_t *)calloc(parameter_capacity, sizeof(*join_ids));
+    print_order = (size_t *)calloc(parameter_capacity, sizeof(*print_order));
     then_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     else_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     printed = (unsigned char *)calloc(parameter_capacity, 1);
     if (!names || !bindings || !initial_ids || !then_values || !else_values ||
-        !join_ids || !then_assigned || !else_assigned || !printed) {
+        !join_ids || !print_order || !then_assigned || !else_assigned || !printed) {
         mm_fail(error, "out of memory allocating multi-binding compiler state");
         goto cleanup;
     }
@@ -302,7 +304,7 @@ static int mm_compile_impl(
         if (index == binding_count) { mm_fail(error, "print references an unknown merged variable"); goto cleanup; }
         if (printed[index]) { mm_fail(error, "each merged variable may be printed only once"); goto cleanup; }
         printed[index] = 1;
-        ++print_count;
+        print_order[print_count++] = index;
         p = mm_space(p);
         if (*p == ';') ++p;
         else if (*p && *p != '\n' && *p != '\r') { mm_fail(error, "unexpected text after print statement"); goto cleanup; }
@@ -328,11 +330,16 @@ static int mm_compile_impl(
         parameters[i] = (ForeverIRV2BlockParameter){
             join_ids[i], bindings[i].type, incoming + 2 * i, 2
         };
+    }
+    /* Preserve the source order of final print statements. */
+    for (size_t i = 0; i < print_count; ++i) {
+        size_t binding_index = print_order[i];
         instructions[used++] = (ForeverIRV2Instruction){
-            bindings[i].type == FOREVER_IR_V2_TYPE_F64 ? FOREVER_IR_V2_PRINT_F64 : FOREVER_IR_V2_PRINT_BOOL,
-            0, join_ids[i], 0, 0.0
+            bindings[binding_index].type == FOREVER_IR_V2_TYPE_F64 ?
+                FOREVER_IR_V2_PRINT_F64 : FOREVER_IR_V2_PRINT_BOOL,
+            0, join_ids[binding_index], 0, 0.0
         };
-        return_id = join_ids[i];
+        return_id = join_ids[binding_index];
     }
     if (next == UINT32_MAX) { mm_fail(error, "SSA value capacity overflow"); goto cleanup; }
 
@@ -342,9 +349,9 @@ static int mm_compile_impl(
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
     blocks[2] = (ForeverIRV2Block){2, NULL, 0, instructions + else_offset, else_count,
         {FOREVER_IR_V2_JUMP, 0, 3, 0}};
-    /* The program result is the last merged value, in declaration order. */
+    /* The program result is the last value printed by the source program. */
     blocks[3] = (ForeverIRV2Block){3, parameters, binding_count, instructions + join_offset,
-        print_count, {parameters[binding_count - 1].type == FOREVER_IR_V2_TYPE_F64 ?
+        print_count, {bindings[print_order[print_count - 1]].type == FOREVER_IR_V2_TYPE_F64 ?
                       FOREVER_IR_V2_RETURN_F64 : FOREVER_IR_V2_RETURN_BOOL,
                       return_id, 0, 0}};
     *out = (ForeverIRV2Program){FOREVER_IR_V2_VERSION, next, blocks, 4};
@@ -357,7 +364,7 @@ static int mm_compile_impl(
 
 cleanup:
     free(names); free(bindings); free(initial_ids); free(then_values); free(else_values);
-    free(join_ids); free(then_assigned); free(else_assigned); free(printed);
+    free(join_ids); free(print_order); free(then_assigned); free(else_assigned); free(printed);
     return ok;
 }
 
