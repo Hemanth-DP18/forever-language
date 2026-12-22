@@ -2522,7 +2522,7 @@ static void statement(Parser *p) {
             p->pos++;
             Token *parent = current(p);
             if (parent->kind != T_IDENT) { error_at(p, "expected parent class name"); return; }
-            if (!find_class(p, parent->text)) { error_at(p, "parent class must be defined before child class"); return; }
+            if (!find_class(p, parent->text)) { error_at(p, "Parent class must be defined before child class"); return; }
             descriptor.parent_name = copy_text(parent->text, strlen(parent->text));
             p->pos++;
         }
