@@ -195,3 +195,6 @@ Native logical evaluation follow-up (2026-12-22): implement true short-circuitin
 
 
 Short-circuit follow-up (2026-12-22): verify not only skipped runtime errors but also skipped function-call side effects, and keep supported/deferred fixture counts synchronized with the runner.
+
+
+Next major native parity milestone: implement the object model in the order specified by ADR-0050 — managed object tracing, class metadata, construction/fields/basic methods, inheritance/`super`, then interface conformance. Promote shared class fixtures only after both runtimes pass them.
