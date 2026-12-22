@@ -77,6 +77,10 @@ SUPPORTED_CASES = {
     "logical-and-skips-function-call",
     "logical-or-skips-function-call",
     "logical-and-evaluates-required-function-call",
+    "class-declaration-basic",
+    "class-rejects-duplicate-name",
+    "class-rejects-unknown-parent",
+    "class-rejects-duplicate-method",
 }
 
 
