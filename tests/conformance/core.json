@@ -624,6 +624,28 @@
       "name": "logical-operators-evaluate-required-right",
       "source": "print true and (1 / 0)",
       "error_contains": "division by zero"
+    },
+    {
+      "name": "logical-and-skips-function-call",
+      "source": "fn marker() {\n print \"called\"\n return true\n}\nprint false and marker()",
+      "output": [
+        false
+      ]
+    },
+    {
+      "name": "logical-or-skips-function-call",
+      "source": "fn marker() {\n print \"called\"\n return false\n}\nprint true or marker()",
+      "output": [
+        true
+      ]
+    },
+    {
+      "name": "logical-and-evaluates-required-function-call",
+      "source": "fn marker() {\n print \"called\"\n return true\n}\nprint true and marker()",
+      "output": [
+        "called",
+        true
+      ]
     }
   ]
 }
