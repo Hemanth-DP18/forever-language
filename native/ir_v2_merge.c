@@ -78,7 +78,7 @@ static int merge_assignment(const char *begin, const char *end, const char *name
  * empty; an unchanged branch passes the pre-branch SSA value to the join.
  * The join uses one typed block parameter with predecessor-specific inputs.
  */
-int forever_ir_v2_compile_if_else_merge_f64(
+static int compile_if_else_merge_f64_impl(
     const char *source, ForeverIRV2Instruction *instructions, size_t instruction_capacity,
     ForeverIRV2Block *blocks, size_t block_capacity,
     ForeverIRV2BlockParameter *parameters, size_t parameter_capacity,
@@ -202,4 +202,79 @@ int forever_ir_v2_compile_if_else_merge_f64(
         return 0;
     }
     return 1;
+}
+
+
+/*
+ * Public atomic-publication wrapper. The implementation builds and verifies
+ * against private buffers; caller-owned output is populated only on success.
+ * On failure, preserve the historical API contract of clearing out/blocks.
+ */
+int forever_ir_v2_compile_if_else_merge_f64(
+    const char *source, ForeverIRV2Instruction *instructions, size_t instruction_capacity,
+    ForeverIRV2Block *blocks, size_t block_capacity,
+    ForeverIRV2BlockParameter *parameters, size_t parameter_capacity,
+    ForeverIRV2Incoming *incoming, size_t incoming_capacity,
+    ForeverIRV2Program *out, ForeverIRV2Error *error) {
+    ForeverIRV2Instruction *scratch_instructions = NULL;
+    ForeverIRV2Block *scratch_blocks = NULL;
+    ForeverIRV2BlockParameter *scratch_parameters = NULL;
+    ForeverIRV2Incoming *scratch_incoming = NULL;
+    ForeverIRV2Program scratch_program = {0};
+    size_t used = 0;
+    int ok = 0;
+
+    if (out) memset(out, 0, sizeof(*out));
+    if (blocks && block_capacity) memset(blocks, 0, block_capacity * sizeof(*blocks));
+    if (!source || !instructions || !instruction_capacity || !blocks ||
+        block_capacity < 4 || !parameters || parameter_capacity < 1 ||
+        !incoming || incoming_capacity < 2 || !out ||
+        instruction_capacity > SIZE_MAX / sizeof(*scratch_instructions) ||
+        block_capacity > SIZE_MAX / sizeof(*scratch_blocks) ||
+        parameter_capacity > SIZE_MAX / sizeof(*scratch_parameters) ||
+        incoming_capacity > SIZE_MAX / sizeof(*scratch_incoming)) {
+        return merge_fail(error, "invalid branch-merge compiler argument or capacity");
+    }
+
+    scratch_instructions = (ForeverIRV2Instruction *)calloc(instruction_capacity, sizeof(*scratch_instructions));
+    scratch_blocks = (ForeverIRV2Block *)calloc(block_capacity, sizeof(*scratch_blocks));
+    scratch_parameters = (ForeverIRV2BlockParameter *)calloc(parameter_capacity, sizeof(*scratch_parameters));
+    scratch_incoming = (ForeverIRV2Incoming *)calloc(incoming_capacity, sizeof(*scratch_incoming));
+    if (!scratch_instructions || !scratch_blocks || !scratch_parameters || !scratch_incoming) {
+        merge_fail(error, "out of memory allocating branch-merge scratch storage");
+        goto cleanup;
+    }
+
+    ok = compile_if_else_merge_f64_impl(
+        source, scratch_instructions, instruction_capacity,
+        scratch_blocks, block_capacity, scratch_parameters, parameter_capacity,
+        scratch_incoming, incoming_capacity, &scratch_program, error);
+    if (!ok) goto cleanup;
+
+    for (size_t i = 0; i < scratch_program.block_count; ++i) {
+        size_t offset = (size_t)(scratch_blocks[i].instructions - scratch_instructions);
+        size_t end = offset + scratch_blocks[i].instruction_count;
+        if (end > used) used = end;
+    }
+    memcpy(instructions, scratch_instructions, used * sizeof(*instructions));
+    memcpy(blocks, scratch_blocks, block_capacity * sizeof(*blocks));
+    memcpy(parameters, scratch_parameters, parameter_capacity * sizeof(*parameters));
+    memcpy(incoming, scratch_incoming, incoming_capacity * sizeof(*incoming));
+
+    for (size_t i = 0; i < scratch_program.block_count; ++i) {
+        size_t offset = (size_t)(scratch_blocks[i].instructions - scratch_instructions);
+        blocks[i].instructions = instructions + offset;
+    }
+    blocks[3].parameters = parameters;
+    parameters[0].incoming = incoming;
+    *out = (ForeverIRV2Program){scratch_program.version, scratch_program.value_count,
+                                blocks, scratch_program.block_count};
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+
+cleanup:
+    free(scratch_instructions);
+    free(scratch_blocks);
+    free(scratch_parameters);
+    free(scratch_incoming);
+    return ok;
 }
