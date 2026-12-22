@@ -226,6 +226,8 @@ int forever_ir_v2_compile_if_else_print(
  * { name = expr } print name. Either branch may be empty; an empty branch
  * carries the pre-branch value to the typed join. Only one outer F64 var is
  * supported. Caller owns instruction, block, parameter and incoming-edge storage.
+ * Compilation uses private scratch buffers; on failure no partial instructions,
+ * parameters or incoming edges are published, and the output program/blocks are cleared.
  */
 int forever_ir_v2_compile_if_else_merge_f64(
     const char *source, ForeverIRV2Instruction *instruction_storage,
