@@ -49,6 +49,42 @@ static void run_multi(const char *source, double expected_f64, int expected_bool
     assert(result.as.boolean == expected_bool);
 }
 
+
+static void expect_atomic_capacity_failure(const char *source,
+                                           size_t instruction_capacity,
+                                           size_t block_capacity,
+                                           size_t parameter_capacity,
+                                           size_t incoming_capacity) {
+    ForeverIRV2Instruction instructions[64], before_instructions[64];
+    ForeverIRV2Block blocks[4];
+    ForeverIRV2BlockParameter parameters[4], before_parameters[4];
+    ForeverIRV2Incoming incoming[8], before_incoming[8];
+    ForeverIRV2Program program;
+    ForeverIRV2Error error;
+    memset(instructions, 0xA5, sizeof(instructions));
+    memset(parameters, 0x5A, sizeof(parameters));
+    memset(incoming, 0x3C, sizeof(incoming));
+    memcpy(before_instructions, instructions, sizeof(instructions));
+    memcpy(before_parameters, parameters, sizeof(parameters));
+    memcpy(before_incoming, incoming, sizeof(incoming));
+    memset(blocks, 0x7E, sizeof(blocks));
+    memset(&program, 0x6D, sizeof(program));
+    assert(!forever_ir_v2_compile_if_else_merge_bindings(
+        source, instructions, instruction_capacity, blocks, block_capacity,
+        parameters, parameter_capacity, incoming, incoming_capacity,
+        &program, &error));
+    assert(memcmp(instructions, before_instructions, sizeof(instructions)) == 0);
+    assert(memcmp(parameters, before_parameters, sizeof(parameters)) == 0);
+    assert(memcmp(incoming, before_incoming, sizeof(incoming)) == 0);
+    assert(program.blocks == NULL);
+    for (size_t i = 0; i < block_capacity && i < 4; ++i) {
+        assert(blocks[i].instructions == NULL);
+        assert(blocks[i].parameters == NULL);
+        assert(blocks[i].instruction_count == 0);
+        assert(blocks[i].parameter_count == 0);
+    }
+}
+
 int main(void) {
     run_multi(
         "var x = 10; var flag = true; "
@@ -148,6 +184,18 @@ int main(void) {
         assert(printed.values[1].as.f64 == 12.0);
         assert(result.type == FOREVER_IR_V2_TYPE_F64);
         assert(result.as.f64 == 12.0);
+    }
+
+
+    {
+        const char *source =
+            "var x = 1; var flag = true; "
+            "if (flag) { x = 2; } else { x = 3; } "
+            "print x; print flag";
+        expect_atomic_capacity_failure(source, 1, 4, 2, 4);
+        expect_atomic_capacity_failure(source, 64, 3, 2, 4);
+        expect_atomic_capacity_failure(source, 64, 4, 1, 4);
+        expect_atomic_capacity_failure(source, 64, 4, 2, 3);
     }
 
     puts("native IR v2 multi-binding merge tests passed");
