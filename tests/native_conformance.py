@@ -70,6 +70,9 @@ SUPPORTED_CASES = {
     "string-indexing",
     "string-indexing-negative",
     "string-indexing-out-of-range",
+        "logical-and-short-circuits-false-left",
+    "logical-or-short-circuits-true-left",
+    "logical-operators-evaluate-required-right",
 }
 
 
