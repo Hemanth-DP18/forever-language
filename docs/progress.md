@@ -355,3 +355,11 @@ This design record is not an implementation claim. No branch-value merging synta
 - Added failure-atomicity tests for insufficient instruction, block, join-parameter, and incoming-edge capacities. Caller data buffers remain unchanged on these failures.
 - **Validation:** GitHub Actions run `51108612989` passed for commit `96cbbf7422c9eeb783667ce745704207d849774c`: Python tests, CLI checks, native runtime build/smoke tests, native IR v1/v2 tests (including the expanded multi-binding suite), and shared conformance all passed.
 - The implementation remains a bounded single-if/else compiler slice; nested/sequential conditionals and general source compiler integration remain unfinished.
+
+
+### Sequential branch-assignment support — 2026-12-22
+
+- Updated the multi-binding conditional compiler to maintain an independent SSA environment for each branch. After an assignment, later expressions in that branch resolve the updated value rather than the pre-conditional value.
+- Repeated assignments to the same outer variable are now supported within a branch; each new assignment receives a fresh SSA value, and the final value is used as that branch's incoming join edge.
+- Added a native regression where `x` is updated twice and a BOOL assignment then compares against the updated `x`. Expected output is F64 `13` and BOOL `true`.
+- **Validation:** CI has not yet run for this change. The previous successful run validates only the earlier single-assignment subset.
