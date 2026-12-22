@@ -338,3 +338,12 @@ This design record is not an implementation claim. No branch-value merging synta
 - Each case starts with sentinel-filled instruction, parameter and incoming-edge buffers. It confirms compilation fails without modifying those buffers, clears the output program, and clears the caller-provided block descriptors.
 - Together with the earlier instruction-capacity case and semantic type-error case, the merge API now has failure-atomicity tests for each bounded output resource.
 - **Validation:** CI for the updated PR head is pending. No multiple-binding or BOOL-join implementation is claimed.
+
+
+## Initial IR v2 multi-binding join implementation (2026-12-22)
+
+- Added the additive `forever_ir_v2_compile_if_else_merge_bindings` API and a new native compiler source file. The existing one-F64 API and IR opcode/layout definitions are unchanged.
+- The initial bounded grammar supports multiple initialized mutable F64/BOOL variables, one top-level if/else, same-type branch assignments (one per variable per branch), unchanged-value edges, and final typed prints.
+- Each variable is merged independently through its own typed join parameter with predecessor-specific incoming values. Compilation uses private scratch arrays and invokes the full IR v2 verifier before publishing output.
+- Added native tests for mixed F64/BOOL joins, both condition outcomes, unchanged branch values, wrong-type assignments, and incoming-edge capacity failure atomicity. Added the new compiler and test to the native IR v2 Makefile target.
+- **Validation:** pending GitHub Actions for this feature branch. No passing result is claimed yet. This first slice does not support nested/sequential conditionals, branch-local declarations, branch assignments that depend on another branch's newly assigned value, or general native FLS 1.0 compilation.
