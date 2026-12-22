@@ -69,7 +69,7 @@ def main():
     if not NATIVE.is_file():
         raise SystemExit(f"native executable not found: {NATIVE}")
     repeats = 7
-    with tempfile.TemporaryDirectory(prefix="forever-benchmark-") as temp:
+    with tempfile.TemporaryDirectory(prefix=".forever-benchmark-", dir=ROOT) as temp:
         directory = Path(temp)
         for name, program in WORKLOADS.items():
             source = directory / (name + ".fr")
