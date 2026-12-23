@@ -374,3 +374,11 @@ This design record is not an implementation claim. No branch-value merging synta
 - Updated the Makefile so every native IR v2 target that links the multi-binding compiler also links the compiler-context implementation.
 - Validation: GitHub Actions run 2195 passed on head 6e9a955560e3b79ede726739163c8f78d5051314. Python tests, CLI, standalone native build/smoke tests, native IR v1/v2 tests, compiler-context tests, and shared-language conformance passed. Native conformance reported 32 shared core cases, 29 native-specific cases, and 4 malformed UTF-8 cases.
 - Remaining limits: The multi-binding source compiler is still a bounded single-conditional lowering slice. Nested/sequential conditionals, general branch-local declarations, and full source-to-IR v2 integration remain open.
+
+
+### SSA join identifier validation — 2026-12-23
+
+- Hardened compiler-context merging to reject join IDs that collide with any active branch binding value or duplicate another active join ID.
+- Kept the operation failure-atomic: freshness and uniqueness checks run before any parent binding is changed.
+- Added regressions for stale join IDs, duplicate join IDs, and unchanged parent state after both failures.
+- Validation: GitHub Actions run 2204 passed on commit 5c66307b62bb78eb1672cdae1bdde1ee61b49019. The full workflow passed, including native IR v2 compiler-context/multi-binding tests and native shared-language conformance.
