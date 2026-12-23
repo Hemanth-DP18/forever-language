@@ -209,6 +209,65 @@ int main(void) {
         }
     }
 
+    /*
+     * A non-root parent environment merges both its own bindings and bindings
+     * in active ancestor scopes. A declaration local to only one branch does
+     * not become visible in the parent.
+     */
+    {
+        ForeverIRV2CompilerContext parent, then_context, else_context;
+        ForeverIRV2SourceSymbol parent_symbols[8], then_symbols[8], else_symbols[8];
+        ForeverIRV2SourceScope parent_scopes[4], then_scopes[4], else_scopes[4];
+        uint32_t joins[8] = {70, 71, 72, 73, 74, 75, 76, 77};
+        uint32_t value = 0;
+        ForeverIRV2Type type;
+        assert(forever_ir_v2_context_init(
+            &parent, parent_symbols, 8, parent_scopes, 4, &error));
+        assert(forever_ir_v2_context_declare(
+            &parent, "outer", FOREVER_IR_V2_TYPE_F64, 1, 1, 10,
+            (ForeverIRV2SourceSpan){0, 5}, NULL, &error));
+        assert(forever_ir_v2_context_push_scope(&parent, &error));
+        assert(forever_ir_v2_context_declare(
+            &parent, "inner", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 11,
+            (ForeverIRV2SourceSpan){6, 11}, NULL, &error));
+        assert(forever_ir_v2_context_clone(
+            &then_context, then_symbols, 8, then_scopes, 4, &parent, &error));
+        assert(forever_ir_v2_context_clone(
+            &else_context, else_symbols, 8, else_scopes, 4, &parent, &error));
+        assert(forever_ir_v2_context_assign(
+            &then_context, "outer", FOREVER_IR_V2_TYPE_F64, 20,
+            (ForeverIRV2SourceSpan){12, 17}, &error));
+        assert(forever_ir_v2_context_assign(
+            &else_context, "outer", FOREVER_IR_V2_TYPE_F64, 30,
+            (ForeverIRV2SourceSpan){18, 23}, &error));
+        assert(forever_ir_v2_context_assign(
+            &then_context, "inner", FOREVER_IR_V2_TYPE_BOOL, 21,
+            (ForeverIRV2SourceSpan){24, 29}, &error));
+        assert(forever_ir_v2_context_assign(
+            &else_context, "inner", FOREVER_IR_V2_TYPE_BOOL, 31,
+            (ForeverIRV2SourceSpan){30, 35}, &error));
+        assert(forever_ir_v2_context_push_scope(&then_context, &error));
+        assert(forever_ir_v2_context_declare(
+            &then_context, "branch_local", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 99,
+            (ForeverIRV2SourceSpan){36, 48}, NULL, &error));
+        assert(forever_ir_v2_context_merge(
+            &parent, &then_context, &else_context, joins, 8, &error));
+        assert(forever_ir_v2_context_read(
+            &parent, "outer", (ForeverIRV2SourceSpan){49, 54},
+            &value, &type, &error));
+        assert(value == 70 && type == FOREVER_IR_V2_TYPE_F64);
+        assert(forever_ir_v2_context_read(
+            &parent, "inner", (ForeverIRV2SourceSpan){55, 60},
+            &value, &type, &error));
+        assert(value == 71 && type == FOREVER_IR_V2_TYPE_BOOL);
+        assert(forever_ir_v2_context_lookup(&parent, "branch_local") == NULL);
+        assert(forever_ir_v2_context_pop_scope(&parent, &error));
+        assert(forever_ir_v2_context_read(
+            &parent, "outer", (ForeverIRV2SourceSpan){61, 66},
+            &value, &type, &error));
+        assert(value == 70);
+    }
+
     puts("native IR v2 compiler context tests passed");
     return 0;
 }
