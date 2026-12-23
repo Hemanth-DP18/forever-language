@@ -119,6 +119,54 @@ int main(void) {
         assert(strstr(error.message, "symbol capacity") != NULL);
     }
 
+
+    /*
+     * Sibling branches start from independent copies of one baseline. Mutating
+     * the then context must not change the else context or the parent.
+     */
+    {
+        ForeverIRV2CompilerContext then_context, else_context;
+        ForeverIRV2SourceSymbol then_symbols[8], else_symbols[8];
+        ForeverIRV2SourceScope then_scopes[4], else_scopes[4];
+        uint32_t then_value = 0, else_value = 0;
+        ForeverIRV2Type then_type, else_type;
+        assert(forever_ir_v2_context_clone(
+            &then_context, then_symbols, 8, then_scopes, 4,
+            &context, &error));
+        assert(forever_ir_v2_context_clone(
+            &else_context, else_symbols, 8, else_scopes, 4,
+            &context, &error));
+        assert(forever_ir_v2_context_assign(
+            &then_context, "score", FOREVER_IR_V2_TYPE_F64, 31,
+            (ForeverIRV2SourceSpan){171, 180}, &error));
+        assert(forever_ir_v2_context_assign(
+            &else_context, "score", FOREVER_IR_V2_TYPE_F64, 42,
+            (ForeverIRV2SourceSpan){181, 190}, &error));
+        assert(forever_ir_v2_context_read(
+            &then_context, "score", (ForeverIRV2SourceSpan){191, 196},
+            &then_value, &then_type, &error));
+        assert(forever_ir_v2_context_read(
+            &else_context, "score", (ForeverIRV2SourceSpan){197, 202},
+            &else_value, &else_type, &error));
+        assert(then_value == 31 && else_value == 42);
+        assert(then_type == FOREVER_IR_V2_TYPE_F64 &&
+               else_type == FOREVER_IR_V2_TYPE_F64);
+        assert(forever_ir_v2_context_read(
+            &context, "score", (ForeverIRV2SourceSpan){203, 208},
+            &read_value, &read_type, &error));
+        assert(read_value == 7);
+        assert(forever_ir_v2_context_push_scope(&then_context, &error));
+        assert(forever_ir_v2_context_declare(
+            &then_context, "branch_only", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 99,
+            (ForeverIRV2SourceSpan){209, 228}, NULL, &error));
+        assert(forever_ir_v2_context_lookup(&then_context, "branch_only"));
+        assert(!forever_ir_v2_context_lookup(&else_context, "branch_only"));
+        assert(!forever_ir_v2_context_clone(
+            &then_context, then_symbols, 1, then_scopes, 1,
+            &context, &error));
+        assert(strstr(error.message, "capacity") != NULL);
+    }
+
     puts("native IR v2 compiler context tests passed");
     return 0;
 }
