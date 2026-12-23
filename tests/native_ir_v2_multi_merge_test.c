@@ -105,6 +105,14 @@ int main(void) {
         "if (flag) { x = x + 1; x = x + 2; flag = x > 12; } "
         "else { x = x + 5; } print x; print flag",
         13.0, 1);
+    run_multi(
+        "var x = 10; var flag = true; "
+        "if (flag) { x = x + 2; } print x; print flag",
+        12.0, 1);
+    run_multi(
+        "var x = 10; var flag = false; "
+        "if (flag) { x = x + 2; } print x; print flag",
+        10.0, 0);
 
     {
         ForeverIRV2Instruction instructions[64], before_instructions[64];

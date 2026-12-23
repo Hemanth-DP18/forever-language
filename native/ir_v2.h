@@ -238,15 +238,17 @@ int forever_ir_v2_compile_if_else_merge_f64(
     ForeverIRV2Error *error);
 
 /*
- * Compile one bounded if/else that merges multiple initialized mutable F64/BOOL
- * bindings through typed IR v2 block parameters. Source subset:
+ * Compile one bounded conditional that merges multiple initialized mutable
+ * F64/BOOL bindings through typed IR v2 block parameters. Source subset:
  *   var name = expression; ... if (BOOL-expression) { name = expression; ... }
- *   else { ... } print name; ...
- * Every declared variable must be printed exactly once after the join. Each
- * branch may leave variables unchanged. Repeated assignments are supported;
- * each expression reads the latest value produced earlier in that branch. Nested or
- * sequential conditionals and branch-local declarations are not supported.
- * All output is caller-owned; compilation is atomic on failure.
+ *   [else { ... }] print name; ...
+ * The else branch is optional; without it, the false edge carries the original
+ * values into the join. Every declared variable must be printed exactly once
+ * after the join. Each branch may leave variables unchanged. Repeated
+ * assignments are supported; each expression reads the latest value produced
+ * earlier in that branch. Nested or sequential conditionals and branch-local
+ * declarations are not supported. All output is caller-owned; compilation is
+ * atomic on failure.
  */
 int forever_ir_v2_compile_if_else_merge_bindings(
     const char *source, ForeverIRV2Instruction *instruction_storage,

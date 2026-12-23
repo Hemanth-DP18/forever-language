@@ -10,6 +10,8 @@ int main(void) {
     ForeverIRV2SourceScope scopes[4];
     ForeverIRV2Error error;
     uint32_t outer_id = UINT32_MAX, inner_id = UINT32_MAX;
+    uint32_t read_value = UINT32_MAX;
+    ForeverIRV2Type read_type = FOREVER_IR_V2_TYPE_BOOL;
     const ForeverIRV2SourceSymbol *found;
 
     assert(forever_ir_v2_context_init(&context, symbols, 8, scopes, 4, &error));
@@ -22,6 +24,10 @@ int main(void) {
     assert(outer_id == 0);
     found = forever_ir_v2_context_lookup(&context, "score");
     assert(found && found->id == outer_id && found->current_value_id == 7);
+    assert(forever_ir_v2_context_read(
+        &context, "score", (ForeverIRV2SourceSpan){12, 17},
+        &read_value, &read_type, &error));
+    assert(read_value == 7 && read_type == FOREVER_IR_V2_TYPE_F64);
 
     assert(!forever_ir_v2_context_declare(
         &context, "score", FOREVER_IR_V2_TYPE_BOOL, 1, 1, 8,
@@ -40,8 +46,10 @@ int main(void) {
     assert(forever_ir_v2_context_assign(
         &context, "score", FOREVER_IR_V2_TYPE_BOOL, 10,
         (ForeverIRV2SourceSpan){49, 60}, &error));
-    found = forever_ir_v2_context_lookup(&context, "score");
-    assert(found && found->current_value_id == 10);
+    assert(forever_ir_v2_context_read(
+        &context, "score", (ForeverIRV2SourceSpan){60, 65},
+        &read_value, &read_type, &error));
+    assert(read_value == 10 && read_type == FOREVER_IR_V2_TYPE_BOOL);
 
     assert(forever_ir_v2_context_pop_scope(&context, &error));
     found = forever_ir_v2_context_lookup(&context, "score");
@@ -62,9 +70,35 @@ int main(void) {
         (ForeverIRV2SourceSpan){91, 100}, &error));
     assert(strstr(error.message, "immutable") != NULL);
 
+    assert(forever_ir_v2_context_declare(
+        &context, "pending", FOREVER_IR_V2_TYPE_F64, 1, 0, 0,
+        (ForeverIRV2SourceSpan){101, 118}, NULL, &error));
+    assert(!forever_ir_v2_context_read(
+        &context, "pending", (ForeverIRV2SourceSpan){119, 126},
+        &read_value, &read_type, &error));
+    assert(strstr(error.message, "before initialization") != NULL);
+    assert(forever_ir_v2_context_assign(
+        &context, "pending", FOREVER_IR_V2_TYPE_F64, 21,
+        (ForeverIRV2SourceSpan){127, 138}, &error));
+    assert(forever_ir_v2_context_read(
+        &context, "pending", (ForeverIRV2SourceSpan){139, 146},
+        &read_value, &read_type, &error));
+    assert(read_value == 21 && read_type == FOREVER_IR_V2_TYPE_F64);
+
+    /* An uninitialized inner declaration must shadow an initialized outer one. */
+    assert(forever_ir_v2_context_push_scope(&context, &error));
+    assert(forever_ir_v2_context_declare(
+        &context, "score", FOREVER_IR_V2_TYPE_F64, 1, 0, 0,
+        (ForeverIRV2SourceSpan){147, 164}, NULL, &error));
+    assert(!forever_ir_v2_context_read(
+        &context, "score", (ForeverIRV2SourceSpan){165, 170},
+        &read_value, &read_type, &error));
+    assert(strstr(error.message, "before initialization") != NULL);
+    assert(forever_ir_v2_context_pop_scope(&context, &error));
+
     assert(!forever_ir_v2_context_declare(
         &context, "not-valid!", FOREVER_IR_V2_TYPE_F64, 1, 1, 0,
-        (ForeverIRV2SourceSpan){101, 112}, NULL, &error));
+        (ForeverIRV2SourceSpan){147, 158}, NULL, &error));
     assert(strstr(error.message, "identifier") != NULL);
     assert(forever_ir_v2_context_lookup(&context, "missing") == NULL);
 

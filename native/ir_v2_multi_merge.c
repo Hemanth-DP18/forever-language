@@ -267,16 +267,22 @@ static int mm_compile_impl(
     }
     if (!*p) { mm_fail(error, "unterminated then branch"); goto cleanup; }
     then_end = p++;
-    if (!mm_word(&p, "else")) { mm_fail(error, "expected else branch"); goto cleanup; }
-    p = mm_space(p);
-    if (*p++ != '{') { mm_fail(error, "expected else branch body"); goto cleanup; }
-    else_start = p;
-    while (*p && *p != '}') {
-        if (*p == '{') { mm_fail(error, "nested conditionals are not supported by this API"); goto cleanup; }
-        ++p;
+    /*
+     * An omitted else is represented by an empty false block. Its incoming
+     * join values are the pre-conditional values, exactly like an empty else.
+     */
+    else_start = else_end = p;
+    if (mm_word(&p, "else")) {
+        p = mm_space(p);
+        if (*p++ != '{') { mm_fail(error, "expected else branch body"); goto cleanup; }
+        else_start = p;
+        while (*p && *p != '}') {
+            if (*p == '{') { mm_fail(error, "nested conditionals are not supported by this API"); goto cleanup; }
+            ++p;
+        }
+        if (!*p) { mm_fail(error, "unterminated else branch"); goto cleanup; }
+        else_end = p++;
     }
-    if (!*p) { mm_fail(error, "unterminated else branch"); goto cleanup; }
-    else_end = p++;
 
     then_offset = used;
     memcpy(then_bindings, bindings, binding_count * sizeof(*bindings));

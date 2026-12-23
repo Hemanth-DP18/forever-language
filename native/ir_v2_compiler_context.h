@@ -77,6 +77,17 @@ int forever_ir_v2_context_declare(ForeverIRV2CompilerContext *context,
 const ForeverIRV2SourceSymbol *forever_ir_v2_context_lookup(
     const ForeverIRV2CompilerContext *context, const char *name);
 
+/*
+ * Read the nearest visible binding. An uninitialized inner declaration
+ * shadows an initialized outer declaration and therefore produces an error.
+ */
+int forever_ir_v2_context_read(const ForeverIRV2CompilerContext *context,
+                               const char *name,
+                               ForeverIRV2SourceSpan read_span,
+                               uint32_t *out_value_id,
+                               ForeverIRV2Type *out_type,
+                               ForeverIRV2Error *error);
+
 /* Update the current SSA value of the nearest mutable, same-typed symbol. */
 int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
                                  const char *name,
