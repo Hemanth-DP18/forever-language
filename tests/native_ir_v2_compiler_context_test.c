@@ -96,6 +96,11 @@ int main(void) {
     assert(strstr(error.message, "before initialization") != NULL);
     assert(forever_ir_v2_context_pop_scope(&context, &error));
 
+    /* A live binding uninitialized on both paths remains uninitialized. */
+    assert(forever_ir_v2_context_declare(
+        &context, "later", FOREVER_IR_V2_TYPE_F64, 1, 0, 0,
+        (ForeverIRV2SourceSpan){171, 180}, NULL, &error));
+
     assert(!forever_ir_v2_context_declare(
         &context, "not-valid!", FOREVER_IR_V2_TYPE_F64, 1, 1, 0,
         (ForeverIRV2SourceSpan){147, 158}, NULL, &error));
@@ -176,10 +181,14 @@ int main(void) {
                 &context, "score", (ForeverIRV2SourceSpan){229, 234},
                 &merged, &merged_type, &error));
             assert(merged == 501 && merged_type == FOREVER_IR_V2_TYPE_F64);
+            assert(!context.symbols[5].initialized);
             assert(forever_ir_v2_context_read(
                 &context, "pending", (ForeverIRV2SourceSpan){235, 242},
                 &merged, &merged_type, &error));
-            assert(merged == 503);
+            assert(merged == 504);
+            /* Exited-scope symbols retain their historical state. */
+            assert(context.symbols[1].current_value_id == 10);
+            assert(context.symbols[4].initialized == 0);
         }
         {
             ForeverIRV2CompilerContext bad_else;
