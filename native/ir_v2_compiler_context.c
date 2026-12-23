@@ -241,7 +241,7 @@ int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
                                 size_t scope_capacity,
                                 const ForeverIRV2CompilerContext *source,
                                 ForeverIRV2Error *error) {
-    if (error) { error->block_index = 0; error->message[0] = '\\0'; }
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
     if (!destination || !destination_symbols || !destination_scopes ||
         !source || !source->symbols || !source->scopes ||
         source->scope_count == 0)
@@ -280,7 +280,7 @@ int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
                                 const uint32_t *join_value_ids,
                                 size_t join_value_capacity,
                                 ForeverIRV2Error *error) {
-    if (error) { error->block_index = 0; error->message[0] = '\\0'; }
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
     if (!parent || !parent->symbols || !then_context || !else_context ||
         !join_value_ids || !then_context->symbols || !else_context->symbols)
         return context_fail(error, 0, "invalid compiler context merge argument");
