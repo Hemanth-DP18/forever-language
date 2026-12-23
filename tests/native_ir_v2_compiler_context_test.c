@@ -166,10 +166,10 @@ int main(void) {
             &context, &error));
         assert(strstr(error.message, "capacity") != NULL);
 
+        uint32_t joins[8] = {501, 502, 503, 504, 505, 506, 507, 508};
+        uint32_t merged = 0;
+        ForeverIRV2Type merged_type;
         {
-            uint32_t joins[8] = {501, 502, 503, 504, 505, 506, 507, 508};
-            uint32_t merged = 0;
-            ForeverIRV2Type merged_type;
             assert(forever_ir_v2_context_merge(
                 &context, &then_context, &else_context, joins, 8, &error));
             assert(forever_ir_v2_context_read(
@@ -197,7 +197,6 @@ int main(void) {
                 &context, "score", (ForeverIRV2SourceSpan){243, 248},
                 &before_failure, &merged_type, &error));
             assert(before_failure == 501);
-        }
         }
     }
 
