@@ -191,6 +191,30 @@ int main(void) {
             assert(context.symbols[4].initialized == 0);
         }
         {
+            uint32_t duplicate_joins[8] = {900, 901, 900, 903, 904, 905, 906, 907};
+            uint32_t unchanged = 0;
+            assert(!forever_ir_v2_context_merge(
+                &context, &then_context, &else_context,
+                duplicate_joins, 8, &error));
+            assert(strstr(error.message, "unique") != NULL);
+            assert(forever_ir_v2_context_read(
+                &context, "score", (ForeverIRV2SourceSpan){249, 254},
+                &unchanged, &merged_type, &error));
+            assert(unchanged == 501);
+        }
+        {
+            uint32_t stale_join[8] = {31, 911, 912, 913, 914, 915, 916, 917};
+            uint32_t unchanged = 0;
+            assert(!forever_ir_v2_context_merge(
+                &context, &then_context, &else_context,
+                stale_join, 8, &error));
+            assert(strstr(error.message, "fresh") != NULL);
+            assert(forever_ir_v2_context_read(
+                &context, "score", (ForeverIRV2SourceSpan){255, 260},
+                &unchanged, &merged_type, &error));
+            assert(unchanged == 501);
+        }
+        {
             ForeverIRV2CompilerContext bad_else;
             ForeverIRV2SourceSymbol bad_else_symbols[8];
             ForeverIRV2SourceScope bad_else_scopes[4];
