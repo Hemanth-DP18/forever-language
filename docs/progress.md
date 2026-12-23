@@ -363,3 +363,14 @@ This design record is not an implementation claim. No branch-value merging synta
 - Repeated assignments to the same outer variable are now supported within a branch; each new assignment receives a fresh SSA value, and the final value is used as that branch's incoming join edge.
 - Added a native regression where `x` is updated twice and a BOOL assignment then compares against the updated `x`. Expected output is F64 `13` and BOOL `true`.
 - **Validation:** CI has not yet run for this change. The previous successful run validates only the earlier single-assignment subset.
+
+
+### Compiler-context branch merge integration — 2026-12-23
+
+- Fixed branch-context merge to consider only bindings in the parent's active lexical scope chain. Append-only symbol records from scopes that have been popped remain available for stable IDs but are ignored by the current merge.
+- Defined definite-initialization behavior: initialized on both branches receives an SSA join ID; uninitialized on both branches remains uninitialized; initialized on only one branch is rejected. Validation occurs before parent mutation.
+- Added regression tests for exited scopes, active nested parent scopes, branch-local isolation, both-path uninitialized bindings, one-path initialization failures, and failure atomicity.
+- Wired the context clone/assign/merge APIs into the bounded multi-binding IR v2 conditional compiler. Each branch now uses an independent context clone; branch assignments update that context; final joins are validated and published through the shared context merge API.
+- Updated the Makefile so every native IR v2 target that links the multi-binding compiler also links the compiler-context implementation.
+- Validation: GitHub Actions run 2195 passed on head 6e9a955560e3b79ede726739163c8f78d5051314. Python tests, CLI, standalone native build/smoke tests, native IR v1/v2 tests, compiler-context tests, and shared-language conformance passed. Native conformance reported 32 shared core cases, 29 native-specific cases, and 4 malformed UTF-8 cases.
+- Remaining limits: The multi-binding source compiler is still a bounded single-conditional lowering slice. Nested/sequential conditionals, general branch-local declarations, and full source-to-IR v2 integration remain open.
