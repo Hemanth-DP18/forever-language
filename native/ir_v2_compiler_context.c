@@ -232,3 +232,35 @@ int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
     symbol->initialized = 1;
     return 1;
 }
+
+
+int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
+                                ForeverIRV2SourceSymbol *destination_symbols,
+                                size_t symbol_capacity,
+                                ForeverIRV2SourceScope *destination_scopes,
+                                size_t scope_capacity,
+                                const ForeverIRV2CompilerContext *source,
+                                ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\\0'; }
+    if (!destination || !destination_symbols || !destination_scopes ||
+        !source || !source->symbols || !source->scopes ||
+        source->symbol_count == 0 || source->scope_count == 0)
+        return context_fail(error, 0, "invalid compiler context clone argument");
+    if (symbol_capacity < source->symbol_count ||
+        scope_capacity < source->scope_count)
+        return context_fail(error, 0, "destination compiler context capacity is too small");
+    if (symbol_capacity > SIZE_MAX / sizeof(*destination_symbols) ||
+        scope_capacity > SIZE_MAX / sizeof(*destination_scopes))
+        return context_fail(error, 0, "destination compiler context capacity overflow");
+
+    memcpy(destination_symbols, source->symbols,
+           source->symbol_count * sizeof(*destination_symbols));
+    memcpy(destination_scopes, source->scopes,
+           source->scope_count * sizeof(*destination_scopes));
+    *destination = *source;
+    destination->symbols = destination_symbols;
+    destination->symbol_capacity = symbol_capacity;
+    destination->scopes = destination_scopes;
+    destination->scope_capacity = scope_capacity;
+    return 1;
+}
