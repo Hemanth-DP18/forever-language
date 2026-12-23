@@ -1,4 +1,5 @@
 #include "ir_v2.h"
+#include "ir_v2_compiler_context.h"
 
 #include <ctype.h>
 #include <stdio.h>
@@ -78,6 +79,7 @@ static size_t mm_find_binding(const ForeverIRV2SourceBinding *bindings,
 
 static int mm_branch(const char *begin, const char *end,
                      ForeverIRV2SourceBinding *bindings, size_t binding_count,
+                     ForeverIRV2CompilerContext *context,
                      ForeverIRV2Instruction *storage, size_t capacity,
                      size_t *instruction_count, uint32_t *values,
                      uint32_t *next, unsigned char *assigned,
@@ -128,6 +130,10 @@ static int mm_branch(const char *begin, const char *end,
                            &after, &type, error)) return 0;
         if (type != bindings[index].type)
             return mm_fail(error, "branch assignment changes the declared variable type");
+        if (!forever_ir_v2_context_assign(
+                context, name, type, value,
+                (ForeverIRV2SourceSpan){0, 0}, error))
+            return 0;
         assigned[index] = 1;
         values[index] = value;
         /* Later statements in this branch read the latest SSA value. */
@@ -157,6 +163,9 @@ static int mm_compile_impl(
     uint32_t *join_ids = NULL;
     size_t *print_order = NULL;
     unsigned char *then_assigned = NULL, *else_assigned = NULL, *printed = NULL;
+    ForeverIRV2CompilerContext parent_context, then_context, else_context;
+    ForeverIRV2SourceSymbol *parent_symbols = NULL, *then_symbols = NULL, *else_symbols = NULL;
+    ForeverIRV2SourceScope *parent_scopes = NULL, *then_scopes = NULL, *else_scopes = NULL;
     uint32_t next = 0, condition_id = 0, return_id = 0;
     ForeverIRV2Type condition_type = FOREVER_IR_V2_TYPE_F64;
     ForeverIRV2Error local = {0, ""};
@@ -168,7 +177,8 @@ static int mm_compile_impl(
         return mm_fail(error, "invalid multi-binding compiler argument");
     if (parameter_capacity > SIZE_MAX / sizeof(*bindings) ||
         parameter_capacity > SIZE_MAX / sizeof(*initial_ids) ||
-        parameter_capacity > SIZE_MAX / sizeof(*names))
+        parameter_capacity > SIZE_MAX / sizeof(*names) ||
+        parameter_capacity > SIZE_MAX / sizeof(*parent_symbols))
         return mm_fail(error, "multi-binding capacity overflow");
 
     names = (char (*)[MULTI_NAME_CAP])calloc(parameter_capacity, sizeof(*names));
@@ -183,9 +193,23 @@ static int mm_compile_impl(
     then_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     else_assigned = (unsigned char *)calloc(parameter_capacity, 1);
     printed = (unsigned char *)calloc(parameter_capacity, 1);
+    parent_symbols = (ForeverIRV2SourceSymbol *)calloc(parameter_capacity, sizeof(*parent_symbols));
+    then_symbols = (ForeverIRV2SourceSymbol *)calloc(parameter_capacity, sizeof(*then_symbols));
+    else_symbols = (ForeverIRV2SourceSymbol *)calloc(parameter_capacity, sizeof(*else_symbols));
+    parent_scopes = (ForeverIRV2SourceScope *)calloc(1, sizeof(*parent_scopes));
+    then_scopes = (ForeverIRV2SourceScope *)calloc(2, sizeof(*then_scopes));
+    else_scopes = (ForeverIRV2SourceScope *)calloc(2, sizeof(*else_scopes));
     if (!names || !bindings || !then_bindings || !else_bindings || !initial_ids || !then_values || !else_values ||
-        !join_ids || !print_order || !then_assigned || !else_assigned || !printed) {
+        !join_ids || !print_order || !then_assigned || !else_assigned || !printed ||
+        !parent_symbols || !then_symbols || !else_symbols ||
+        !parent_scopes || !then_scopes || !else_scopes) {
         mm_fail(error, "out of memory allocating multi-binding compiler state");
+        goto cleanup;
+    }
+    if (!forever_ir_v2_context_init(
+            &parent_context, parent_symbols, parameter_capacity,
+            parent_scopes, 1, &local)) {
+        if (error) *error = local;
         goto cleanup;
     }
 
@@ -219,6 +243,12 @@ static int mm_compile_impl(
         }
         if (*p == ';') ++p;
         else if (*p == '\n' || *p == '\r') { while (*p == '\n' || *p == '\r') ++p; }
+        if (!forever_ir_v2_context_declare(
+                &parent_context, names[binding_count], type, 1, 1, value,
+                (ForeverIRV2SourceSpan){0, 0}, NULL, &local)) {
+            if (error) *error = local;
+            goto cleanup;
+        }
         initial_ids[binding_count] = value;
         then_values[binding_count] = value;
         else_values[binding_count] = value;
@@ -229,6 +259,17 @@ static int mm_compile_impl(
         next = after;
     }
     if (binding_count == 0) { mm_fail(error, "expected at least one initialized var declaration"); goto cleanup; }
+    if (!forever_ir_v2_context_clone(
+            &then_context, then_symbols, parameter_capacity, then_scopes, 2,
+            &parent_context, &local) ||
+        !forever_ir_v2_context_clone(
+            &else_context, else_symbols, parameter_capacity, else_scopes, 2,
+            &parent_context, &local) ||
+        !forever_ir_v2_context_push_scope(&then_context, &local) ||
+        !forever_ir_v2_context_push_scope(&else_context, &local)) {
+        if (error) *error = local;
+        goto cleanup;
+    }
     if (binding_count > SIZE_MAX / 2 || incoming_capacity < binding_count * 2) {
         mm_fail(error, "incoming-edge capacity must hold two inputs per merged variable");
         goto cleanup;
@@ -287,7 +328,7 @@ static int mm_compile_impl(
     then_offset = used;
     memcpy(then_bindings, bindings, binding_count * sizeof(*bindings));
     if (!mm_branch(then_start, then_end, then_bindings, binding_count,
-                   instructions + used, instruction_capacity - used, &then_count,
+                   &then_context, instructions + used, instruction_capacity - used, &then_count,
                    then_values, &next, then_assigned, &local)) {
         if (error) *error = local;
         goto cleanup;
@@ -296,7 +337,7 @@ static int mm_compile_impl(
     else_offset = used;
     memcpy(else_bindings, bindings, binding_count * sizeof(*bindings));
     if (!mm_branch(else_start, else_end, else_bindings, binding_count,
-                   instructions + used, instruction_capacity - used, &else_count,
+                   &else_context, instructions + used, instruction_capacity - used, &else_count,
                    else_values, &next, else_assigned, &local)) {
         if (error) *error = local;
         goto cleanup;
@@ -327,6 +368,12 @@ static int mm_compile_impl(
         mm_fail(error, "SSA value capacity overflow for join parameters"); goto cleanup;
     }
     for (size_t i = 0; i < binding_count; ++i) join_ids[i] = next++;
+    if (!forever_ir_v2_context_merge(
+            &parent_context, &then_context, &else_context,
+            join_ids, binding_count, &local)) {
+        if (error) *error = local;
+        goto cleanup;
+    }
     if (used > instruction_capacity || print_count > instruction_capacity - used) {
         mm_fail(error, "multi-binding instruction capacity exhausted"); goto cleanup;
     }
@@ -375,6 +422,8 @@ cleanup:
     free(names); free(bindings); free(then_bindings); free(else_bindings);
     free(initial_ids); free(then_values); free(else_values);
     free(join_ids); free(print_order); free(then_assigned); free(else_assigned); free(printed);
+    free(parent_symbols); free(then_symbols); free(else_symbols);
+    free(parent_scopes); free(then_scopes); free(else_scopes);
     return ok;
 }
 
