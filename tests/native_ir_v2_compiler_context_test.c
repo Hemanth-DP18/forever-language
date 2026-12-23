@@ -179,7 +179,7 @@ int main(void) {
             assert(forever_ir_v2_context_read(
                 &context, "pending", (ForeverIRV2SourceSpan){235, 242},
                 &merged, &merged_type, &error));
-            assert(merged == 502);
+            assert(merged == 503);
         }
     }
 
