@@ -96,4 +96,18 @@ int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
                                  ForeverIRV2SourceSpan assignment_span,
                                  ForeverIRV2Error *error);
 
+/*
+ * Clone a compiler context into independent caller-owned storage. This is
+ * intended for compiling sibling control-flow branches from the same baseline.
+ * Destination arrays must not overlap the source arrays and must fit all live
+ * symbols and scopes. IDs and lexical-scope relationships are preserved.
+ */
+int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
+                                ForeverIRV2SourceSymbol *destination_symbols,
+                                size_t symbol_capacity,
+                                ForeverIRV2SourceScope *destination_scopes,
+                                size_t scope_capacity,
+                                const ForeverIRV2CompilerContext *source,
+                                ForeverIRV2Error *error);
+
 #endif
