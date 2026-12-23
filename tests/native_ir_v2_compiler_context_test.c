@@ -181,6 +181,24 @@ int main(void) {
                 &merged, &merged_type, &error));
             assert(merged == 503);
         }
+        {
+            ForeverIRV2CompilerContext bad_else;
+            ForeverIRV2SourceSymbol bad_else_symbols[8];
+            ForeverIRV2SourceScope bad_else_scopes[4];
+            uint32_t before_failure = 0;
+            assert(forever_ir_v2_context_clone(
+                &bad_else, bad_else_symbols, 8, bad_else_scopes, 4,
+                &context, &error));
+            bad_else_symbols[2].initialized = 0;
+            assert(!forever_ir_v2_context_merge(
+                &context, &then_context, &bad_else, joins, 8, &error));
+            assert(strstr(error.message, "every branch") != NULL);
+            assert(forever_ir_v2_context_read(
+                &context, "score", (ForeverIRV2SourceSpan){243, 248},
+                &before_failure, &merged_type, &error));
+            assert(before_failure == 501);
+        }
+        }
     }
 
     puts("native IR v2 compiler context tests passed");
