@@ -513,3 +513,4 @@ This file records durable language and implementation decisions. New records are
 - Compatibility: The public IR v2 opcode values, program/block layouts, and existing compiler API signatures remain unchanged. The context API is private and additive.
 - Limitations: The parser/lowerer still supports only its bounded one-conditional source subset. Nested/sequential conditionals and general branch-local declaration lowering are not implemented by this decision.
 - Validation: GitHub Actions run 2195 passed on commit 6e9a955560e3b79ede726739163c8f78d5051314, including the compiler-context tests, multi-binding merge tests, and native shared-language conformance.
+- Additional hardening: Merge rejects stale or duplicate join IDs before mutation. Regression coverage and the complete GitHub Actions workflow passed in run 2204 on commit 5c66307b62bb78eb1672cdae1bdde1ee61b49019.
