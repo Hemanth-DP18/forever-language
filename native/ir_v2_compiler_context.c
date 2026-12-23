@@ -244,7 +244,7 @@ int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
     if (error) { error->block_index = 0; error->message[0] = '\\0'; }
     if (!destination || !destination_symbols || !destination_scopes ||
         !source || !source->symbols || !source->scopes ||
-        source->symbol_count == 0 || source->scope_count == 0)
+        source->scope_count == 0)
         return context_fail(error, 0, "invalid compiler context clone argument");
     if (symbol_capacity < source->symbol_count ||
         scope_capacity < source->scope_count)
