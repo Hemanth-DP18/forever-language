@@ -274,6 +274,23 @@ static const ForeverIRV2SourceSymbol *context_symbol_by_id(
     return NULL;
 }
 
+/* Return 1 for an active scope, 0 for an exited scope, and -1 if malformed. */
+static int context_scope_is_active(const ForeverIRV2CompilerContext *context,
+                                   uint32_t scope_id) {
+    uint32_t current;
+    if (!context || !context->scopes || context->scope_count == 0) return -1;
+    current = context->current_scope_id;
+    for (size_t depth = 0; depth < context->scope_count; ++depth) {
+        const ForeverIRV2SourceScope *scope;
+        if (current == scope_id) return 1;
+        scope = find_scope(context, current);
+        if (!scope) return -1;
+        if (scope->parent_id == FOREVER_IR_V2_NO_SCOPE) return 0;
+        current = scope->parent_id;
+    }
+    return -1;
+}
+
 int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
                                 const ForeverIRV2CompilerContext *then_context,
                                 const ForeverIRV2CompilerContext *else_context,
@@ -287,12 +304,18 @@ int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
     if (join_value_capacity < parent->symbol_count)
         return context_fail(error, 0, "compiler context merge value capacity is too small");
 
+    /* Ignore append-only symbol records belonging to scopes already exited. */
     for (size_t i = 0; i < parent->symbol_count; ++i) {
         const ForeverIRV2SourceSymbol *base = &parent->symbols[i];
-        const ForeverIRV2SourceSymbol *then_symbol =
-            context_symbol_by_id(then_context, base->id);
-        const ForeverIRV2SourceSymbol *else_symbol =
-            context_symbol_by_id(else_context, base->id);
+        const ForeverIRV2SourceSymbol *then_symbol;
+        const ForeverIRV2SourceSymbol *else_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active < 0)
+            return context_fail(error, base->declaration_span.start,
+                                "parent compiler context has an invalid scope chain");
+        if (!active) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        else_symbol = context_symbol_by_id(else_context, base->id);
         if (!then_symbol || !else_symbol ||
             then_symbol->scope_id != base->scope_id ||
             else_symbol->scope_id != base->scope_id ||
@@ -301,14 +324,26 @@ int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
             else_symbol->is_mutable != base->is_mutable)
             return context_fail(error, base->declaration_span.start,
                                 "branch compiler contexts changed an outer binding");
-        if (!then_symbol->initialized || !else_symbol->initialized)
+        if (then_symbol->initialized != else_symbol->initialized)
             return context_fail(error, base->declaration_span.start,
-                                "source binding is not initialized on every branch");
+                                "source binding is initialized on only one branch");
     }
 
+    /* Publish joins only for bindings initialized on both paths. Bindings
+       uninitialized on both paths remain uninitialized in the parent. */
     for (size_t i = 0; i < parent->symbol_count; ++i) {
-        parent->symbols[i].current_value_id = join_value_ids[i];
-        parent->symbols[i].initialized = 1;
+        ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active <= 0) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        if (then_symbol->initialized) {
+            base->current_value_id = join_value_ids[i];
+            base->initialized = 1;
+        } else {
+            base->current_value_id = 0;
+            base->initialized = 0;
+        }
     }
     return 1;
 }
