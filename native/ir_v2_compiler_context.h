@@ -110,4 +110,16 @@ int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
                                 const ForeverIRV2CompilerContext *source,
                                 ForeverIRV2Error *error);
 
+/*
+ * Merge values for symbols in the parent after compiling both branches.
+ * Each parent symbol must be initialized with the same type in both branches.
+ * Caller supplies fresh SSA join IDs; validation precedes all parent writes.
+ */
+int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
+                                const ForeverIRV2CompilerContext *then_context,
+                                const ForeverIRV2CompilerContext *else_context,
+                                const uint32_t *join_value_ids,
+                                size_t join_value_capacity,
+                                ForeverIRV2Error *error);
+
 #endif
