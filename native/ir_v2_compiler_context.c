@@ -264,3 +264,51 @@ int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
     destination->scope_capacity = scope_capacity;
     return 1;
 }
+
+
+static const ForeverIRV2SourceSymbol *context_symbol_by_id(
+    const ForeverIRV2CompilerContext *context, uint32_t id) {
+    if (!context || !context->symbols) return NULL;
+    for (size_t i = 0; i < context->symbol_count; ++i)
+        if (context->symbols[i].id == id) return &context->symbols[i];
+    return NULL;
+}
+
+int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
+                                const ForeverIRV2CompilerContext *then_context,
+                                const ForeverIRV2CompilerContext *else_context,
+                                const uint32_t *join_value_ids,
+                                size_t join_value_capacity,
+                                ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\\0'; }
+    if (!parent || !parent->symbols || !then_context || !else_context ||
+        !join_value_ids || !then_context->symbols || !else_context->symbols)
+        return context_fail(error, 0, "invalid compiler context merge argument");
+    if (join_value_capacity < parent->symbol_count)
+        return context_fail(error, 0, "compiler context merge value capacity is too small");
+
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        const ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol =
+            context_symbol_by_id(then_context, base->id);
+        const ForeverIRV2SourceSymbol *else_symbol =
+            context_symbol_by_id(else_context, base->id);
+        if (!then_symbol || !else_symbol ||
+            then_symbol->scope_id != base->scope_id ||
+            else_symbol->scope_id != base->scope_id ||
+            then_symbol->type != base->type || else_symbol->type != base->type ||
+            then_symbol->is_mutable != base->is_mutable ||
+            else_symbol->is_mutable != base->is_mutable)
+            return context_fail(error, base->declaration_span.start,
+                                "branch compiler contexts changed an outer binding");
+        if (!then_symbol->initialized || !else_symbol->initialized)
+            return context_fail(error, base->declaration_span.start,
+                                "source binding is not initialized on every branch");
+    }
+
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        parent->symbols[i].current_value_id = join_value_ids[i];
+        parent->symbols[i].initialized = 1;
+    }
+    return 1;
+}
