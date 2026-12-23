@@ -96,4 +96,33 @@ int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
                                  ForeverIRV2SourceSpan assignment_span,
                                  ForeverIRV2Error *error);
 
+/*
+ * Clone a compiler context into independent caller-owned storage. This is
+ * intended for compiling sibling control-flow branches from the same baseline.
+ * Destination arrays must not overlap the source arrays and must fit all live
+ * symbols and scopes. IDs and lexical-scope relationships are preserved.
+ */
+int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
+                                ForeverIRV2SourceSymbol *destination_symbols,
+                                size_t symbol_capacity,
+                                ForeverIRV2SourceScope *destination_scopes,
+                                size_t scope_capacity,
+                                const ForeverIRV2CompilerContext *source,
+                                ForeverIRV2Error *error);
+
+/*
+ * Merge active bindings in the parent's current lexical environment after
+ * compiling both branches. A binding initialized on both paths receives a
+ * caller-supplied fresh, unique SSA join ID; one initialized on neither path stays
+ * uninitialized; initialization on only one path is rejected. Symbols in
+ * exited scopes are ignored. join_value_ids is indexed by parent symbol slot.
+ * Validation precedes all parent writes.
+ */
+int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
+                                const ForeverIRV2CompilerContext *then_context,
+                                const ForeverIRV2CompilerContext *else_context,
+                                const uint32_t *join_value_ids,
+                                size_t join_value_capacity,
+                                ForeverIRV2Error *error);
+
 #endif

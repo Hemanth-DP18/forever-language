@@ -500,3 +500,17 @@ This file records durable language and implementation decisions. New records are
 - **Compatibility:** The public function signature and IR layouts are unchanged. Existing source forms where both branches assign remain valid. The change is limited to the separate IR v2 merge compiler.
 - **Limits:** Exactly one outer F64 variable, one if/else and a final print remain required. This does not add multiple variables, BOOL merging, nested/sequential control flow, branch-local declarations or integration with the ordinary statement compiler.
 - **Validation:** Added execution tests for both choices of unchanged branch. PR #84 merged as b2a9f3403f67285970212e1f2597348b2db46809; GitHub Actions run 50835882180 passed the full workflow.
+
+
+## ADR-0049 — Use isolated compiler contexts for IR v2 branch lowering
+
+- Status: Implemented and CI-validated
+- Date: 2026-12-23
+- Decision: Keep compiler-context clone and merge operations private to the native source compiler, and use them in the bounded multi-binding IR v2 conditional compiler. Each branch starts from an independent clone of the same parent environment; assignments update only that branch's context; the merge operation publishes caller-provided SSA join IDs to the parent.
+- Scope semantics: Only bindings declared in the parent's current lexical scope or an active ancestor scope participate in the merge. Symbol records retained from popped scopes are ignored, preserving stable symbol IDs without treating exited declarations as live bindings.
+- Definite initialization: A binding initialized on both branches receives a join ID. A binding uninitialized on both branches remains uninitialized. A binding initialized on only one branch is rejected. Merge validation completes before parent state is changed.
+- Reason: The previous multi-binding compiler maintained branch environments independently of the source compiler's lexical binding model. Sharing the compiler-context APIs reduces duplicated semantic checks and establishes a reusable foundation for nested source-level control flow.
+- Compatibility: The public IR v2 opcode values, program/block layouts, and existing compiler API signatures remain unchanged. The context API is private and additive.
+- Limitations: The parser/lowerer still supports only its bounded one-conditional source subset. Nested/sequential conditionals and general branch-local declaration lowering are not implemented by this decision.
+- Validation: GitHub Actions run 2195 passed on commit 6e9a955560e3b79ede726739163c8f78d5051314, including the compiler-context tests, multi-binding merge tests, and native shared-language conformance.
+- Additional hardening: Merge rejects stale or duplicate join IDs before mutation. Regression coverage and the complete GitHub Actions workflow passed in run 2204 on commit 5c66307b62bb78eb1672cdae1bdde1ee61b49019.

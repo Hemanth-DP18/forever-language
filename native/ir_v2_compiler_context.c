@@ -232,3 +232,146 @@ int forever_ir_v2_context_assign(ForeverIRV2CompilerContext *context,
     symbol->initialized = 1;
     return 1;
 }
+
+
+int forever_ir_v2_context_clone(ForeverIRV2CompilerContext *destination,
+                                ForeverIRV2SourceSymbol *destination_symbols,
+                                size_t symbol_capacity,
+                                ForeverIRV2SourceScope *destination_scopes,
+                                size_t scope_capacity,
+                                const ForeverIRV2CompilerContext *source,
+                                ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!destination || !destination_symbols || !destination_scopes ||
+        !source || !source->symbols || !source->scopes ||
+        source->scope_count == 0)
+        return context_fail(error, 0, "invalid compiler context clone argument");
+    if (symbol_capacity < source->symbol_count ||
+        scope_capacity < source->scope_count)
+        return context_fail(error, 0, "destination compiler context capacity is too small");
+    if (symbol_capacity > SIZE_MAX / sizeof(*destination_symbols) ||
+        scope_capacity > SIZE_MAX / sizeof(*destination_scopes))
+        return context_fail(error, 0, "destination compiler context capacity overflow");
+
+    memcpy(destination_symbols, source->symbols,
+           source->symbol_count * sizeof(*destination_symbols));
+    memcpy(destination_scopes, source->scopes,
+           source->scope_count * sizeof(*destination_scopes));
+    *destination = *source;
+    destination->symbols = destination_symbols;
+    destination->symbol_capacity = symbol_capacity;
+    destination->scopes = destination_scopes;
+    destination->scope_capacity = scope_capacity;
+    return 1;
+}
+
+
+static const ForeverIRV2SourceSymbol *context_symbol_by_id(
+    const ForeverIRV2CompilerContext *context, uint32_t id) {
+    if (!context || !context->symbols) return NULL;
+    for (size_t i = 0; i < context->symbol_count; ++i)
+        if (context->symbols[i].id == id) return &context->symbols[i];
+    return NULL;
+}
+
+/* Return 1 for an active scope, 0 for an exited scope, and -1 if malformed. */
+static int context_scope_is_active(const ForeverIRV2CompilerContext *context,
+                                   uint32_t scope_id) {
+    uint32_t current;
+    if (!context || !context->scopes || context->scope_count == 0) return -1;
+    current = context->current_scope_id;
+    for (size_t depth = 0; depth < context->scope_count; ++depth) {
+        const ForeverIRV2SourceScope *scope;
+        if (current == scope_id) return 1;
+        scope = find_scope(context, current);
+        if (!scope) return -1;
+        if (scope->parent_id == FOREVER_IR_V2_NO_SCOPE) return 0;
+        current = scope->parent_id;
+    }
+    return -1;
+}
+
+int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
+                                const ForeverIRV2CompilerContext *then_context,
+                                const ForeverIRV2CompilerContext *else_context,
+                                const uint32_t *join_value_ids,
+                                size_t join_value_capacity,
+                                ForeverIRV2Error *error) {
+    if (error) { error->block_index = 0; error->message[0] = '\0'; }
+    if (!parent || !parent->symbols || !then_context || !else_context ||
+        !join_value_ids || !then_context->symbols || !else_context->symbols)
+        return context_fail(error, 0, "invalid compiler context merge argument");
+    if (join_value_capacity < parent->symbol_count)
+        return context_fail(error, 0, "compiler context merge value capacity is too small");
+
+    /* Ignore append-only symbol records belonging to scopes already exited. */
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        const ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol;
+        const ForeverIRV2SourceSymbol *else_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active < 0)
+            return context_fail(error, base->declaration_span.start,
+                                "parent compiler context has an invalid scope chain");
+        if (!active) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        else_symbol = context_symbol_by_id(else_context, base->id);
+        if (!then_symbol || !else_symbol ||
+            then_symbol->scope_id != base->scope_id ||
+            else_symbol->scope_id != base->scope_id ||
+            then_symbol->type != base->type || else_symbol->type != base->type ||
+            then_symbol->is_mutable != base->is_mutable ||
+            else_symbol->is_mutable != base->is_mutable)
+            return context_fail(error, base->declaration_span.start,
+                                "branch compiler contexts changed an outer binding");
+        if (then_symbol->initialized != else_symbol->initialized)
+            return context_fail(error, base->declaration_span.start,
+                                "source binding is initialized on only one branch");
+    }
+
+    /* A join must be a fresh SSA definition and distinct from every other
+       active join. Check all known branch binding values before any writes. */
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        const ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active <= 0) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        if (!then_symbol->initialized) continue;
+        for (size_t j = 0; j < parent->symbol_count; ++j) {
+            const ForeverIRV2SourceSymbol *other_base = &parent->symbols[j];
+            const ForeverIRV2SourceSymbol *other_then;
+            const ForeverIRV2SourceSymbol *other_else;
+            int other_active = context_scope_is_active(parent, other_base->scope_id);
+            if (other_active <= 0) continue;
+            other_then = context_symbol_by_id(then_context, other_base->id);
+            other_else = context_symbol_by_id(else_context, other_base->id);
+            if (!other_then->initialized) continue;
+            if (join_value_ids[i] == other_then->current_value_id ||
+                join_value_ids[i] == other_else->current_value_id)
+                return context_fail(error, base->declaration_span.start,
+                                    "SSA join value ID is not fresh");
+            if (j < i && join_value_ids[i] == join_value_ids[j])
+                return context_fail(error, base->declaration_span.start,
+                                    "SSA join value IDs must be unique");
+        }
+    }
+
+    /* Publish joins only for bindings initialized on both paths. Bindings
+       uninitialized on both paths remain uninitialized in the parent. */
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active <= 0) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        if (then_symbol->initialized) {
+            base->current_value_id = join_value_ids[i];
+            base->initialized = 1;
+        } else {
+            base->current_value_id = 0;
+            base->initialized = 0;
+        }
+    }
+    return 1;
+}
