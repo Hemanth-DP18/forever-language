@@ -329,6 +329,34 @@ int forever_ir_v2_context_merge(ForeverIRV2CompilerContext *parent,
                                 "source binding is initialized on only one branch");
     }
 
+    /* A join must be a fresh SSA definition and distinct from every other
+       active join. Check all known branch binding values before any writes. */
+    for (size_t i = 0; i < parent->symbol_count; ++i) {
+        const ForeverIRV2SourceSymbol *base = &parent->symbols[i];
+        const ForeverIRV2SourceSymbol *then_symbol;
+        int active = context_scope_is_active(parent, base->scope_id);
+        if (active <= 0) continue;
+        then_symbol = context_symbol_by_id(then_context, base->id);
+        if (!then_symbol->initialized) continue;
+        for (size_t j = 0; j < parent->symbol_count; ++j) {
+            const ForeverIRV2SourceSymbol *other_base = &parent->symbols[j];
+            const ForeverIRV2SourceSymbol *other_then;
+            const ForeverIRV2SourceSymbol *other_else;
+            int other_active = context_scope_is_active(parent, other_base->scope_id);
+            if (other_active <= 0) continue;
+            other_then = context_symbol_by_id(then_context, other_base->id);
+            other_else = context_symbol_by_id(else_context, other_base->id);
+            if (!other_then->initialized) continue;
+            if (join_value_ids[i] == other_then->current_value_id ||
+                join_value_ids[i] == other_else->current_value_id)
+                return context_fail(error, base->declaration_span.start,
+                                    "SSA join value ID is not fresh");
+            if (j < i && join_value_ids[i] == join_value_ids[j])
+                return context_fail(error, base->declaration_span.start,
+                                    "SSA join value IDs must be unique");
+        }
+    }
+
     /* Publish joins only for bindings initialized on both paths. Bindings
        uninitialized on both paths remain uninitialized in the parent. */
     for (size_t i = 0; i < parent->symbol_count; ++i) {
