@@ -165,6 +165,22 @@ int main(void) {
             &then_context, then_symbols, 1, then_scopes, 1,
             &context, &error));
         assert(strstr(error.message, "capacity") != NULL);
+
+        {
+            uint32_t joins[8] = {501, 502, 503, 504, 505, 506, 507, 508};
+            uint32_t merged = 0;
+            ForeverIRV2Type merged_type;
+            assert(forever_ir_v2_context_merge(
+                &context, &then_context, &else_context, joins, 8, &error));
+            assert(forever_ir_v2_context_read(
+                &context, "score", (ForeverIRV2SourceSpan){229, 234},
+                &merged, &merged_type, &error));
+            assert(merged == 501 && merged_type == FOREVER_IR_V2_TYPE_F64);
+            assert(forever_ir_v2_context_read(
+                &context, "pending", (ForeverIRV2SourceSpan){235, 242},
+                &merged, &merged_type, &error));
+            assert(merged == 502);
+        }
     }
 
     puts("native IR v2 compiler context tests passed");
